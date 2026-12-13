@@ -4,7 +4,7 @@ Agent-first Rust CLI that splits songs into stems (vocals, instrumental, karaoke
 link or stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
 `MIT OR Apache-2.0`. Public repo `ngtongsheng/stemsplit`.
 
-Plan: `docs/programs/01-v0-1/program.md` (decisions P1-P30). Loops: `docs/loops/`. Backlog: `docs/backlog.md`.
+Plan: `docs/programs/01-v0-1/program.md` (decisions P1-P32). Loops: `docs/loops/`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decisions.md`.
 
 ## Layout (target; crates are created by the loop that first needs them)
@@ -29,8 +29,10 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
 - Test DSP, parsers, transforms, registry/download logic, exit codes and the JSON contract. Skip glue.
 
 ## Golden tests
-- `tools/reference` records PyTorch outputs. Rust must match: audio SNR >= 40 dB against the reference.
-- Small goldens (synthetic signals, < 300 KB total) are committed in `fixtures/golden/` and run in CI.
+- `tools/reference` records PyTorch outputs. Rust must match: end-to-end audio SNR >= 40 dB against the reference;
+  pure DSP with identical maths >= 90 dB.
+- Small goldens (synthetic signals, scaled-down parameters, < 300 KB total) are committed in `fixtures/golden/` and
+  run in CI.
 - Model weights, real audio and large tensors live only in gitignored `scratch/`; tests that need them print a
   skip note and pass when the files are absent.
 - Never hand-edit golden files; re-record them.
@@ -40,7 +42,10 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
   machine booted into omarchy (Arch); macOS CoreML on the owner's M1 Mac.
 - The Windows desktop runs a local AI model server that holds 11-15 GB of VRAM. Every command that uses the GPU runs
   through `bash scripts/gpu.sh <command...>`: it stops the model server, runs the command, and restarts the stack
-  with `bootstrap.bat` even when the command fails. Never call `taskkill` or `bootstrap.bat` directly.
+  with `bootstrap.bat` even when the command fails. Never call `taskkill` or `bootstrap.bat` directly. Start every
+  task with `bash scripts/gpu.sh --restore` (a killed shell skips traps). Executors never run on the local AI stack.
+- Run Python from the repo root as `uv run --project tools/reference python tools/reference/<script>.py`.
+- Debugging ort linking: `cargo build -vv` (the global deny on `**/build/**` hides `target/*/build/*/output`).
 - Never spawn long-running or visible-window processes from a tool terminal. Bounded commands only.
 
 ## Models and licences

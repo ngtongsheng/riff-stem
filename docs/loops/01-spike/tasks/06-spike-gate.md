@@ -8,15 +8,18 @@ depends: [04, 05]
 `tools/spike` separates the eval clip end to end with `stemsplit-dsp` + `stemsplit-engine`, measures quality and
 speed per device and precision, and `docs/spike.md` states the P8 gate verdict and the P7 fp16 decision.
 ## Context
-- Decisions P7, P8, D3, D4, D7. References in `scratch/ref/` and ground truth in `scratch/eval/` (task 02); models in
+- Decisions P7, P8, D3, D4, D7, D10. Start with `bash scripts/gpu.sh --restore`; run the matrix as a background
+  command logging to `scratch/logs/` (D10). References in `scratch/ref/` and ground truth in `scratch/eval/` (task 02); models in
   `scratch/models/` (task 03). Read `docs/spike.md` sections written by tasks 02, 03, 05.
-- Fairness: same eval clip, same chunk/overlap settings, warm timings exclude model/session load, median of 3,
-  the AI stack stopped (`gpu.sh`) for both PyTorch and Rust runs, nothing else on the GPU.
+- Fairness (D4): same eval clip, chunk/overlap/batch settings read from `scratch/ref/cuda/timing.json`, the same
+  demix timing boundary, TF32 off, warm median of 3, AI stack stopped (`gpu.sh`) for both sides, nothing else on
+  the GPU. Report full-pipeline times too.
 - WAV I/O in the spike via `hound` (dev tool only; L2 builds real I/O).
 ## Files to touch
 - `tools/spike/Cargo.toml`, `tools/spike/src/main.rs` (workspace member, `publish = false`)
-- `scripts/spike-run.sh` (`windows|linux|macos`: on a fresh machine runs `uv sync`, `eval_clip.py`, `record.py`,
-  `export.py`, then the spike matrix; on Windows reuses existing `scratch/` outputs)
+- `scripts/spike-run.sh` (`windows|linux`: on a fresh machine runs `uv sync`, `eval_clip.py`, `record.py`,
+  `export.py`, then the spike matrix; reuses existing `scratch/` outputs. `macos` is added in L6 and downloads models
+  from Hugging Face)
 - `docs/spike.md` (results + verdict), `docs/debt.md`, `docs/decisions.md` (append), `docs/backlog.md` (append only)
 ## Steps
 1. Spike binary: `stemsplit-spike --model <onnx> --device <d> --input scratch/eval/mix.wav --out <dir>`; writes
@@ -37,4 +40,4 @@ speed per device and precision, and `docs/spike.md` states the P8 gate verdict a
 - `docs/spike.md` has the table, the gate verdict with the two numbers it compares, and the fp16 decision.
 - `bash scripts/check.sh` passes.
 ## Out of scope
-- CLI, downloads, Linux/Mac rows (owner actions), more models.
+- CLI, downloads, Linux row (owner action), Mac row (L6), more models.

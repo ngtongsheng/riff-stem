@@ -27,9 +27,21 @@ the same script, and `scripts/gpu.sh` that frees the GPU for one command and alw
 1. Workspace files and the empty `stemsplit-dsp` crate. Build once to create `Cargo.lock` (commit it).
 2. `scripts/check.sh`: `set -euo pipefail`, cd to repo root, add `~/.cargo/bin` to PATH if cargo is missing,
    run fmt check, clippy `--workspace --all-targets -- -D warnings`, `cargo test --workspace`.
-3. `scripts/gpu.sh <cmd...>`: on Windows (`uname` matches MINGW/MSYS) stop both processes, `trap` an EXIT handler
-   that runs `cmd //c <bootstrap.bat path>` then `health-check.bat`, run the command, exit with its status.
-   Elsewhere just `exec "$@"`. Print one stderr line when stopping and restarting. Never leave the stack down.
+3. `scripts/gpu.sh <cmd...>` and `scripts/gpu.sh --restore`. On Windows (`uname` matches MINGW/MSYS):
+   - Lock with refcount: `mkdir scratch/gpu.lock` holds a `count` file; nested or parallel calls increment it; only
+     the first call stops the stack and only the last one out restarts it.
+   - Before stopping, record which server runs in `scratch/gpu.lock/stack`: `basalt.exe` running = `qwen4`;
+     `llama-server.exe` whose command line (PowerShell `Get-CimInstance Win32_Process`) contains `qwen` = `qwen`;
+     other llama-server = default; nothing running = `none` (then never restart it).
+   - Restart = `cmd //c` `bootstrap.bat` with the recorded argument (none for default), bounded by `timeout 120`,
+     then `health-check.bat` bounded by `timeout 60`.
+   - `trap` the restart on EXIT INT TERM HUP. Exit with the command's status.
+   - `--restore`: if `scratch/gpu.lock` exists and no stemsplit GPU command is running (its PID file is stale),
+     restart the recorded stack and remove the lock. Idempotent; safe to run at the start of every task (D10).
+   - Add every `bin`/`lib` dir under `scratch/cuda-libs` to PATH when present (D7).
+   - Elsewhere: no stopping or restarting; still set LD_LIBRARY_PATH from `scratch/cuda-libs` on Linux, then
+     `exec "$@"`.
+   - Print one stderr line when stopping and restarting. Never leave the stack down.
 4. CI: on push to `dev` and PRs; matrix `ubuntu-latest`, `windows-latest`, `macos-14`; rustup toolchain from the
    toolchain file; cache `~/.cargo` and `target`; run `bash scripts/check.sh`.
 5. Commit on the loop branch; the executor merges into `dev` and pushes `dev` (P26).
@@ -38,6 +50,13 @@ the same script, and `scripts/gpu.sh` that frees the GPU for one command and alw
 - `bash scripts/gpu.sh nvidia-smi` on Windows: prints the GPU table, then `tasklist | grep -i -E "llama-server|basalt"`
   shows the stack running again within 60 s (or `health-check.bat` reports healthy).
 - `bash scripts/gpu.sh false` exits 1 and the stack is still restarted.
+- Nested: `bash scripts/gpu.sh bash scripts/gpu.sh nvidia-smi` stops and restarts the stack exactly once.
+- Kill test: start `bash scripts/gpu.sh sleep 600` in the background, `kill -9` its PID, then `bash scripts/gpu.sh
+  --restore` brings the stack back and removes the lock.
+- `nvidia-smi` shows "CUDA Version" >= 13.2; if lower, mark `blocked: owner driver update` (program Owner actions 0).
 - After pushing `dev`, `gh run list --branch dev --limit 1` shows the CI run green on all three OS.
+## Notes
+- Debugging ort/linker problems: the global deny on `**/build/**` hides `target/*/build/*/output`; use
+  `cargo build -vv` instead of reading those files.
 ## Out of scope
 - Any other crate, Python, release tooling.

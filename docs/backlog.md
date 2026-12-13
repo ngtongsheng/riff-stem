@@ -24,7 +24,7 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 7. Public benchmark page: SDR and speed per model and GPU, rerun each release
 
 ## Ecosystem
-1. singray-rs adopts `riff-stem-core` (one adapter implementing its `StemSeparator` trait; karaoke preset)
+1. riff-sing adopts `riff-stem-core` (one adapter implementing its `StemSeparator` trait; karaoke preset)
 2. karaokefy: link in, backing track and timed lyrics out, built on riff-stem
 3. Python bindings (pyo3) as a drop-in for audio-separator users
 4. Docker image with CUDA for servers and agent sandboxes

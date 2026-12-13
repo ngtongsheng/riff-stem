@@ -64,14 +64,14 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 | frontier | 0 | | | 0 | |
 
 ## Owner actions
-- Before L1, on Windows (git-bash or PowerShell), once:
-  0. Update the NVIDIA driver to the latest Game Ready/Studio release (CUDA 13.2 needs a recent R580+ driver; `nvidia-smi` must show "CUDA Version: 13.2" or higher)
+- Before L1, on Windows, once (about 20 minutes; git-bash or PowerShell):
+  0. Update the NVIDIA driver to the latest Game Ready/Studio release. Check: `nvidia-smi` shows "CUDA Version: 13.2" or higher (CUDA 13.2 needs a recent R580+ driver)
   1. `winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` (accept the admin prompt)
-  2. `winget install --id Rustlang.Rustup` then `rustup default stable`
+  2. `winget install --id Rustlang.Rustup`, then `rustup default stable`
   3. `winget install --id astral-sh.uv` and `winget install --id Gyan.FFmpeg` (musdb needs ffmpeg/ffprobe)
   4. `gh auth login` (HTTPS, so git can push `dev`), if not already signed in on Windows
   5. `node ~/work/bin/sync.mjs`; then if `~/work/projects/stemsplit` exists run `git -C ~/work/projects/stemsplit pull`, else `git clone https://github.com/ngtongsheng/stemsplit ~/work/projects/stemsplit`
-  6. Open a new terminal (so PATH has the new tools), run `bash scripts/gpu.sh nvidia-smi` once to confirm the AI stack comes back, then start `/run-program docs/programs/01-v0-1/program.md` in the repo
+  6. Open a new terminal in `~/work/projects/stemsplit` (so PATH has the new tools) and start `/run-program docs/programs/01-v0-1/program.md`. `scripts/gpu.sh` does not exist yet: L1 task 01 creates it and checks that the AI stack comes back
 - End of L1 (optional, not gating): boot omarchy, `bash scripts/spike-run.sh linux` in the repo, commit `docs/spike.md` changes.
 - L5: download MUSDB18-HQ (https://zenodo.org/records/3338373, ~23 GB) and unzip into `scratch/musdb18hq` on Windows.
 - L5: `hf auth login` then the `hf upload` command L5 writes into `docs/models.md`.

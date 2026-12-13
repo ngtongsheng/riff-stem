@@ -1,6 +1,6 @@
 # Backlog
 
-Everything after v0.1 that makes stemsplit the top rival to UVR. Each item becomes a loop or program when the
+Everything after v0.1 that makes riff-stem the top rival to UVR. Each item becomes a loop or program when the
 owner picks it; loops append new ideas here and never build them (P29). Order within a group = suggested priority.
 
 ## Match UVR
@@ -17,15 +17,15 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 ## Beat UVR
 1. Upscaling (AudioSR) behind its own spike: diffusion speed, ONNX export, licence (P28)
 2. TensorRT execution provider for NVIDIA: likely the largest speed gain
-3. Warm daemon `stemsplit serve`: model stays loaded between calls
+3. Warm daemon `riff-stem serve`: model stays loaded between calls
 4. MCP server for agents that prefer tools to shell commands
 5. AMD and Intel GPUs on Linux (MIGraphX, OpenVINO, WebGPU builds of ort)
 6. Streaming separation: stems start writing before the song ends
 7. Public benchmark page: SDR and speed per model and GPU, rerun each release
 
 ## Ecosystem
-1. singray-rs adopts `stemsplit-core` (one adapter implementing its `StemSeparator` trait; karaoke preset)
-2. karaokefy: link in, backing track and timed lyrics out, built on stemsplit
+1. singray-rs adopts `riff-stem-core` (one adapter implementing its `StemSeparator` trait; karaoke preset)
+2. karaokefy: link in, backing track and timed lyrics out, built on riff-stem
 3. Python bindings (pyo3) as a drop-in for audio-separator users
 4. Docker image with CUDA for servers and agent sandboxes
 5. Hugging Face Space demo

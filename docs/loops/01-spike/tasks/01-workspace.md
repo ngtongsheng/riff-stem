@@ -19,12 +19,12 @@ the same script, and `scripts/gpu.sh` that frees the GPU for one command and alw
   license `MIT OR Apache-2.0`, repository URL; `[workspace.lints.rust] unsafe_code = "forbid"`;
   `[workspace.lints.clippy]` all = warn), `rust-toolchain.toml` (stable, components rustfmt + clippy),
   `rustfmt.toml`
-- `crates/stemsplit-dsp/` (empty lib crate with `lints.workspace = true`, so the workspace builds)
+- `crates/riff-stem-dsp/` (empty lib crate with `lints.workspace = true`, so the workspace builds)
 - `scripts/check.sh`, `scripts/gpu.sh`
 - `.github/workflows/ci.yml`
 - `docs/debt.md`, `docs/decisions.md` (headers only)
 ## Steps
-1. Workspace files and the empty `stemsplit-dsp` crate. Build once to create `Cargo.lock` (commit it).
+1. Workspace files and the empty `riff-stem-dsp` crate. Build once to create `Cargo.lock` (commit it).
 2. `scripts/check.sh`: `set -euo pipefail`, cd to repo root, add `~/.cargo/bin` to PATH if cargo is missing,
    run fmt check, clippy `--workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 3. `scripts/gpu.sh <cmd...>` and `scripts/gpu.sh --restore`. On Windows (`uname` matches MINGW/MSYS):
@@ -36,7 +36,7 @@ the same script, and `scripts/gpu.sh` that frees the GPU for one command and alw
    - Restart = `cmd //c` `bootstrap.bat` with the recorded argument (none for default), bounded by `timeout 120`,
      then `health-check.bat` bounded by `timeout 60`.
    - `trap` the restart on EXIT INT TERM HUP. Exit with the command's status.
-   - `--restore`: if `scratch/gpu.lock` exists and no stemsplit GPU command is running (its PID file is stale),
+   - `--restore`: if `scratch/gpu.lock` exists and no riff-stem GPU command is running (its PID file is stale),
      restart the recorded stack and remove the lock. Idempotent; safe to run at the start of every task (D10).
    - Add every `bin`/`lib` dir under `scratch/cuda-libs` to PATH when present (D7).
    - Elsewhere: no stopping or restarting; still set LD_LIBRARY_PATH from `scratch/cuda-libs` on Linux, then

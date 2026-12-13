@@ -5,7 +5,7 @@ depends: [04, 05]
 ---
 # 06 Spike benchmark + gate report
 ## Goal
-`tools/spike` separates the eval clip end to end with `stemsplit-dsp` + `stemsplit-engine`, measures quality and
+`tools/spike` separates the eval clip end to end with `riff-stem-dsp` + `riff-stem-engine`, measures quality and
 speed per device and precision, and `docs/spike.md` states the P8 gate verdict and the P7 fp16 decision.
 ## Context
 - Decisions P7, P8, D3, D4, D7, D10. Start with `bash scripts/gpu.sh --restore`; run the matrix as a background
@@ -22,7 +22,7 @@ speed per device and precision, and `docs/spike.md` states the P8 gate verdict a
   from Hugging Face)
 - `docs/spike.md` (results + verdict), `docs/debt.md`, `docs/decisions.md` (append), `docs/backlog.md` (append only)
 ## Steps
-1. Spike binary: `stemsplit-spike --model <onnx> --device <d> --input scratch/eval/mix.wav --out <dir>`; writes
+1. Spike binary: `riff-stem-spike --model <onnx> --device <d> --input scratch/eval/mix.wav --out <dir>`; writes
    vocals and instrumental (instrumental = mix - vocals unless the model outputs it; follow the reference) and a
    JSON line with timings, active device, peak VRAM if available (`nvidia-smi --query-gpu=memory.used` sampled).
 2. Matrix on Windows: CUDA fp32, CUDA fp16, DirectML fp32, CPU fp32. Through `bash scripts/gpu.sh`.
@@ -36,7 +36,7 @@ speed per device and precision, and `docs/spike.md` states the P8 gate verdict a
    fails, mark this task `blocked: needs owner: gate P8 failed (<numbers>); recommended: <burn spike | accept gap |
    other>` and stop. Do not lower the bar.
 ## Acceptance
-- `cargo build --release -p stemsplit-spike` succeeds; `bash scripts/spike-run.sh windows` fills the Windows rows.
+- `cargo build --release -p riff-stem-spike` succeeds; `bash scripts/spike-run.sh windows` fills the Windows rows.
 - `docs/spike.md` has the table, the gate verdict with the two numbers it compares, and the fp16 decision.
 - `bash scripts/check.sh` passes.
 ## Out of scope

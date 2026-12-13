@@ -1,8 +1,8 @@
-# stemsplit
+# riff-stem
 
 Agent-first Rust CLI that splits songs into stems (vocals, instrumental, karaoke). Install, pass a file, a YouTube
 link or stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
-`MIT OR Apache-2.0`. Public repo `ngtongsheng/stemsplit`.
+`MIT OR Apache-2.0`. Private repo `ngtongsheng/riff-stem`.
 
 Plan: `docs/programs/01-v0-1/program.md` (decisions P1-P32). Loops: `docs/loops/`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decisions.md`.
@@ -10,13 +10,13 @@ Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decision
 ## Layout (target; crates are created by the loop that first needs them)
 | Path | Crate | Holds |
 |---|---|---|
-| `crates/stemsplit-dsp` | `stemsplit-dsp` | STFT/iSTFT, windows, chunking and overlap-add. Pure Rust, no I/O |
-| `crates/stemsplit-engine` | `stemsplit-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
-| `crates/stemsplit-runtime` | `stemsplit-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp + deno, GPU lock |
-| `crates/stemsplit-core` | `stemsplit-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
-| `crates/stemsplit` | `stemsplit` | the CLI binary: commands, JSON contract, exit codes |
+| `crates/riff-stem-dsp` | `riff-stem-dsp` | STFT/iSTFT, windows, chunking and overlap-add. Pure Rust, no I/O |
+| `crates/riff-stem-engine` | `riff-stem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
+| `crates/riff-stem-runtime` | `riff-stem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp + deno, GPU lock |
+| `crates/riff-stem-core` | `riff-stem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
+| `crates/riff-stem` | `riff-stem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
-| `tools/spike` | `stemsplit-spike` (unpublished) | Loop 1 benchmark binary |
+| `tools/spike` | `riff-stem-spike` (unpublished) | Loop 1 benchmark binary |
 
 Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses `anyhow`.
 
@@ -49,7 +49,7 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
 - Never spawn long-running or visible-window processes from a tool terminal. Bounded commands only.
 
 ## Models and licences
-- Only weights with an explicit permissive licence are published to `ngtongsheng/stemsplit-models` on Hugging Face.
+- Only weights with an explicit permissive licence are published to `ngtongsheng/riff-stem-models` on Hugging Face.
   Record licence and source per model in the registry. Unclear licence = not shipped.
 - No Python at runtime, ever. Python exists only under `tools/reference`.
 

@@ -5,12 +5,12 @@ Orchestrator: frontier
 Prove on the Windows RTX 5060 Ti that Mel-Band Roformer vocals runs on `ort` with a Rust STFT and chunk
 overlap-add: fp32 output SNR >= 40 dB vs PyTorch, CUDA wall time <= 1.5x PyTorch CUDA (gate P8), and measure
 fp16 SDR loss (P7). Leaves a working Cargo workspace, CI, `scripts/check.sh`, `scripts/gpu.sh`, the PyTorch
-reference + export tooling, `stemsplit-dsp`, `stemsplit-engine`, and `docs/spike.md` with the gate verdict.
+reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike.md` with the gate verdict.
 
 ## Decisions
 | ID | Decision | Why | Rejected |
 |---|---|---|---|
-| P3 | `ort` `=2.0.0-rc.15`; STFT/iSTFT and overlap-add in Rust outside the graph; only `stemsplit-engine` names `ort` | see program | candle, tract |
+| P3 | `ort` `=2.0.0-rc.15`; STFT/iSTFT and overlap-add in Rust outside the graph; only `riff-stem-engine` names `ort` | see program | candle, tract |
 | P4 | Python only under `tools/reference` (uv) | see program | |
 | P7 | fp16 becomes the GPU default only if SDR loss < 0.1 dB vs fp32 | see program | |
 | P8 | Gate on Windows CUDA: fp32 SNR >= 40 dB vs PyTorch fp32 and warm wall time <= 1.5x PyTorch CUDA. Fail: task 06 `blocked: needs owner` with numbers + recommendation | see program | auto-switch to burn |
@@ -38,8 +38,8 @@ reference + export tooling, `stemsplit-dsp`, `stemsplit-engine`, and `docs/spike
 | 01 | Workspace, CI, check.sh, gpu.sh | todo | | standard |
 | 02 | PyTorch reference, eval clip, goldens | todo | 01 | standard |
 | 03 | Mel-Roformer ONNX export + verify | todo | 02 | frontier |
-| 04 | stemsplit-dsp: STFT, iSTFT, Roformer chunking | todo | 02 | frontier |
-| 05 | stemsplit-engine: ort sessions + providers | todo | 03 | standard |
+| 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | todo | 02 | frontier |
+| 05 | riff-stem-engine: ort sessions + providers | todo | 03 | standard |
 | 06 | Spike benchmark + gate report | todo | 04, 05 | frontier |
 
 ## Owner actions

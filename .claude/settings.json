@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo *)",
+      "Bash(rustup *)",
+      "Bash(uv *)",
+      "Bash(bash scripts/check.sh*)",
+      "Bash(bash scripts/gpu.sh *)",
+      "Bash(git push origin dev*)",
+      "Bash(git push -u origin dev*)",
+      "Bash(git worktree add *)",
+      "Bash(git worktree prune)"
+    ],
+    "deny": [
+      "Bash(git push origin main*)",
+      "Bash(git push * main*)"
+    ]
+  }
+}

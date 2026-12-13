@@ -1,0 +1,7 @@
+/target
+/scratch
+.venv/
+__pycache__/
+*.onnx
+*.ckpt
+*.pth

@@ -44,7 +44,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
 | 01 | Runtime crate: cache root + verified resumable download | done | | standard |
-| 02 | Model registry + model cache (list, pull, rm) | todo | 01 | standard |
+| 02 | Model registry + model cache (list, pull, rm) | done | 01 | standard |
 | 03 | Managed ORT + CUDA libs, engine `load-dynamic` | todo | 01 | frontier |
 | 04 | Per-device lock + queue | todo | 01 | standard |
 | 05 | Device detection, fallback loader, batch size | todo | 02, 03, 04 | frontier |
@@ -62,3 +62,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #01 · decision · ureq rustls (aws-lc-sys), per-read 30 s stall timeout, Error::NoCacheRoot kind Input, Fallback from/to as String until #03 · subagent deviations, accepted
 2026-12-16 · #01 · done · verified acceptance
 2026-12-16 · #01 · usage stale · 4 min · tier standard · runner claude-subagent
+2026-12-16 · #02 · in-progress · claude-subagent
+2026-12-16 · #02 · decision · models::{list,pull,rm,path} free fns over &Cache+&Registry; list/path check size only (hash verified at download); rm removes models/<id>/ · subagent defaults
+2026-12-16 · #02 · done · verified acceptance
+2026-12-16 · #02 · usage stale · 2 min · tier standard · runner claude-subagent

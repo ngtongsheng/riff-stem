@@ -11,8 +11,10 @@ publish = false
 workspace = true
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 thiserror = "2.0.21"
+toml = "1"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]

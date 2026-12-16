@@ -1,0 +1,32 @@
+# Model registry (P16, D9). Embedded into the binary; a unit test parses it, so a broken edit fails CI.
+# status: downloaded < params-checked < runtime-tested < quality-evaluated.
+
+[[model]]
+id = "mel-roformer-vocals"
+preset = "best"
+arch = "mel-band-roformer"
+stems = ["vocals", "instrumental"]
+licence = "MIT"
+# Licence evidence: the `license: mit` tag in this model card (docs/spike.md).
+source = "https://huggingface.co/KimberleyJSN/melbandroformer"
+status = "runtime-tested"
+
+[model.chunk]
+n_fft = 2048
+hop = 441
+dim_t = 1101
+num_overlap = 1
+
+[model.files.fp32]
+file = "mel-roformer-vocals.fp32.onnx"
+url = "https://huggingface.co/ngtongsheng/riff-stem-models/resolve/main/mel-roformer-vocals.fp32.onnx"
+size = 914216408
+sha256 = "858157e686b5af462309fdd99328513c69c3402866a5672822688426ca079e66"
+vram_per_chunk_mib = 12547
+
+[model.files.fp16]
+file = "mel-roformer-vocals.fp16.onnx"
+url = "https://huggingface.co/ngtongsheng/riff-stem-models/resolve/main/mel-roformer-vocals.fp16.onnx"
+size = 458105093
+sha256 = "35c2db665000d5bb8356260cd7ccab2055820b1a87bedfe964c063a44b85a3ad"
+vram_per_chunk_mib = 6435

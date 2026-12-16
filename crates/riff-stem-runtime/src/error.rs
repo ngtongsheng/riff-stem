@@ -25,6 +25,12 @@ pub enum Error {
     },
     #[error("no cache directory: set RIFF_STEM_CACHE or the platform's home/cache variable")]
     NoCacheRoot,
+    #[error("unknown model or preset `{0}`")]
+    UnknownModel(String),
+    #[error("model `{id}` has no {precision} file")]
+    NoPrecision { id: String, precision: String },
+    #[error("invalid model registry: {0}")]
+    Manifest(String),
 }
 
 impl Error {
@@ -32,7 +38,10 @@ impl Error {
         match self {
             // Cache files only change inside downloads so far; a disk error there is a download failure.
             Self::Download { .. } | Self::Io { .. } => ErrorKind::Download,
-            Self::NoCacheRoot => ErrorKind::Input,
+            Self::NoCacheRoot
+            | Self::UnknownModel(_)
+            | Self::NoPrecision { .. }
+            | Self::Manifest(_) => ErrorKind::Input,
         }
     }
 

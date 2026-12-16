@@ -84,3 +84,4 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #05 · verify fail 1 · plain cargo test panicked: ort fell back to system onnxruntime.dll 1.17.1 · fixed in engine library.rs, retry passed
 2026-12-16 · #05 · done · verified acceptance
 2026-12-16 · #05 · usage stale · 14 min · tier frontier · runner claude-subagent
+2026-12-16 · · vault · C:/Users/PC/vault/sessions/riff-stem/2026-12-16-loop-02-runtime.md

@@ -44,7 +44,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 | 01 | Shared scratch + regenerate reference assets | done | | standard |
 | 02 | MDX-Net reference + scaled goldens | done | 01 | standard |
 | 03 | dsp: staged chunk API + MDX scheme | done | 02 | frontier |
-| 04 | core audio I/O: decode, resample, WAV/FLAC | todo | | standard |
+| 04 | core audio I/O: decode, resample, WAV/FLAC | done | | standard |
 | 05 | Registry per-arch params + engine OOM error | todo | 02 | standard |
 | 06 | core separation pipeline + P20 API | todo | 03, 04, 05 | frontier |
 | 07 | Real-model parity, OOM retry, benchmark | todo | 01, 06 | standard |
@@ -71,3 +71,8 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #03 · decision · ChunkScheme enum {Roformer, Mdx} with Analyser/Synthesiser stages over index ranges; Chunker::step moved to Roformer::step/Mdx::step; spike updated for SpecChunk::from_vec · staged API for #06 pipeline
 2026-12-16 · #03 · decision · MDX pipeline_* goldens (peak, compensate, second stem) left to core #06 per D6 · that maths is core's
 2026-12-16 · #03 · usage stale · 6 min · tier frontier · runner claude-subagent
+2026-12-16 · #04 · in-progress · claude-subagent standard
+2026-12-16 · #04 · done · acceptance verified
+2026-12-16 · #04 · decision · rubato delay compensated by leading zero pad; flacenc STREAMINFO min block size patched; ffmpeg fallback downmixes via -ac 2; hound as dev-dep; mono fixture 0.5 s · logged in docs/decisions.md
+2026-12-16 · #04 · note · golden budget read per set as the task files say (core 296K, dsp 284K, mdx 224K = 804K total); AGENTS.md says < 300 KB total, owner may want the wording aligned
+2026-12-16 · #04 · usage stale · 8 min · tier standard · runner claude-subagent

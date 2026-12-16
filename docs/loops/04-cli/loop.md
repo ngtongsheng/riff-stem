@@ -43,7 +43,7 @@ RTX desktop, `riff-stem separate` on the eval clip runs on CUDA through `gpu.sh`
 ## Tasks
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
-| 01 | CLI crate, agent contract, `describe`, `cache` | todo | | frontier |
+| 01 | CLI crate, agent contract, `describe`, `cache` | done | | frontier |
 | 02 | `models list\|pull\|rm` + `doctor` | todo | 01 | standard |
 | 03 | `separate`: files, globs, stdin, batch, events | todo | 01 | standard |
 | 04 | Idempotent outputs (sidecar, `--force`) | todo | 03 | standard |
@@ -56,3 +56,8 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 
 ## Log
 <!-- one line per event: YYYY-MM-DD · #NN · result · next -->
+2026-12-16 · #01 · started · tier frontier
+2026-12-16 · #01 · decision · core depends on runtime with default-features = false so the CLI managed-tools switch works (P27)
+2026-12-16 · #01 · decision · stdout objects carry a command field; error kinds in_use and internal exit 1
+2026-12-16 · #01 · done, checks pass
+2026-12-16 · #01 · usage usage stale · 8 min · tier frontier · runner claude-subagent

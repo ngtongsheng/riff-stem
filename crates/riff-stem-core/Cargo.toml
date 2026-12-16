@@ -15,7 +15,8 @@ flacenc = "0.5.1"
 hound = "3.5.1"
 ndarray = "0.17"
 riff-stem-dsp = { path = "../riff-stem-dsp" }
-riff-stem-runtime = { path = "../riff-stem-runtime" }
+# No default features, so the CLI's `managed-tools` switch reaches the runtime (P27).
+riff-stem-runtime = { path = "../riff-stem-runtime", default-features = false }
 rubato = "5.1.1"
 symphonia = { version = "0.6.1", features = ["all"] }
 thiserror = "2.0.21"

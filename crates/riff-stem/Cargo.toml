@@ -1,0 +1,28 @@
+[package]
+name = "riff-stem"
+description = "Agent-first CLI that splits songs into stems."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = ["managed-tools"]
+# Off: yt-dlp comes only from PATH or `--yt-dlp` (P27).
+managed-tools = ["riff-stem-runtime/managed-tools"]
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+riff-stem-core = { path = "../riff-stem-core" }
+riff-stem-runtime = { path = "../riff-stem-runtime", default-features = false }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -84,5 +84,26 @@ fn preload_cuda(cuda: &CudaDirs) -> Result<()> {
         })?;
     }
     ort::ep::cuda::preload_dylibs(Some(&cuda.cuda), Some(&cuda.cudnn))
-        .map_err(|source| Error::CudaLibraries { source })
+        .map_err(|source| Error::CudaLibraries { source })?;
+    // cuDNN loads its engine libraries by bare name at the first convolution, which the search path misses. Matmul
+    // models never get there; MDX-Net's input convolution does (L2 #07). A library already in the process is found
+    // by name, so preloading them is enough.
+    let cudnn_error = |detail: String| Error::CudaLibraries {
+        source: ort::Error::new(detail),
+    };
+    let entries = std::fs::read_dir(&cuda.cudnn)
+        .map_err(|e| cudnn_error(format!("cannot list {}: {e}", cuda.cudnn.display())))?;
+    let mut engines: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().contains("cudnn_engines"))
+        })
+        .collect();
+    engines.sort();
+    for path in engines {
+        ort::util::preload_dylib(&path)
+            .map_err(|e| cudnn_error(format!("failed to preload `{}`: {e}", path.display())))?;
+    }
+    Ok(())
 }

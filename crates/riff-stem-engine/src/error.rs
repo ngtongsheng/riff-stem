@@ -54,13 +54,19 @@ pub enum Error {
     OutputRank { got: usize },
 }
 
-/// Whether an ONNX Runtime failure message is an allocation failure. Matches the CUDA EP / BFC arena text
-/// ("Failed to allocate memory", "out of memory") and the CPU allocator's `bad_alloc`, case-insensitively.
+/// Whether an ONNX Runtime failure message is an allocation failure, case-insensitively. Matches the CUDA arena
+/// text a real oversized batch produced ("Available memory of N is smaller than requested bytes of M", L2 #07),
+/// the older "Failed to allocate memory", the driver's "out of memory" and the CPU allocator's `bad_alloc`.
 pub(crate) fn is_out_of_memory(message: &str) -> bool {
     let message = message.to_ascii_lowercase();
-    ["failed to allocate memory", "out of memory", "bad_alloc"]
-        .iter()
-        .any(|needle| message.contains(needle))
+    [
+        "is smaller than requested bytes",
+        "failed to allocate memory",
+        "out of memory",
+        "bad_alloc",
+    ]
+    .iter()
+    .any(|needle| message.contains(needle))
 }
 
 /// An ONNX Runtime failure while `context`: out of memory when the message says so, else `Ort`.
@@ -81,6 +87,10 @@ mod tests {
     #[test]
     fn allocation_failures_are_out_of_memory() {
         for message in [
+            // The real CUDA failure for 4 fp32 Mel-Roformer chunks on a 16 GB card.
+            "Non-zero status code returned while running MatMul node. Name:'/layers.0.0/layers.0.0/attend/MatMul' \
+             Status Message: bfc_arena.cc:360 onnxruntime::BFCArena::AllocateRawInternal Available memory of \
+             8434543872 is smaller than requested bytes of 9309703680",
             "Failed to allocate memory for requested buffer of size 1073741824",
             "CUDA failure 2: out of memory ; GPU=0",
             "BFCArena: Out Of Memory while trying to allocate",

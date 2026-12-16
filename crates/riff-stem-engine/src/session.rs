@@ -15,6 +15,10 @@ pub struct Options {
     pub tf32: bool,
     /// GPU index for CUDA and DirectML.
     pub device_id: i32,
+    /// Caps the CUDA memory arena. Without a cap the arena takes the whole card, and the next kernel launch or copy
+    /// fails with a raw CUDA out-of-memory that leaves the process unusable; with one, an oversized batch fails
+    /// cleanly in the allocator and a smaller one can run (L2 #07).
+    pub gpu_mem_limit_mib: Option<u64>,
 }
 
 /// A loaded model with a fixed-rank fp32 input and output, bound to one execution provider.

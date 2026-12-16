@@ -36,6 +36,12 @@ pub fn default_precision(device: Device) -> Precision {
     }
 }
 
+/// The CUDA arena cap for a card with `free_mib` free: everything but the head-room, so an oversized batch fails in
+/// the allocator instead of exhausting the card. `None` when nothing would be left.
+pub fn arena_limit_mib(free_mib: u64) -> Option<u64> {
+    Some(free_mib.saturating_sub(MARGIN_MIB)).filter(|&limit| limit > 0)
+}
+
 /// Chunks per batch on CUDA: `floor((min(free, cap) - margin) / per_chunk)`, at least 1 (D8).
 pub fn batch_size(free_mib: u64, max_memory_mib: Option<u64>, per_chunk_mib: u32) -> usize {
     let budget = max_memory_mib.map_or(free_mib, |cap| cap.min(free_mib));
@@ -72,6 +78,13 @@ mod tests {
         assert_eq!(batch_size(15_900, None, 6435), 2);
         assert_eq!(batch_size(1024 + 3 * 6435, None, 6435), 3);
         assert_eq!(batch_size(1024 + 3 * 6435 - 1, None, 6435), 2);
+    }
+
+    #[test]
+    fn arena_cap_keeps_the_head_room_free() {
+        assert_eq!(arena_limit_mib(15_900), Some(15_900 - MARGIN_MIB));
+        assert_eq!(arena_limit_mib(MARGIN_MIB), None);
+        assert_eq!(arena_limit_mib(0), None);
     }
 
     #[test]

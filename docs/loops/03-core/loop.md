@@ -47,7 +47,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 | 04 | core audio I/O: decode, resample, WAV/FLAC | done | | standard |
 | 05 | Registry per-arch params + engine OOM error | done | 02 | standard |
 | 06 | core separation pipeline + P20 API | done | 03, 04, 05 | frontier |
-| 07 | Real-model parity, OOM retry, benchmark | todo | 01, 06 | standard |
+| 07 | Real-model parity, OOM retry, benchmark | done | 01, 06 | standard |
 
 ## Owner actions
 - None required. CI stays blocked by Actions billing (program owner action); local `bash scripts/check.sh` is the check.
@@ -85,3 +85,9 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #06 · decision · non-OOM model failure = kind Input; halved batch rounds up and sticks for later inputs; non-two-stem model and empty stems filter = Input; extra API Separator::load_on, with_network + public Network trait for tests; tiny.onnx sha hard-coded in test · defaults, no D11 kind for model failure
 2026-12-16 · #06 · note · Separator does not expose chosen device/precision/fallbacks yet; L4 JSON will need them
 2026-12-16 · #06 · usage stale · 8 min · tier frontier · runner claude-subagent
+2026-12-16 · #07 · in-progress · claude-subagent standard
+2026-12-16 · #07 · done · acceptance verified
+2026-12-16 · #07 · decision · Voc_FT reference = ref/mdx-cpu/file-pipeline (audio-separator file path); separate_numpy output differs by constant 0.907 vocals scale · core mirrors the file path (P14, D6)
+2026-12-16 · #07 · decision · CUDA arena capped at free VRAM minus 1024 MiB (unbounded arena broke the CUDA context on OOM); engine preloads cudnn_engines* (Voc_FT failed without); OOM classifier matches "is smaller than requested bytes" · real bugs found by the parity run
+2026-12-16 · #07 · result · Mel CPU 92.95/97.55 dB, CUDA fp32 92.94/97.54, fp16 48.17/52.77; Voc_FT CPU+CUDA 70.45/74.89; warm fp16 3.16 s (limit 3.73), fp32 6.45 s (limit 7.40); Voc_FT 2252 MiB VRAM per chunk for L5
+2026-12-16 · #07 · usage stale · 24 min · tier standard · runner claude-subagent

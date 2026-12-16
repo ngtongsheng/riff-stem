@@ -248,3 +248,29 @@ overlap 0.25 / 0.5 at 150-158 dB. Gate is 90 dB.
 accompaniment 13.828 dB (Roformer: 11.38 / 14.59). Files in `$RIFF_STEM_SCRATCH/ref/mdx-cpu/`: `vocals.wav`,
 `instrumental.wav`, `timing.json` (names the model sha256), `chunk0_spec_in.npy` / `chunk0_spec_out.npy`
 (`[1, 4, 3072, 256]`, post zeroing for the input).
+
+## Core parity (L2 #07)
+
+`crates/riff-stem-core/tests/real_models.rs` (ignored; `bash scripts/gpu.sh cargo test --release -p riff-stem-core --test real_models -- --ignored --nocapture`). Eval clip `mix.wav` (68.03 s) through `Separator::separate_file` / `separate_pcm`, RTX 5060 Ti 16 GB, model server stopped, 2026-12-16. Mel-Roformer uses the embedded registry (fp16/fp32 hard-linked into `$RIFF_STEM_SCRATCH/cache`); Voc_FT uses an injected registry entry (D7 schema). Mel references: `ref/cpu/{vocals,instrumental}.wav` (PyTorch CPU fp32). Voc_FT references: `ref/mdx-cpu/file-pipeline/` (see docs/decisions.md for why not `ref/mdx-cpu/{vocals,instrumental}.wav`).
+
+| Row | Vocals / instrumental SNR | Bar | `separate_file` | Batch | VRAM over idle |
+|---|---|---|---|---|---|
+| Mel-Roformer CPU fp32 | 92.95 / 97.55 dB | 80 dB | 66.5 s | 1 | n/a |
+| Mel-Roformer CUDA fp32 | 92.94 / 97.54 dB | 40 dB | 6.70 s | 1 | 12404 MiB |
+| Mel-Roformer CUDA fp16 | 48.17 / 52.77 dB | 40 dB | 3.63 s | 2 | 11908 MiB |
+| Voc_FT CPU fp32 | 70.45 / 74.89 dB | 60 dB | 14.4 s | 1 | n/a |
+| Voc_FT CUDA fp32 | 70.45 / 74.89 dB | 40 dB | 2.60 s | 1 | 2252 MiB |
+
+Voc_FT's SNR is capped by the 16-bit reference files (a 16-bit rounding of core's own output scores 77 / 82 dB). The CUDA fp32 Mel row matches the CPU reference at 93 dB, far above the spike's 47.88 dB against PyTorch CUDA: the spike's gap was PyTorch CUDA's own rounding.
+
+Warm `separate_pcm` (one cold call, then median of 3), the spike's "full pipeline (warm)" boundary:
+
+| Row | Cold | Warm (3 runs) | Median | Limit (spike x 1.10) | Spike |
+|---|---|---|---|---|---|
+| Mel-Roformer CUDA fp16 (batch 2) | 3.37 s | 3.15 / 3.15 / 3.15 s | 3.15 s | 3.73 s | 3.39 s |
+| Mel-Roformer CUDA fp32 (batch 1) | 6.58 s | 6.43 / 6.44 / 6.44 s | 6.44 s | 7.40 s | 6.73 s |
+| Voc_FT CUDA fp32 (batch 1, informational) | 2.24 s | 2.20 / 2.20 / 2.20 s | 2.20 s | | |
+
+Core is 7% (fp16) and 4% (fp32) faster than the spike.
+
+OOM retry (CUDA fp32, Mel-Roformer, batch forced to 4): model calls ran 4, 2, then 1 chunk per call (7 calls at 1); the output is bit-identical to a batch-1 run. ORT's messages: see docs/decisions.md. Two bugs surfaced and were fixed in this task: the unbounded CUDA arena made the OOM unrecoverable, and the cuDNN engine libraries were not preloaded, so Voc_FT could not run on CUDA.

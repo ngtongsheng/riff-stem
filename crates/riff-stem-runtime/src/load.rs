@@ -203,7 +203,11 @@ impl Host {
         // The lock is held before the session touches the device, and stays with the session (P15).
         let lock = DeviceLock::acquire(cache, &device.name().to_ascii_lowercase(), events)
             .map_err(Stop::Fatal)?;
-        let engine = Engine::load(&path, device, &Options::default())
+        let engine_options = Options {
+            gpu_mem_limit_mib: free_mib.and_then(plan::arena_limit_mib),
+            ..Options::default()
+        };
+        let engine = Engine::load(&path, device, &engine_options)
             .map_err(|source| Stop::Device(Error::Engine { device, source }))?;
         let batch = free_mib.map_or(1, |free| {
             plan::batch_size(

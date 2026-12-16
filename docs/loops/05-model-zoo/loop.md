@@ -44,8 +44,8 @@ status `quality-evaluated`, real downloads verified. Until then the loop ends `p
 | 05 | `fast` preset: MDX-Net fp16 + registry entry | done | 04 | standard |
 | 06 | Registry quality table + preset docs | done | 05 | standard |
 | 07 | Hugging Face staging + upload command | done | 06 | standard |
-| 08 | SDR on MUSDB18-HQ (owner download first) | todo | 07 | standard |
-| 09 | Verify live Hugging Face downloads (owner upload first) | todo | 07 | economy |
+| 08 | SDR on MUSDB18-HQ (owner download first) | blocked: owner — download MUSDB18-HQ into scratch/musdb18hq (see Owner actions) | 07 | standard |
+| 09 | Verify live Hugging Face downloads (owner upload first) | blocked: owner — review staged README.md, then hf auth login + hf upload (see Owner actions) | 07 | economy |
 <!-- status: todo | in-progress | done | blocked: <reason> -->
 
 ## Owner actions
@@ -81,3 +81,6 @@ Neither blocks #01-#07. Do them any time; then rerun `/execute-loop docs/loops/0
 2026-12-16 · #07 · decision · model card marks KUIELab fp32 as the authors' unmodified ONNX and Mel-Roformer as a tag-only MIT grant with no invented copyright line; stage_hf.py fails on unknown files in hf-upload/
 2026-12-16 · #07 · done · feat: stage Hugging Face upload with verified models and card
 2026-12-16 · #07 · usage stale · 2 min · tier standard · runner claude-subagent
+2026-12-16 · #08 · blocked: owner · scratch/musdb18hq/test has 0 tracks
+2026-12-16 · #09 · blocked: owner · hf login and upload are owner-only
+2026-12-16 · vault · C:/Users/PC/vault/sessions/riff-stem/2026-12-16-loop-05-model-zoo.md

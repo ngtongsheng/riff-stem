@@ -16,6 +16,7 @@ use crate::exit;
 use crate::inputs::{self, BaseNames, Input, Source};
 use crate::output::Output;
 use crate::progress::Throttle;
+use crate::sidecar;
 
 pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
     let mut batch = Batch {
@@ -28,6 +29,7 @@ pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> S
             format: args.format.into(),
             cache: None,
         },
+        force: args.force,
         out_dir: args.out.unwrap_or_else(|| PathBuf::from(".")),
         backend,
         model: Model::Unloaded,
@@ -38,7 +40,7 @@ pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> S
         .enumerate()
         .map(|(index, input)| {
             let result = match batch.separate(index, &input, out) {
-                Ok(stems) => batch.succeeded(input.arg, stems),
+                Ok(done) => batch.succeeded(input.arg, done),
                 Err(error) => failed(input.arg, error),
             };
             out.emit_event(&Event::Done {
@@ -58,8 +60,44 @@ enum Model {
     Failed(ErrorInfo),
 }
 
+/// One input's stems on disk, separated now or found through the sidecar.
+struct Done {
+    stems: Vec<StemFile>,
+    sidecar: PathBuf,
+    cached: bool,
+}
+
+/// An input's encoded audio. Stdin is read once, for both the hash and the decode.
+enum Audio<'a> {
+    File(&'a Path),
+    Bytes(Vec<u8>),
+}
+
+impl Audio<'_> {
+    fn sha256(&self) -> Result<String, ErrorInfo> {
+        match self {
+            Self::File(path) => sidecar::hash_file(path).map_err(|e| {
+                ErrorInfo::new(
+                    ErrorKind::Input,
+                    format!("cannot read {}: {e}", path.display()),
+                )
+            }),
+            Self::Bytes(bytes) => Ok(sidecar::hash_bytes(bytes)),
+        }
+    }
+
+    fn decode(&self) -> Result<Pcm, ErrorInfo> {
+        match self {
+            Self::File(path) => audio::load_path(path),
+            Self::Bytes(bytes) => audio::load_bytes(bytes),
+        }
+        .map_err(|e| exit::core_error(&e))
+    }
+}
+
 struct Batch<'a> {
     options: Options,
+    force: bool,
     out_dir: PathBuf,
     backend: &'a dyn Backend,
     model: Model,
@@ -72,8 +110,8 @@ impl Batch<'_> {
         index: usize,
         input: &Input,
         out: &mut Output<'_>,
-    ) -> Result<Vec<StemFile>, ErrorInfo> {
-        let base = match &input.source {
+    ) -> Result<Done, ErrorInfo> {
+        let (base, audio) = match &input.source {
             Source::Invalid(message) => return Err(ErrorInfo::new(ErrorKind::Input, message)),
             Source::Url => {
                 return Err(ErrorInfo::new(
@@ -81,14 +119,36 @@ impl Batch<'_> {
                     "URL inputs are not supported yet",
                 ));
             }
-            Source::Stdin => self.bases.claim("stdin"),
-            Source::File(path) => self.bases.claim(&file_base(path)?),
+            Source::Stdin => {
+                let base = self.bases.claim("stdin");
+                let bytes = out.read_stdin().map_err(|e| {
+                    ErrorInfo::new(ErrorKind::Input, format!("cannot read stdin: {e}"))
+                })?;
+                (base, Audio::Bytes(bytes))
+            }
+            Source::File(path) => (self.bases.claim(&file_base(path)?), Audio::File(path)),
         };
+        let key = sidecar::Key::new(
+            audio.sha256()?,
+            model_id(&self.options.model),
+            &self.options,
+        );
+        let sidecar = sidecar::path(&self.out_dir, &base);
+        if !self.force
+            && let Some(stems) = sidecar::read(&sidecar, &key)
+        {
+            return Ok(Done {
+                stems,
+                sidecar,
+                cached: true,
+            });
+        }
         if let Model::Failed(error) = &self.model {
             return Err(error.clone());
         }
         // Decoded before the load, so an unreadable input never costs a model download.
-        let pcm = decode(&input.source, out)?;
+        let pcm = audio.decode()?;
+        drop(audio);
         let separator = self.separator(out)?;
         let started = Instant::now();
         let mut throttle = Throttle::default();
@@ -109,10 +169,17 @@ impl Batch<'_> {
         let Model::Loaded(separator) = &self.model else {
             unreachable!("separation ran, so the model is loaded");
         };
+        sidecar::remove(&sidecar).map_err(|e| sidecar_error(&sidecar, &e))?;
         let written = separator
             .write_stems(stems, &self.out_dir, &base, format)
             .map_err(|e| exit::core_error(&e))?;
-        Ok(stem_files(written))
+        let stems = stem_files(written);
+        sidecar::write(&sidecar, key, &stems).map_err(|e| sidecar_error(&sidecar, &e))?;
+        Ok(Done {
+            stems,
+            sidecar,
+            cached: false,
+        })
     }
 
     fn separator(&mut self, out: &mut Output<'_>) -> Result<&mut Separator, ErrorInfo> {
@@ -132,20 +199,27 @@ impl Batch<'_> {
         }
     }
 
-    fn succeeded(&self, input: String, stems: Vec<StemFile>) -> InputResult {
+    fn succeeded(&self, input: String, done: Done) -> InputResult {
         InputResult {
             input,
             status: InputStatus::Ok,
-            cached: false,
-            model: model_id(&self.options.model),
+            cached: done.cached,
+            model: Some(model_id(&self.options.model)),
             device: None,
             precision: None,
-            stems,
-            sidecar: None,
+            stems: done.stems,
+            sidecar: Some(done.sidecar.display().to_string()),
             source: None,
             error: None,
         }
     }
+}
+
+fn sidecar_error(path: &Path, error: &std::io::Error) -> ErrorInfo {
+    ErrorInfo::new(
+        ErrorKind::Output,
+        format!("cannot write {}: {error}", path.display()),
+    )
 }
 
 fn failed(input: String, error: ErrorInfo) -> InputResult {
@@ -173,19 +247,6 @@ fn file_base(path: &Path) -> Result<String, ErrorInfo> {
     }
 }
 
-fn decode(source: &Source, out: &mut Output<'_>) -> Result<Pcm, ErrorInfo> {
-    let decoded = match source {
-        Source::File(path) => audio::load_path(path),
-        _ => {
-            let bytes = out
-                .read_stdin()
-                .map_err(|e| ErrorInfo::new(ErrorKind::Input, format!("cannot read stdin: {e}")))?;
-            audio::load_bytes(&bytes)
-        }
-    };
-    decoded.map_err(|e| exit::core_error(&e))
-}
-
 fn stem_files(stems: Stems) -> Vec<StemFile> {
     stems
         .into_iter()
@@ -199,11 +260,13 @@ fn stem_files(stems: Stems) -> Vec<StemFile> {
         .collect()
 }
 
-/// The registry id behind a preset or id; the load has already accepted the name.
-fn model_id(name: &str) -> Option<String> {
-    let registry = Registry::embedded().ok()?;
-    let model = registry.by_preset(name).or_else(|_| registry.get(name));
-    model.ok().map(|m| m.id.clone())
+/// The registry id behind a preset or id. An unknown name stays as it is; the load rejects it.
+fn model_id(name: &str) -> String {
+    let id = Registry::embedded().ok().and_then(|registry| {
+        let model = registry.by_preset(name).or_else(|_| registry.get(name));
+        model.ok().map(|m| m.id.clone())
+    });
+    id.unwrap_or_else(|| name.to_owned())
 }
 
 /// Terminal text: one line per input, then its stem paths or its error.
@@ -213,7 +276,8 @@ pub fn human(report: &SeparateReport) -> String {
         match &result.error {
             Some(error) => lines.push(format!("{}: failed: {}", result.input, error.message)),
             None => {
-                lines.push(format!("{}: ok", result.input));
+                let cached = if result.cached { " (cached)" } else { "" };
+                lines.push(format!("{}: ok{cached}", result.input));
                 lines.extend(result.stems.iter().map(|s| format!("  {}", s.path)));
             }
         }

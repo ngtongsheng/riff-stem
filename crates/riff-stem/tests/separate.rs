@@ -211,11 +211,12 @@ fn stems_filter_writes_only_the_named_stem() {
         &[text(&a), "--stems", "vocals"],
     );
     assert_eq!(ran.code, 0);
-    let written: Vec<_> = std::fs::read_dir(dir.path().join("out"))
+    let mut written: Vec<_> = std::fs::read_dir(dir.path().join("out"))
         .unwrap()
         .map(|e| e.unwrap().file_name())
         .collect();
-    assert_eq!(written, ["a.vocals.wav"]);
+    written.sort();
+    assert_eq!(written, ["a.riff-stem.json", "a.vocals.wav"]);
 }
 
 #[test]
@@ -272,4 +273,129 @@ fn an_unwritable_out_dir_is_an_output_failure() {
     let ran = separate(&Fake::default(), dir.path(), &[], &[text(&a)]);
     assert_eq!(ran.code, 8);
     assert_eq!(ran.report["results"][0]["error"]["kind"], "output");
+}
+
+/// Runs `args` once to fill `<dir>/out`, then again with a fresh backend whose load count the caller checks.
+fn rerun(dir: &Path, args: &[&str]) -> (Ran, usize) {
+    let backend = Fake::default();
+    let ran = separate(&backend, dir, &[], args);
+    assert_eq!(ran.code, 0);
+    (ran, backend.loads.get())
+}
+
+fn assert_separated(dir: &Path, args: &[&str]) {
+    let (ran, loads) = rerun(dir, args);
+    assert_eq!(ran.report["results"][0]["cached"], false);
+    assert_eq!(loads, 1);
+}
+
+fn assert_cached(dir: &Path, args: &[&str]) {
+    let (ran, loads) = rerun(dir, args);
+    assert_eq!(ran.report["results"][0]["cached"], true);
+    assert_eq!(loads, 0);
+}
+
+#[test]
+fn a_second_run_is_cached_and_never_loads_the_model() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    let (first, _) = rerun(dir.path(), &[text(&a)]);
+    let (second, loads) = rerun(dir.path(), &[text(&a)]);
+    assert_eq!(loads, 0);
+    let (first, second) = (&first.report["results"][0], &second.report["results"][0]);
+    assert_eq!(second["cached"], true);
+    assert_eq!(second["stems"], first["stems"]);
+    assert_eq!(second["sidecar"], first["sidecar"]);
+    assert!(dir.path().join("out/a.riff-stem.json").is_file());
+}
+
+#[test]
+fn stdin_is_cached_by_its_bytes() {
+    let dir = TempDir::new().unwrap();
+    let ran = separate(&Fake::default(), dir.path(), &wav_bytes(), &["-"]);
+    assert_eq!(ran.code, 0);
+    let backend = Fake::default();
+    let ran = separate(&backend, dir.path(), &wav_bytes(), &["-"]);
+    assert_eq!(ran.report["results"][0]["cached"], true);
+    assert_eq!(backend.loads.get(), 0);
+}
+
+#[test]
+fn another_format_reruns() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    assert_separated(dir.path(), &[text(&a), "--format", "flac"]);
+}
+
+#[test]
+fn another_stems_filter_reruns() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    assert_separated(dir.path(), &[text(&a), "--stems", "vocals"]);
+}
+
+#[test]
+fn changed_input_bytes_rerun() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    let mut bytes = wav_bytes();
+    *bytes.last_mut().unwrap() ^= 1;
+    std::fs::write(&a, bytes).unwrap();
+    assert_separated(dir.path(), &[text(&a)]);
+}
+
+#[test]
+fn a_deleted_stem_reruns() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    std::fs::remove_file(dir.path().join("out/a.instrumental.wav")).unwrap();
+    assert_separated(dir.path(), &[text(&a)]);
+}
+
+#[test]
+fn force_reruns() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    assert_separated(dir.path(), &[text(&a), "--force"]);
+}
+
+#[test]
+fn a_renamed_copy_with_the_same_base_name_is_cached() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a)]);
+    let moved = dir.path().join("moved");
+    std::fs::create_dir(&moved).unwrap();
+    let copy = moved.join("a.audio");
+    std::fs::rename(&a, &copy).unwrap();
+    assert_cached(dir.path(), &[text(&copy)]);
+}
+
+#[test]
+fn auto_precision_accepts_outputs_made_with_an_explicit_one() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    assert_separated(dir.path(), &[text(&a), "--precision", "fp32"]);
+    assert_cached(dir.path(), &[text(&a)]);
+    assert_separated(dir.path(), &[text(&a), "--precision", "fp16"]);
+}
+
+#[test]
+fn a_cached_input_succeeds_after_the_load_has_failed() {
+    let dir = TempDir::new().unwrap();
+    let (a, b) = (song(dir.path(), "a.wav"), song(dir.path(), "b.wav"));
+    assert_separated(dir.path(), &[text(&b)]);
+    let backend = Fake {
+        out_of_memory: true,
+        ..Fake::default()
+    };
+    let ran = separate(&backend, dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 7);
+    assert_eq!(ran.report["results"][0]["error"]["kind"], "out_of_memory");
+    assert_eq!(ran.report["results"][1]["cached"], true);
 }

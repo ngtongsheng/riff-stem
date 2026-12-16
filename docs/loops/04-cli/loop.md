@@ -46,7 +46,7 @@ RTX desktop, `riff-stem separate` on the eval clip runs on CUDA through `gpu.sh`
 | 01 | CLI crate, agent contract, `describe`, `cache` | done | | frontier |
 | 02 | `models list\|pull\|rm` + `doctor` | done | 01 | standard |
 | 03 | `separate`: files, globs, stdin, batch, events | done | 01 | standard |
-| 04 | Idempotent outputs (sidecar, `--force`) | todo | 03 | standard |
+| 04 | Idempotent outputs (sidecar, `--force`) | done | 03 | standard |
 | 05 | URL inputs via yt-dlp | todo | 04 | standard |
 | 06 | Skill file, README, real CUDA run | todo | 02, 05 | standard |
 <!-- status: todo | in-progress | done | blocked: <reason> -->
@@ -70,3 +70,7 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #03 · decision · base-name collisions compare case-insensitively; input decoded before lazy model load
 2026-12-16 · #03 · done, checks pass
 2026-12-16 · #03 · usage usage stale · 3 min · tier standard · runner claude-subagent
+2026-12-16 · #04 · started · tier standard
+2026-12-16 · #04 · decision · existing sidecar deleted before stems are overwritten, so a half-failed run cannot leave a false hit
+2026-12-16 · #04 · done, checks pass
+2026-12-16 · #04 · usage usage stale · 2 min · tier standard · runner claude-subagent

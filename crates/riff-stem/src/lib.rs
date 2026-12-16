@@ -12,6 +12,7 @@ mod models_cmd;
 pub mod output;
 mod progress;
 mod separate_cmd;
+mod sidecar;
 
 use std::ffi::OsString;
 

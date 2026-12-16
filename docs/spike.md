@@ -199,3 +199,52 @@ Notes for later loops:
 - DirectML fp32 is within 2% of PyTorch CUDA and gives the same SNR, a usable fallback for non-NVIDIA Windows GPUs.
 - CPU EP is 13% slower than PyTorch CPU (69.2 s vs 61.3 s in the current `scratch/ref/cpu/timing.json`, ORT default threads on 20 logical cores); not gated.
 - Linux row: owner action (`bash scripts/spike-run.sh linux` appends here). Mac CoreML row: L6.
+
+## MDX-Net scheme (L2 #02)
+
+Source: `audio_separator/separator/architectures/mdx_separator.py` and `uvr_lib_v5/stft.py` of audio-separator 0.49.1, read
+from the installed package. Machine-readable record, with every formula: `fixtures/golden/mdx/params.json`.
+
+### Model
+
+| Item | Value |
+|---|---|
+| File | `UVR-MDX-NET-Voc_FT.onnx`, 66,762,490 bytes, SHA-256 `534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111` (equals `model-checksums.json` of audio-separator) |
+| Download | https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Voc_FT.onnx (audio-separator tries its own mirror first); kept in `$RIFF_STEM_SCRATCH/models/audio-separator/`, local only |
+| Parameters (UVR `model_data_new.json`, found by the MD5 of the last 10,240,000 bytes) | `compensate` 1.021, `mdx_dim_f_set` 3072, `mdx_dim_t_set` 8, `mdx_n_fft_scale_set` 7680, primary stem Vocals |
+| Derived | n_fft 7680, dim_f 3072, dim_t 2^8 = 256, hop 1024 (arch default `hop_length`), chunk 1024 * 255 = 261,120 samples (5.92 s), trim 3840, gen_size 253,440 |
+| Run settings | segment_size 256 (must equal dim_t, else audio-separator falls back to onnx2torch), overlap 0.25, batch 1, denoise off, `invert_using_spec` false, normalisation 0.9 (never amplifies) |
+| ONNX I/O | input `input` float32 `[batch, 4, 3072, 256]`, output `output` float32 same shape (the stem spectrogram itself, not a mask) |
+| Licence evidence | Not established. `TRvlvr/model_repo` has no licence (GitHub `license: null`) and no release notes; the UVR repo (https://github.com/Anjok07/ultimatevocalremovergui) says its MIT licence "covers the code, not the ... models" and tells users to check each model's own licence; its THIRD_PARTY_NOTICES.md lists only the KUIELab MDX-Net code (MIT, https://github.com/kuielab/mdx-net), nothing for Voc_FT weights. audio-separator is MIT but that does not cover the weights. Treat as unclear = not shipped until L5 finds an explicit grant |
+
+### Scheme
+
+- Spectrogram layout `[batch, 4, dim_f, dim_t]`: plane = channel * 2 + (0 real, 1 imag), so `[L re, L im, R re, R im]`;
+  then frequency bin 0..3071 of the 3841 one-sided bins; then frame. Different from the Roformer layout. Built by
+  `torch.stft(n_fft 7680, hop 1024, periodic Hann, center, reflect)`, planes permuted, bins above dim_f dropped.
+- Before the model, bins 0, 1, 2 of every plane are zeroed. After the model the bins above dim_f are zero-filled and
+  `torch.istft(center=True)` gives hop * (frames - 1) = chunk_size samples. No mask, no multiply with the input.
+- Chunking: `pad = gen_size + trim - (N % gen_size)`; mixture = trim zeros, mix, pad zeros; step =
+  `int((1 - overlap) * chunk)` = 195,840; chunk starts `range(0, len(mixture), step)`, so the last chunks run past the
+  end and are zero-padded on the right (no tail chunk moved back, unlike Roformer). Weights `numpy.hanning(actual)`
+  with `actual = end - start` (a short last chunk gets its own shorter window); `result / divider` without epsilon
+  (0/0 only in the trimmed edges); crop `[trim:-trim][:N]`. Short input needs no special case.
+- Pipeline: mix scaled to 0.9 in place only if its peak is above 0.9; vocals = `demix(mix) * peak` where peak is the
+  ORIGINAL peak, so above 0.9 the vocals come out peak / 0.9 too loud (eval clip peak 0.9925); instrumental =
+  `mix - vocals * compensate`, the only place `compensate` (1.021) applies; both stems are normalised to 0.9 again when
+  above it. The match-mix demix (overlap 0.02, no model) only feeds `invert_using_spec`, which is off: skip it.
+- `batch_size` never changes results (each chunk is a batch of 1 split by `batch_size`).
+
+### Goldens and reference
+
+`tools/reference/goldens_mdx.py`: committed scaled set in `fixtures/golden/mdx/` (n_fft 256, hop 64, dim_f 96, dim_t 32,
+compensate 1.021, 201 KB) and the model-size set in `$RIFF_STEM_SCRATCH/golden/mdx/` (the real parameters). Both are
+checked against audio-separator's own `stft`, `stft.inverse`, `demix` and `separate` with the gain network
+patched in as the ONNX session: STFT, iSTFT and short-input/pipeline parity 300 dB (bit-identical, capped), demix at
+overlap 0.25 / 0.5 at 150-158 dB. Gate is 90 dB.
+
+`tools/reference/record_mdx.py` (ORT CPU EP, 20 threads, eval clip 68.03 s, 16 chunks): warm demix median 15.54 s
+(cold first call 17.85 s, model load 3.45 s, in-memory pipeline 16.44 s), median SDR vs MUSDB truth vocals 9.313 dB,
+accompaniment 13.828 dB (Roformer: 11.38 / 14.59). Files in `$RIFF_STEM_SCRATCH/ref/mdx-cpu/`: `vocals.wav`,
+`instrumental.wav`, `timing.json` (names the model sha256), `chunk0_spec_in.npy` / `chunk0_spec_out.npy`
+(`[1, 4, 3072, 256]`, post zeroing for the input).

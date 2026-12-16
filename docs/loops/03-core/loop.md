@@ -42,7 +42,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
 | 01 | Shared scratch + regenerate reference assets | done | | standard |
-| 02 | MDX-Net reference + scaled goldens | todo | 01 | standard |
+| 02 | MDX-Net reference + scaled goldens | done | 01 | standard |
 | 03 | dsp: staged chunk API + MDX scheme | todo | 02 | frontier |
 | 04 | core audio I/O: decode, resample, WAV/FLAC | todo | | standard |
 | 05 | Registry per-arch params + engine OOM error | todo | 02 | standard |
@@ -60,3 +60,9 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #01 · decision · goldens.py writes LF (newline="\n") · Windows CRLF broke byte-identical fixtures
 2026-12-16 · #01 · decision · verify.json file path relative to scratch parent when scratch is outside repo · relative_to(REPO) failed
 2026-12-16 · #01 · usage stale · 18 min · tier standard · runner claude-subagent
+2026-12-16 · #02 · in-progress · claude-subagent standard
+2026-12-16 · #02 · done · acceptance verified
+2026-12-16 · #02 · decision · extra pipeline_* golden (peak 1.4 short input) and separate record_mdx.py; SNR capped at 300 dB in JSON · pins peak/compensate quirks
+2026-12-16 · #02 · note · Voc_FT weights licence unclear (TRvlvr/model_repo has none); L5 must find a grant before shipping
+2026-12-16 · #02 · note · paused by 5h usage limit 05:55-09:31
+2026-12-16 · #02 · usage stale · 7 min · tier standard · runner claude-subagent

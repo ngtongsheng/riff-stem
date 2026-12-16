@@ -1,0 +1,219 @@
+{
+  "model": "UVR-MDX-NET-Voc_FT.onnx (UVR MDX-Net vocals fine-tune, via audio-separator 0.49.1 MDXSeparator)",
+  "sample_rate": 44100,
+  "channels": 2,
+  "spectrogram_layout": {
+    "summary": "model tensor is [batch, 4, dim_f, dim_t]",
+    "axes": [
+      "batch",
+      "channel_x_complex",
+      "freq",
+      "time"
+    ],
+    "channel_x_complex": "plane = channel * 2 + part: [L re, L im, R re, R im]; channel 0 = left, part 0 = real, 1 = imag",
+    "freq": "bins 0 .. dim_f - 1 of the n_fft / 2 + 1 one-sided bins; the bins above are dropped on the way in and restored as zeros before the iSTFT",
+    "time": "STFT frames, center=True: frames = chunk_size / hop + 1 = dim_t",
+    "zeroed_bins": "run_model sets bins 0, 1, 2 (planes[:, :3]) to zero before the model; not undone afterwards",
+    "output": "the ONNX output is the estimated vocals spectrogram in the same layout (not a mask); it goes straight to the iSTFT, no multiply with the input",
+    "source": "STFT.__call__ / STFT.inverse in audio_separator/separator/uvr_lib_v5/stft.py, MDXSeparator.run_model in architectures/mdx_separator.py"
+  },
+  "stft": {
+    "window": "hann, periodic (torch.hann_window), length = n_fft",
+    "win_length": "n_fft",
+    "center": true,
+    "pad_mode": "reflect (torch.stft default)",
+    "normalized": false,
+    "onesided": true,
+    "istft": "torch.istft, same window/hop, center=True, length=None, so output = hop * (frames - 1) samples = chunk_size; per-batch input is the zero-padded-to-n_fft/2+1 spectrogram"
+  },
+  "chunking": {
+    "chunk_size": "hop * (segment_size - 1), segment_size = dim_t = 2 ** mdx_dim_t_set (the ONNX path needs segment_size == dim_t)",
+    "trim": "n_fft // 2",
+    "gen_size": "chunk_size - 2 * trim",
+    "padding": "pad = gen_size + trim - (N % gen_size) (always >= trim + 1); mixture = [trim zeros | mix | pad zeros]; no special case for short input",
+    "step": "int((1 - overlap) * chunk_size), overlap = 0.25 so 0.75 * chunk_size exactly",
+    "starts": "range(0, len(mixture), step); every start is used, including starts whose chunk runs past the end",
+    "last_chunk": "end = min(start + chunk_size, len(mixture)); the chunk is zero-padded on the right to chunk_size for the model; only the first (end - start) output samples are kept",
+    "weights": "numpy.hanning(end - start) (symmetric, endpoints 0) when overlap != 0, so the last short chunk gets a window of its own shorter length; overlap == 0 uses weight 1",
+    "combine": "result[start:end] += out * w, divider[start:end] += w; result / divider (no epsilon: 0/0 only in the trimmed edges)",
+    "crop": "result[:, trim:-trim][:, :N]",
+    "batching": "each chunk is its own batch of 1; batch_size only splits a one-chunk tensor, so it never changes the result"
+  },
+  "pipeline": {
+    "mix_normalisation": "peak = max(abs(mix)); mix is scaled to 0.9 in place only when peak > 0.9 (never amplified)",
+    "primary": "demix(mix) * peak, with peak the ORIGINAL peak (not 0.9): above 0.9 the vocals come out peak / 0.9 too loud",
+    "secondary": "mix_normalised - primary * compensate (invert_using_spec False, so the match-mix demix audio-separator still runs is unused); compensate = 1.021 for Voc_FT applies only here",
+    "denoise": "off (enable_denoise False); on would run the model on -spek and +spek and average",
+    "stems": "each stem is peak-normalised to 0.9 again when above it; stem order primary = vocals, secondary = instrumental",
+    "match_mix_demix": "is_match_mix=True (overlap 0.02, no model) is only needed when invert_using_spec is True; skip it"
+  },
+  "gain_network": "g(f,t) = 0.5 + 0.4*sin(0.37*f + 0.11*t); f = bin*2 + channel (same value for the re and im plane of a channel), t = frame inside the chunk; per chunk: STFT -> zero bins 0..2 -> gain -> iSTFT",
+  "files_note": "raw little-endian float32, row-major, shapes listed per file; signals and stems are [channel, sample]; stft_mdx_layout is [4, dim_f, frame] for the first chunk of signal; istft_gained is [2, chunk_size] for that chunk; chunked_overlap_NNN is demix() output at overlap NNN/100 (no pipeline scaling); short_chunked_overlap_025 is demix() of short_signal; pipeline_* are the stems for pipeline_in at overlap 0.25",
+  "model_real": {
+    "model_file": "UVR-MDX-NET-Voc_FT.onnx",
+    "model_data": {
+      "compensate": 1.021,
+      "mdx_dim_f_set": 3072,
+      "mdx_dim_t_set": 8,
+      "mdx_n_fft_scale_set": 7680,
+      "primary_stem": "Vocals"
+    },
+    "n_fft": 7680,
+    "hop": 1024,
+    "dim_f": 3072,
+    "dim_t": 256,
+    "segment_size": 256,
+    "overlap": 0.25,
+    "batch_size": 1,
+    "enable_denoise": false,
+    "invert_using_spec": false,
+    "compensate": 1.021,
+    "normalization_threshold": 0.9,
+    "amplification_threshold": 0.0,
+    "primary_stem": "Vocals",
+    "secondary_stem": "Instrumental",
+    "onnx_input": {
+      "name": "input",
+      "type": "tensor(float)",
+      "shape": [
+        "batch_size",
+        4,
+        3072,
+        256
+      ]
+    },
+    "onnx_output": {
+      "name": "output",
+      "type": "tensor(float)",
+      "shape": [
+        "batch_size",
+        4,
+        3072,
+        256
+      ]
+    }
+  },
+  "set": "scaled",
+  "n_fft": 256,
+  "hop": 64,
+  "dim_f": 96,
+  "dim_t": 32,
+  "compensate": 1.021,
+  "chunk_size": 1984,
+  "trim": 128,
+  "gen_size": 1728,
+  "freq_bins": 129,
+  "signal_len": 4400,
+  "short_len": 700,
+  "pipeline_input_peak": 1.4,
+  "overlaps": [
+    0.25,
+    0.5
+  ],
+  "chunk_starts": {
+    "0.25": [
+      0,
+      1488,
+      2976,
+      4464
+    ],
+    "0.5": [
+      0,
+      992,
+      1984,
+      2976,
+      3968,
+      4960
+    ]
+  },
+  "short_chunk_starts": [
+    0,
+    1488
+  ],
+  "files": {
+    "signal": {
+      "file": "signal.f32",
+      "shape": [
+        2,
+        4400
+      ]
+    },
+    "short_signal": {
+      "file": "short_signal.f32",
+      "shape": [
+        2,
+        700
+      ]
+    },
+    "stft_mdx_layout": {
+      "file": "stft_mdx_layout.f32",
+      "shape": [
+        4,
+        96,
+        32
+      ]
+    },
+    "istft_gained": {
+      "file": "istft_gained.f32",
+      "shape": [
+        2,
+        1984
+      ]
+    },
+    "chunked_overlap_025": {
+      "file": "chunked_overlap_025.f32",
+      "shape": [
+        2,
+        4400
+      ]
+    },
+    "chunked_overlap_050": {
+      "file": "chunked_overlap_050.f32",
+      "shape": [
+        2,
+        4400
+      ]
+    },
+    "short_chunked_overlap_025": {
+      "file": "short_chunked_overlap_025.f32",
+      "shape": [
+        2,
+        700
+      ]
+    },
+    "pipeline_vocals": {
+      "file": "pipeline_vocals.f32",
+      "shape": [
+        2,
+        700
+      ]
+    },
+    "pipeline_instrumental": {
+      "file": "pipeline_instrumental.f32",
+      "shape": [
+        2,
+        700
+      ]
+    },
+    "pipeline_in": {
+      "file": "pipeline_in.f32",
+      "shape": [
+        2,
+        700
+      ]
+    }
+  },
+  "checks": {
+    "stft_vs_audio_separator_snr_db": 300.0,
+    "istft_gained_vs_audio_separator_snr_db": 300.0,
+    "demix_vs_audio_separator_snr_db": {
+      "overlap_0.25": 157.5522299328124,
+      "overlap_0.5": 150.72630880028836,
+      "short_input": 300.0
+    },
+    "pipeline_vs_audio_separator_snr_db": {
+      "vocals": 300.0,
+      "instrumental": 300.0
+    }
+  }
+}

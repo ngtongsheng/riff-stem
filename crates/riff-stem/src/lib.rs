@@ -11,6 +11,7 @@ mod inputs;
 mod models_cmd;
 pub mod output;
 mod progress;
+mod sanitize;
 mod separate_cmd;
 mod sidecar;
 

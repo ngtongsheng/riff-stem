@@ -5,11 +5,12 @@ use std::ffi::OsString;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
+use riff_stem::backend::UrlSource;
 use riff_stem::{Backend, Io, run};
 use riff_stem_core::{
     ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator, SpecChunk,
 };
-use riff_stem_runtime::{Cache, Event, SourceMeta};
+use riff_stem_runtime::{Event, SourceMeta};
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -24,7 +25,31 @@ impl Network for Identity {
 #[derive(Default)]
 struct Fake {
     loads: Cell<usize>,
+    resolves: Cell<usize>,
     out_of_memory: bool,
+}
+
+/// Serves the tiny WAV under a title that needs sanitising; a URL containing `broken` fails.
+struct FakeSource;
+
+impl UrlSource for FakeSource {
+    fn open(
+        &self,
+        url: &str,
+        _events: &mut dyn FnMut(Event),
+    ) -> riff_stem_runtime::Result<(SourceMeta, Box<dyn Read>)> {
+        if url.contains("broken") {
+            return Err(riff_stem_runtime::Error::Source {
+                reason: "ERROR: video unavailable".to_owned(),
+            });
+        }
+        let meta = SourceMeta {
+            url: url.to_owned(),
+            title: "a/b: c?".to_owned(),
+            duration: Some(1.5),
+        };
+        Ok((meta, Box::new(Cursor::new(wav_bytes()))))
+    }
 }
 
 impl Backend for Fake {
@@ -47,14 +72,13 @@ impl Backend for Fake {
         Separator::with_network(Box::new(Identity), &chunk, &stems, 1, options)
     }
 
-    fn open_url(
+    fn url_source(
         &self,
-        _cache: &Cache,
         _yt_dlp: Option<&Path>,
-        _url: &str,
         _events: &mut dyn FnMut(Event),
-    ) -> riff_stem_runtime::Result<(SourceMeta, Box<dyn Read>)> {
-        unimplemented!("no test opens a URL")
+    ) -> riff_stem_runtime::Result<Box<dyn UrlSource>> {
+        self.resolves.set(self.resolves.get() + 1);
+        Ok(Box::new(FakeSource))
     }
 }
 
@@ -398,4 +422,84 @@ fn a_cached_input_succeeds_after_the_load_has_failed() {
     assert_eq!(ran.code, 7);
     assert_eq!(ran.report["results"][0]["error"]["kind"], "out_of_memory");
     assert_eq!(ran.report["results"][1]["cached"], true);
+}
+
+#[test]
+fn a_url_is_named_from_its_title_and_reports_its_source() {
+    let dir = TempDir::new().unwrap();
+    let url = "https://fake.test/song";
+    let ran = separate(&Fake::default(), dir.path(), &[], &[url]);
+    assert_eq!(ran.code, 0);
+    let result = &ran.report["results"][0];
+    assert_eq!(result["input"], url);
+    assert_eq!(result["source"]["url"], url);
+    assert_eq!(result["source"]["title"], "a/b: c?");
+    assert_eq!(result["source"]["duration"], 1.5);
+    assert!(dir.path().join("out/a_b_ c_.vocals.wav").is_file());
+    assert_cached(dir.path(), &[url]);
+}
+
+#[test]
+fn a_source_failure_fails_that_input_and_the_batch_continues() {
+    let dir = TempDir::new().unwrap();
+    let ran = separate(
+        &Fake::default(),
+        dir.path(),
+        &[],
+        &["https://fake.test/broken", "https://fake.test/song"],
+    );
+    assert_eq!(ran.code, 7);
+    assert_eq!(ran.report["results"][0]["error"]["code"], 6);
+    assert_eq!(ran.report["results"][0]["error"]["kind"], "source");
+    assert_eq!(ran.report["results"][1]["status"], "ok");
+}
+
+#[test]
+fn two_urls_resolve_yt_dlp_once() {
+    let dir = TempDir::new().unwrap();
+    let backend = Fake::default();
+    let ran = separate(
+        &backend,
+        dir.path(),
+        &[],
+        &["https://fake.test/one", "https://fake.test/two"],
+    );
+    assert_eq!(ran.code, 0);
+    assert_eq!(backend.resolves.get(), 1);
+    assert!(dir.path().join("out/a_b_ c_.vocals.wav").is_file());
+    assert!(dir.path().join("out/a_b_ c_ (2).vocals.wav").is_file());
+}
+
+/// Network and real models: the built binary on "Me at the zoo" (19 s, CC BY 3.0),
+/// with the model and yt-dlp from `$RIFF_STEM_SCRATCH/cache`, on the CPU.
+/// `cargo test -p riff-stem --test separate -- --ignored a_real_url`
+#[test]
+#[ignore = "needs the network and models in $RIFF_STEM_SCRATCH/cache"]
+fn a_real_url_is_separated_by_the_binary() {
+    const URL: &str = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+    let Some(cache) = std::env::var_os("RIFF_STEM_SCRATCH").map(|s| Path::new(&s).join("cache"))
+    else {
+        eprintln!("skip: RIFF_STEM_SCRATCH is not set");
+        return;
+    };
+    if !cache.join("models").is_dir() {
+        eprintln!("skip: no models under {}", cache.display());
+        return;
+    }
+    let dir = TempDir::new().unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_riff-stem"))
+        .env("RIFF_STEM_CACHE", &cache)
+        .env_remove("ORT_DYLIB_PATH")
+        .args(["separate", URL, "--device", "cpu", "--out"])
+        .arg(dir.path())
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let result = &report["results"][0];
+    assert_eq!(result["source"]["url"], URL);
+    assert!(!result["source"]["title"].as_str().unwrap().is_empty());
+    assert!(stem_paths(result).iter().all(|p| p.is_file()));
 }

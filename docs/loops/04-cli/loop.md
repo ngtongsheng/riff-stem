@@ -47,7 +47,7 @@ RTX desktop, `riff-stem separate` on the eval clip runs on CUDA through `gpu.sh`
 | 02 | `models list\|pull\|rm` + `doctor` | done | 01 | standard |
 | 03 | `separate`: files, globs, stdin, batch, events | done | 01 | standard |
 | 04 | Idempotent outputs (sidecar, `--force`) | done | 03 | standard |
-| 05 | URL inputs via yt-dlp | todo | 04 | standard |
+| 05 | URL inputs via yt-dlp | done | 04 | standard |
 | 06 | Skill file, README, real CUDA run | todo | 02, 05 | standard |
 <!-- status: todo | in-progress | done | blocked: <reason> -->
 
@@ -74,3 +74,8 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #04 · decision · existing sidecar deleted before stems are overwritten, so a half-failed run cannot leave a false hit
 2026-12-16 · #04 · done, checks pass
 2026-12-16 · #04 · usage usage stale · 2 min · tier standard · runner claude-subagent
+2026-12-16 · #05 · started · tier standard
+2026-12-16 · #05 · decision · base names also capped at 200 bytes (255-byte filename limit)
+2026-12-16 · #05 · decision · yt-dlp resolve failure remembered for the run, keeps runtime error kind (tool download = exit 3)
+2026-12-16 · #05 · done, checks pass
+2026-12-16 · #05 · usage usage stale · 6 min · tier standard · runner claude-subagent

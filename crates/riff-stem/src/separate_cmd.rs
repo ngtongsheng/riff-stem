@@ -1,22 +1,24 @@
 //! `separate`: every input through one lazily loaded model (P13, D8), one result per input (P32).
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use riff_stem_core::audio::{self, Pcm};
 use riff_stem_core::{CancellationToken, Options, Separator, StemAudio, Stems};
-use riff_stem_runtime::Registry;
+use riff_stem_runtime::{Registry, SourceMeta};
 
 use crate::Backend;
+use crate::backend::UrlSource;
 use crate::cli::SeparateArgs;
 use crate::contract::{
-    ErrorInfo, ErrorKind, Event, InputResult, InputStatus, SeparateReport, StemFile,
+    ErrorInfo, ErrorKind, Event, InputResult, InputStatus, SeparateReport, SourceInfo, StemFile,
 };
 use crate::exit;
 use crate::inputs::{self, BaseNames, Input, Source};
 use crate::output::Output;
 use crate::progress::Throttle;
-use crate::sidecar;
+use crate::{sanitize, sidecar};
 
 pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
     let mut batch = Batch {
@@ -33,6 +35,8 @@ pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> S
         out_dir: args.out.unwrap_or_else(|| PathBuf::from(".")),
         backend,
         model: Model::Unloaded,
+        yt_dlp: args.yt_dlp,
+        downloader: Downloader::Unresolved,
         bases: BaseNames::default(),
     };
     let results = inputs::expand(&args.inputs)
@@ -60,8 +64,16 @@ enum Model {
     Failed(ErrorInfo),
 }
 
+enum Downloader {
+    Unresolved,
+    Ready(Box<dyn UrlSource>),
+    /// Kept so later URLs fail the same way instead of resolving again.
+    Failed(ErrorInfo),
+}
+
 /// One input's stems on disk, separated now or found through the sidecar.
 struct Done {
+    source: Option<SourceInfo>,
     stems: Vec<StemFile>,
     sidecar: PathBuf,
     cached: bool,
@@ -101,6 +113,8 @@ struct Batch<'a> {
     out_dir: PathBuf,
     backend: &'a dyn Backend,
     model: Model,
+    yt_dlp: Option<PathBuf>,
+    downloader: Downloader,
     bases: BaseNames,
 }
 
@@ -111,13 +125,18 @@ impl Batch<'_> {
         input: &Input,
         out: &mut Output<'_>,
     ) -> Result<Done, ErrorInfo> {
+        let mut source = None;
         let (base, audio) = match &input.source {
             Source::Invalid(message) => return Err(ErrorInfo::new(ErrorKind::Input, message)),
             Source::Url => {
-                return Err(ErrorInfo::new(
-                    ErrorKind::Input,
-                    "URL inputs are not supported yet",
-                ));
+                let (meta, bytes) = self.fetch(&input.arg, out)?;
+                let base = self.bases.claim(&sanitize::base_name(&meta.title));
+                source = Some(SourceInfo {
+                    url: meta.url,
+                    title: meta.title,
+                    duration: meta.duration,
+                });
+                (base, Audio::Bytes(bytes))
             }
             Source::Stdin => {
                 let base = self.bases.claim("stdin");
@@ -138,6 +157,7 @@ impl Batch<'_> {
             && let Some(stems) = sidecar::read(&sidecar, &key)
         {
             return Ok(Done {
+                source,
                 stems,
                 sidecar,
                 cached: true,
@@ -176,10 +196,40 @@ impl Batch<'_> {
         let stems = stem_files(written);
         sidecar::write(&sidecar, key, &stems).map_err(|e| sidecar_error(&sidecar, &e))?;
         Ok(Done {
+            source,
             stems,
             sidecar,
             cached: false,
         })
+    }
+
+    /// All of `url`'s audio. yt-dlp is resolved on the first call.
+    fn fetch(
+        &mut self,
+        url: &str,
+        out: &mut Output<'_>,
+    ) -> Result<(SourceMeta, Vec<u8>), ErrorInfo> {
+        let mut events = |event: riff_stem_runtime::Event| out.emit_event(&event.into());
+        if let Downloader::Unresolved = self.downloader {
+            self.downloader = match self.backend.url_source(self.yt_dlp.as_deref(), &mut events) {
+                Ok(source) => Downloader::Ready(source),
+                Err(e) => Downloader::Failed(exit::runtime_error(&e)),
+            };
+        }
+        let source = match &self.downloader {
+            Downloader::Ready(source) => source,
+            Downloader::Failed(error) => return Err(error.clone()),
+            Downloader::Unresolved => unreachable!("the resolve above set the state"),
+        };
+        let (meta, mut stream) = source
+            .open(url, &mut events)
+            .map_err(|e| exit::runtime_error(&e))?;
+        let mut bytes = Vec::new();
+        // The stream's end checks yt-dlp's exit status, so a read error is a failed download.
+        stream
+            .read_to_end(&mut bytes)
+            .map_err(|e| ErrorInfo::new(ErrorKind::Source, format!("cannot fetch {url}: {e}")))?;
+        Ok((meta, bytes))
     }
 
     fn separator(&mut self, out: &mut Output<'_>) -> Result<&mut Separator, ErrorInfo> {
@@ -209,7 +259,7 @@ impl Batch<'_> {
             precision: None,
             stems: done.stems,
             sidecar: Some(done.sidecar.display().to_string()),
-            source: None,
+            source: done.source,
             error: None,
         }
     }

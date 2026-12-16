@@ -41,7 +41,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 ## Tasks
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
-| 01 | Shared scratch + regenerate reference assets | todo | | standard |
+| 01 | Shared scratch + regenerate reference assets | done | | standard |
 | 02 | MDX-Net reference + scaled goldens | todo | 01 | standard |
 | 03 | dsp: staged chunk API + MDX scheme | todo | 02 | frontier |
 | 04 | core audio I/O: decode, resample, WAV/FLAC | todo | | standard |
@@ -55,3 +55,8 @@ core's warm fp16 CUDA time is no slower than the spike's.
 ## Log
 <!-- one line per event: YYYY-MM-DD · #NN · result · next -->
 2026-12-16 · loop · planned · #01
+2026-12-16 · #01 · in-progress · claude-subagent standard
+2026-12-16 · #01 · done · acceptance verified
+2026-12-16 · #01 · decision · goldens.py writes LF (newline="\n") · Windows CRLF broke byte-identical fixtures
+2026-12-16 · #01 · decision · verify.json file path relative to scratch parent when scratch is outside repo · relative_to(REPO) failed
+2026-12-16 · #01 · usage stale · 18 min · tier standard · runner claude-subagent

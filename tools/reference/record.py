@@ -17,8 +17,8 @@ import statistics
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-SCRATCH = REPO / "scratch"
+from paths import SCRATCH
+
 MODEL_DIR = SCRATCH / "models" / "audio-separator"
 MODEL_FILE = "vocals_mel_band_roformer.ckpt"
 EVAL_DIR = SCRATCH / "eval"

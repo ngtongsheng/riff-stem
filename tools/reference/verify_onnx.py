@@ -17,12 +17,12 @@ import onnx
 import onnxruntime as ort
 
 from metrics import snr_db
+from paths import REPO, SCRATCH
 
-REPO = Path(__file__).resolve().parents[2]
-SPEC_DIR = REPO / "scratch" / "ref" / "chunks" / "spec"
+SPEC_DIR = SCRATCH / "ref" / "chunks" / "spec"
 MODELS = {
-    "fp32": REPO / "scratch" / "models" / "mel-roformer-vocals.fp32.onnx",
-    "fp16": REPO / "scratch" / "models" / "mel-roformer-vocals.fp16.onnx",
+    "fp32": SCRATCH / "models" / "mel-roformer-vocals.fp32.onnx",
+    "fp16": SCRATCH / "models" / "mel-roformer-vocals.fp16.onnx",
 }
 TINY_PATH = REPO / "fixtures" / "onnx" / "tiny.onnx"
 FP32_SNR_BAR_DB = 60.0
@@ -52,7 +52,7 @@ def describe(path: Path) -> dict:
         ]
 
     return {
-        "file": str(path.relative_to(REPO)).replace("\\", "/"),
+        "file": str(path.relative_to(REPO if path.is_relative_to(REPO) else SCRATCH.parent)).replace("\\", "/"),
         "bytes": path.stat().st_size,
         "sha256": sha256(path),
         "opset": max(o.version for o in model.opset_import if o.domain in ("", "ai.onnx")),

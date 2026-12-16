@@ -3,6 +3,8 @@
 Dev-only Python (uv). PyTorch reference, eval clip, golden recorder and ONNX export for riff-stem. Never shipped (P4).
 Windows x64 and Linux x64 only (D1); the Mac row moves to L6.
 
+Scripts read and write scratch under `RIFF_STEM_SCRATCH` (default `<repo>/scratch`).
+
 Run from the repo root, never `cd` first. Prefix with `env -u PYTHONPATH` on the Windows desktop (the system Python
 leaks `PYTHONPATH`).
 

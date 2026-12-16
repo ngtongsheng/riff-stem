@@ -19,8 +19,9 @@ import logging
 import os
 from pathlib import Path
 
+from paths import SCRATCH
+
 REPO = Path(__file__).resolve().parents[2]
-SCRATCH = REPO / "scratch"
 MODEL_DIR = SCRATCH / "models" / "audio-separator"
 MODEL_FILE = "vocals_mel_band_roformer.ckpt"
 CHUNKS_DIR = SCRATCH / "ref" / "chunks"

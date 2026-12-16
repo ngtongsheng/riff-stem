@@ -16,8 +16,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-MODEL_DIR = REPO / "scratch" / "models" / "audio-separator"
+from paths import REPO, SCRATCH
+
+MODEL_DIR = SCRATCH / "models" / "audio-separator"
 MODEL_FILE = "vocals_mel_band_roformer.ckpt"
 
 # Goldens are CPU-only and must not wake the GPU or the AI stack.
@@ -59,7 +60,7 @@ class GoldenSet:
 
 SETS = (
     GoldenSet("scaled", REPO / "fixtures" / "golden" / "dsp", 256, 64, 129, 10600, 512, (1, 4)),
-    GoldenSet("model", REPO / "scratch" / "golden", 2048, 441, 1101, 882000, 22050, (1, 4)),
+    GoldenSet("model", SCRATCH / "golden", 2048, 441, 1101, 882000, 22050, (1, 4)),
 )
 
 
@@ -285,7 +286,7 @@ def main() -> None:
     sets = {spec.name: build_set(spec, inst) for spec in SETS}
     for spec in SETS:
         params = {**SHARED_PARAMS, "model_real": real_model_params(), "set": spec.name, **sets[spec.name]}
-        (spec.out_dir / "params.json").write_text(json.dumps(params, indent=2))
+        (spec.out_dir / "params.json").write_text(json.dumps(params, indent=2), newline="\n")
         total = sum(p.stat().st_size for p in spec.out_dir.iterdir())
         print(f"{spec.name}: {spec.out_dir} {total / 1024:.0f} KB; checks {sets[spec.name]['checks']}")
 

@@ -5,15 +5,15 @@ Run from the repo root: uv run --project tools/reference python tools/reference/
 """
 
 import json
-from pathlib import Path
 
 import musdb
 import numpy as np
 import soundfile as sf
 
-REPO = Path(__file__).resolve().parents[2]
-PREVIEW_DIR = REPO / "scratch" / "musdb-preview"
-EVAL_DIR = REPO / "scratch" / "eval"
+from paths import SCRATCH
+
+PREVIEW_DIR = SCRATCH / "musdb-preview"
+EVAL_DIR = SCRATCH / "eval"
 TRACK_COUNT = 10
 SAMPLE_RATE = 44100
 

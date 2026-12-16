@@ -1,0 +1,275 @@
+//! `separate` in process through the backend seam (D1): a fake network, tiny synthetic WAVs, no ORT or downloads.
+
+use std::cell::Cell;
+use std::ffi::OsString;
+use std::io::{Cursor, Read};
+use std::path::{Path, PathBuf};
+
+use riff_stem::{Backend, Io, run};
+use riff_stem_core::{
+    ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator, SpecChunk,
+};
+use riff_stem_runtime::{Cache, Event, SourceMeta};
+use serde_json::Value;
+use tempfile::TempDir;
+
+struct Identity;
+
+impl Network for Identity {
+    fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
+        Ok(batch.clone())
+    }
+}
+
+#[derive(Default)]
+struct Fake {
+    loads: Cell<usize>,
+    out_of_memory: bool,
+}
+
+impl Backend for Fake {
+    fn load(
+        &self,
+        options: &Options,
+        _events: &mut dyn FnMut(Event),
+    ) -> riff_stem_core::Result<Separator> {
+        self.loads.set(self.loads.get() + 1);
+        if self.out_of_memory {
+            return Err(Error::OutOfMemory("fake".to_owned()));
+        }
+        let chunk = ChunkParams::Roformer(RoformerChunk {
+            n_fft: 32,
+            hop: 8,
+            dim_t: 17,
+            num_overlap: 4,
+        });
+        let stems = ["vocals".to_owned(), "instrumental".to_owned()];
+        Separator::with_network(Box::new(Identity), &chunk, &stems, 1, options)
+    }
+
+    fn open_url(
+        &self,
+        _cache: &Cache,
+        _yt_dlp: Option<&Path>,
+        _url: &str,
+        _events: &mut dyn FnMut(Event),
+    ) -> riff_stem_runtime::Result<(SourceMeta, Box<dyn Read>)> {
+        unimplemented!("no test opens a URL")
+    }
+}
+
+fn wav_bytes() -> Vec<u8> {
+    let spec = hound::WavSpec {
+        channels: 2,
+        sample_rate: 44_100,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut bytes = Cursor::new(Vec::new());
+    let mut writer = hound::WavWriter::new(&mut bytes, spec).unwrap();
+    for i in 0..700 {
+        let sample = ((i as f32 * 0.13).sin() * 8_000.0) as i16;
+        writer.write_sample(sample).unwrap();
+        writer.write_sample(sample).unwrap();
+    }
+    writer.finalize().unwrap();
+    bytes.into_inner()
+}
+
+fn song(dir: &Path, name: &str) -> PathBuf {
+    let path = dir.join(name);
+    std::fs::write(&path, wav_bytes()).unwrap();
+    path
+}
+
+struct Ran {
+    code: u8,
+    report: Value,
+    events: Vec<Value>,
+}
+
+/// Runs `separate --out <dir>/out <args>` with JSON output.
+fn separate(backend: &Fake, dir: &Path, stdin: &[u8], args: &[&str]) -> Ran {
+    let out = dir.join("out");
+    let mut argv: Vec<OsString> = ["riff-stem", "separate", "--out"].map(Into::into).into();
+    argv.push(out.into());
+    argv.extend(args.iter().map(Into::into));
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let io = Io {
+        stdin: &mut Cursor::new(stdin),
+        stdout: &mut stdout,
+        stdout_tty: false,
+        stderr: &mut stderr,
+        stderr_tty: false,
+    };
+    let code = run(argv, io, backend);
+    Ran {
+        code,
+        report: serde_json::from_slice(&stdout).expect("stdout is one JSON object"),
+        events: String::from_utf8(stderr)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("stderr is NDJSON"))
+            .collect(),
+    }
+}
+
+fn text(path: &Path) -> &str {
+    path.to_str().unwrap()
+}
+
+fn stem_paths(result: &Value) -> Vec<PathBuf> {
+    let stems = result["stems"].as_array().unwrap();
+    stems
+        .iter()
+        .map(|s| PathBuf::from(s["path"].as_str().unwrap()))
+        .collect()
+}
+
+#[test]
+fn two_files_share_one_load_and_write_their_stems() {
+    let dir = TempDir::new().unwrap();
+    let (a, b) = (song(dir.path(), "a.wav"), song(dir.path(), "b.wav"));
+    let backend = Fake::default();
+    let ran = separate(&backend, dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 0);
+    assert_eq!(ran.report["status"], "ok");
+    let results = ran.report["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    for result in results {
+        assert_eq!(result["status"], "ok");
+        let paths = stem_paths(result);
+        assert_eq!(paths.len(), 2);
+        assert!(paths.iter().all(|p| p.is_file()));
+    }
+    assert_eq!(backend.loads.get(), 1);
+}
+
+#[test]
+fn a_missing_file_and_a_good_one_is_partial() {
+    let dir = TempDir::new().unwrap();
+    let good = song(dir.path(), "good.wav");
+    let missing = dir.path().join("missing.wav");
+    let ran = separate(
+        &Fake::default(),
+        dir.path(),
+        &[],
+        &[text(&missing), text(&good)],
+    );
+    assert_eq!(ran.code, 7);
+    assert_eq!(ran.report["status"], "partial");
+    assert_eq!(ran.report["results"][0]["error"]["kind"], "input");
+    assert_eq!(ran.report["results"][1]["status"], "ok");
+}
+
+#[test]
+fn stdin_is_named_stdin() {
+    let dir = TempDir::new().unwrap();
+    let ran = separate(&Fake::default(), dir.path(), &wav_bytes(), &["-"]);
+    assert_eq!(ran.code, 0);
+    assert_eq!(ran.report["results"][0]["input"], "-");
+    assert!(dir.path().join("out/stdin.vocals.wav").is_file());
+}
+
+#[test]
+fn a_load_failure_fails_every_input_without_reloading() {
+    let dir = TempDir::new().unwrap();
+    let (a, b) = (song(dir.path(), "a.wav"), song(dir.path(), "b.wav"));
+    let backend = Fake {
+        out_of_memory: true,
+        ..Fake::default()
+    };
+    let ran = separate(&backend, dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 5);
+    assert_eq!(ran.report["status"], "failed");
+    for result in ran.report["results"].as_array().unwrap() {
+        assert_eq!(result["status"], "failed");
+        assert_eq!(result["error"]["code"], 5);
+        assert_eq!(result["error"]["kind"], "out_of_memory");
+    }
+    assert_eq!(backend.loads.get(), 1);
+}
+
+#[test]
+fn an_unreadable_input_never_loads_the_model() {
+    let dir = TempDir::new().unwrap();
+    let missing = dir.path().join("missing.wav");
+    let backend = Fake::default();
+    let ran = separate(&backend, dir.path(), &[], &[text(&missing)]);
+    assert_eq!(ran.code, 2);
+    assert_eq!(backend.loads.get(), 0);
+}
+
+#[test]
+fn stems_filter_writes_only_the_named_stem() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    let ran = separate(
+        &Fake::default(),
+        dir.path(),
+        &[],
+        &[text(&a), "--stems", "vocals"],
+    );
+    assert_eq!(ran.code, 0);
+    let written: Vec<_> = std::fs::read_dir(dir.path().join("out"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(written, ["a.vocals.wav"]);
+}
+
+#[test]
+fn progress_rises_to_one_and_each_input_ends_with_done() {
+    let dir = TempDir::new().unwrap();
+    let (a, b) = (song(dir.path(), "a.wav"), song(dir.path(), "b.wav"));
+    let ran = separate(&Fake::default(), dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 0);
+    for input in 0..2 {
+        let events: Vec<&Value> = ran.events.iter().filter(|e| e["input"] == input).collect();
+        let (done, progress) = events.split_last().unwrap();
+        assert_eq!(done["event"], "done");
+        assert_eq!(done["status"], "ok");
+        let fractions: Vec<f64> = progress
+            .iter()
+            .map(|e| {
+                assert_eq!(e["event"], "progress");
+                e["fraction"].as_f64().unwrap()
+            })
+            .collect();
+        assert!(fractions.windows(2).all(|w| w[0] < w[1]), "{fractions:?}");
+        assert_eq!(fractions.last(), Some(&1.0));
+    }
+}
+
+#[test]
+fn a_glob_with_no_match_is_an_input_failure() {
+    let dir = TempDir::new().unwrap();
+    let pattern = dir.path().join("*.flac");
+    let ran = separate(&Fake::default(), dir.path(), &[], &[text(&pattern)]);
+    assert_eq!(ran.code, 2);
+    assert_eq!(ran.report["status"], "failed");
+    assert_eq!(ran.report["results"][0]["error"]["kind"], "input");
+}
+
+#[test]
+fn inputs_with_one_base_name_do_not_overwrite_each_other() {
+    let dir = TempDir::new().unwrap();
+    std::fs::create_dir(dir.path().join("x")).unwrap();
+    std::fs::create_dir(dir.path().join("y")).unwrap();
+    let a = song(&dir.path().join("x"), "song.wav");
+    let b = song(&dir.path().join("y"), "song.wav");
+    let ran = separate(&Fake::default(), dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 0);
+    assert!(dir.path().join("out/song.vocals.wav").is_file());
+    assert!(dir.path().join("out/song (2).vocals.wav").is_file());
+}
+
+#[test]
+fn an_unwritable_out_dir_is_an_output_failure() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    std::fs::write(dir.path().join("out"), b"a file, not a directory").unwrap();
+    let ran = separate(&Fake::default(), dir.path(), &[], &[text(&a)]);
+    assert_eq!(ran.code, 8);
+    assert_eq!(ran.report["results"][0]["error"]["kind"], "output");
+}

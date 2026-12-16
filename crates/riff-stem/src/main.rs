@@ -7,6 +7,7 @@ fn main() -> ExitCode {
     let stdout = std::io::stdout();
     let stderr = std::io::stderr();
     let io = Io {
+        stdin: &mut std::io::stdin().lock(),
         stdout_tty: stdout.is_terminal(),
         stderr_tty: stderr.is_terminal(),
         stdout: &mut stdout.lock(),

@@ -7,8 +7,11 @@ pub mod cli;
 pub mod contract;
 mod doctor_cmd;
 pub mod exit;
+mod inputs;
 mod models_cmd;
 pub mod output;
+mod progress;
+mod separate_cmd;
 
 use std::ffi::OsString;
 
@@ -54,7 +57,7 @@ fn command(command: Command, backend: &dyn Backend, out: &mut Output<'_>) -> any
             }),
             Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
         },
-        Command::Separate(_) => not_yet("separate", backend)?,
+        Command::Separate(args) => Body::Separate(separate_cmd::run(args, backend, out)),
         Command::Models(action) => match Cache::from_env() {
             Ok(cache) => Body::Models(models_cmd::run(&cache, action, &mut |event| {
                 out.emit_event(&event.into());
@@ -66,11 +69,6 @@ fn command(command: Command, backend: &dyn Backend, out: &mut Output<'_>) -> any
             Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
         },
     })
-}
-
-// Placeholder until the command lands in a later task of loop 04.
-fn not_yet(name: &str, _backend: &dyn Backend) -> anyhow::Result<Body> {
-    anyhow::bail!("`{name}` is not implemented yet")
 }
 
 /// Help and version stay clap text on stdout; every other parse failure is an Input error (D4).

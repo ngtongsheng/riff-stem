@@ -1,11 +1,12 @@
 //! Output modes (D4): JSON or human text on stdout, NDJSON or human text on stderr.
 
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 
 use crate::contract::{Body, Event, Report};
 
-/// The process's streams and whether each is a terminal.
+/// The process's streams and whether each output is a terminal.
 pub struct Io<'a> {
+    pub stdin: &'a mut dyn Read,
     pub stdout: &'a mut dyn Write,
     pub stdout_tty: bool,
     pub stderr: &'a mut dyn Write,
@@ -28,6 +29,13 @@ impl<'a> Output<'a> {
             io,
             line_open: false,
         }
+    }
+
+    /// All of stdin, for a `-` input.
+    pub fn read_stdin(&mut self) -> io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        self.io.stdin.read_to_end(&mut bytes)?;
+        Ok(bytes)
     }
 
     pub fn json_stdout(&self) -> bool {
@@ -131,6 +139,7 @@ fn human(report: &Report) -> io::Result<String> {
         },
         Body::Models(models) => crate::models_cmd::human(models),
         Body::Doctor(doctor) => crate::doctor_cmd::human(doctor),
+        Body::Separate(separate) => crate::separate_cmd::human(separate),
         Body::Error(_) => String::new(),
         // Commands without their own text yet show their report.
         _ => serde_json::to_string_pretty(report).map_err(io::Error::other)?,

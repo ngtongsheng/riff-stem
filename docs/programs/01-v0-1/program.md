@@ -1,5 +1,5 @@
 # Program 01: riff-stem v0.1
-Merge-lock:
+Merge-lock: L1
 Coordinator: frontier
 ## Goal
 A public, agent-first Rust CLI `riff-stem` that separates a file, a YouTube link or stdin into vocals + instrumental
@@ -84,3 +84,4 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 2026-12-16 · program · coordinator moved to Windows desktop (P22); repo cloned to ~/projects/riff-stem; owner toolchain present (driver 621.40 CUDA 13.5, rustup 1.29.3/rustc 1.100.1, uv, ffmpeg, MSVC 14.44); ~/.cargo/bin not on herdr PATH, executor told to prepend it
 2026-12-16 · L1 · slots 1 · pace · usage stale
 2026-12-16 · L1 · running · sub-w1p1-loop-01 (w1:t2)
+2026-12-16 · L1 · merge lock granted · gate P8 pass (SNR 47.88 dB, 0.83x PyTorch); fp16 GPU default (P7)

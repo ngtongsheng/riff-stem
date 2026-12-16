@@ -37,6 +37,9 @@ pub enum Error {
         #[source]
         source: ort::Error,
     },
+    /// The device or host ran out of memory (D8). Core splits the batch and retries.
+    #[error("out of memory: {message}")]
+    OutOfMemory { message: String },
     #[error("ONNX Runtime failed while {context}: {source}")]
     Ort {
         context: &'static str,
@@ -49,4 +52,52 @@ pub enum Error {
     ModelContract { inputs: usize, outputs: usize },
     #[error("model output has {got} dimensions, expected 4")]
     OutputRank { got: usize },
+}
+
+/// Whether an ONNX Runtime failure message is an allocation failure. Matches the CUDA EP / BFC arena text
+/// ("Failed to allocate memory", "out of memory") and the CPU allocator's `bad_alloc`, case-insensitively.
+pub(crate) fn is_out_of_memory(message: &str) -> bool {
+    let message = message.to_ascii_lowercase();
+    ["failed to allocate memory", "out of memory", "bad_alloc"]
+        .iter()
+        .any(|needle| message.contains(needle))
+}
+
+/// An ONNX Runtime failure while `context`: out of memory when the message says so, else `Ort`.
+pub(crate) fn classify(context: &'static str, source: ort::Error) -> Error {
+    if is_out_of_memory(source.message()) {
+        Error::OutOfMemory {
+            message: source.message().to_owned(),
+        }
+    } else {
+        Error::Ort { context, source }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allocation_failures_are_out_of_memory() {
+        for message in [
+            "Failed to allocate memory for requested buffer of size 1073741824",
+            "CUDA failure 2: out of memory ; GPU=0",
+            "BFCArena: Out Of Memory while trying to allocate",
+            "std::bad_alloc",
+        ] {
+            assert!(is_out_of_memory(message), "{message}");
+        }
+    }
+
+    #[test]
+    fn other_failures_are_not() {
+        for message in [
+            "Invalid input shape",
+            "CUDA failure 700: an illegal memory access was encountered",
+            "",
+        ] {
+            assert!(!is_out_of_memory(message), "{message}");
+        }
+    }
 }

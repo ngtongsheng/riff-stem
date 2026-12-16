@@ -56,13 +56,97 @@ impl fmt::Display for Status {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ChunkParams {
+/// Chunking parameters of the Roformer family (D7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoformerChunk {
     pub n_fft: u32,
     pub hop: u32,
     pub dim_t: u32,
     pub num_overlap: u32,
+}
+
+/// Chunking parameters of an MDX-Net model (D7): the STFT shape, the frequency bins the model keeps (`dim_f`),
+/// the chunk overlap fraction, and the gain applied to the vocals before they are subtracted from the mix.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MdxChunk {
+    pub n_fft: u32,
+    pub hop: u32,
+    pub dim_f: u32,
+    pub dim_t: u32,
+    pub overlap: f64,
+    pub compensate: f64,
+}
+
+/// Chunk parameters, shaped by the model's `arch`. A field that does not belong to the arch is a manifest error.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChunkParams {
+    Roformer(RoformerChunk),
+    Mdx(MdxChunk),
+}
+
+/// The union of every arch's fields, as written in `[model.chunk]`; `ChunkParams::from_raw` picks the arch's set.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawChunk {
+    n_fft: Option<u32>,
+    hop: Option<u32>,
+    dim_f: Option<u32>,
+    dim_t: Option<u32>,
+    num_overlap: Option<u32>,
+    overlap: Option<f64>,
+    compensate: Option<f64>,
+}
+
+impl ChunkParams {
+    fn from_raw(arch: &str, raw: RawChunk) -> std::result::Result<Self, String> {
+        let RawChunk {
+            n_fft,
+            hop,
+            dim_f,
+            dim_t,
+            num_overlap,
+            overlap,
+            compensate,
+        } = raw;
+        match arch {
+            "mel-band-roformer" => {
+                reject(
+                    arch,
+                    &[("dim_f", dim_f.is_some()), ("overlap", overlap.is_some())],
+                )?;
+                reject(arch, &[("compensate", compensate.is_some())])?;
+                Ok(Self::Roformer(RoformerChunk {
+                    n_fft: need(arch, "n_fft", n_fft)?,
+                    hop: need(arch, "hop", hop)?,
+                    dim_t: need(arch, "dim_t", dim_t)?,
+                    num_overlap: need(arch, "num_overlap", num_overlap)?,
+                }))
+            }
+            "mdx-net" => {
+                reject(arch, &[("num_overlap", num_overlap.is_some())])?;
+                Ok(Self::Mdx(MdxChunk {
+                    n_fft: need(arch, "n_fft", n_fft)?,
+                    hop: need(arch, "hop", hop)?,
+                    dim_f: need(arch, "dim_f", dim_f)?,
+                    dim_t: need(arch, "dim_t", dim_t)?,
+                    overlap: need(arch, "overlap", overlap)?,
+                    compensate: need(arch, "compensate", compensate)?,
+                }))
+            }
+            other => Err(format!("unknown arch `{other}`")),
+        }
+    }
+}
+
+fn need<T>(arch: &str, field: &str, value: Option<T>) -> std::result::Result<T, String> {
+    value.ok_or_else(|| format!("arch `{arch}` needs chunk field `{field}`"))
+}
+
+fn reject(arch: &str, fields: &[(&str, bool)]) -> std::result::Result<(), String> {
+    match fields.iter().find(|(_, present)| *present) {
+        Some((field, _)) => Err(format!("arch `{arch}` has no chunk field `{field}`")),
+        None => Ok(()),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -75,8 +159,8 @@ pub struct ModelFile {
     pub vram_per_chunk_mib: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(try_from = "RawEntry")]
 pub struct ModelEntry {
     pub id: String,
     pub arch: String,
@@ -87,6 +171,40 @@ pub struct ModelEntry {
     pub source: String,
     pub status: Status,
     pub files: BTreeMap<Precision, ModelFile>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawEntry {
+    id: String,
+    arch: String,
+    preset: String,
+    stems: Vec<String>,
+    chunk: RawChunk,
+    licence: String,
+    source: String,
+    status: Status,
+    files: BTreeMap<Precision, ModelFile>,
+}
+
+impl TryFrom<RawEntry> for ModelEntry {
+    type Error = String;
+
+    fn try_from(raw: RawEntry) -> std::result::Result<Self, String> {
+        let chunk = ChunkParams::from_raw(&raw.arch, raw.chunk)
+            .map_err(|reason| format!("model `{}`: {reason}", raw.id))?;
+        Ok(Self {
+            id: raw.id,
+            arch: raw.arch,
+            preset: raw.preset,
+            stems: raw.stems,
+            chunk,
+            licence: raw.licence,
+            source: raw.source,
+            status: raw.status,
+            files: raw.files,
+        })
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -168,7 +286,13 @@ mod tests {
         let model = registry.get("mel-roformer-vocals").unwrap();
         assert_eq!(model.preset, "best");
         assert_eq!(model.status, Status::RuntimeTested);
-        assert_eq!(model.chunk.dim_t, 1101);
+        let ChunkParams::Roformer(chunk) = &model.chunk else {
+            panic!("expected Roformer chunk params");
+        };
+        assert_eq!(
+            (chunk.n_fft, chunk.hop, chunk.dim_t, chunk.num_overlap),
+            (2048, 441, 1101, 1)
+        );
         assert_eq!(model.files[&Precision::Fp16].vram_per_chunk_mib, 6435);
         assert_eq!(registry.by_preset("best").unwrap().id, model.id);
     }
@@ -190,6 +314,73 @@ mod tests {
             registry.by_preset("nope").unwrap_err().kind(),
             crate::ErrorKind::Input
         );
+    }
+
+    fn manifest_with(arch: &str, chunk: &str) -> String {
+        EMBEDDED
+            .replace(
+                "arch = \"mel-band-roformer\"",
+                &format!("arch = \"{arch}\""),
+            )
+            .replace(
+                "n_fft = 2048\nhop = 441\ndim_t = 1101\nnum_overlap = 1",
+                chunk,
+            )
+    }
+
+    #[test]
+    fn mdx_entry_carries_its_own_chunk_fields() {
+        let manifest = manifest_with(
+            "mdx-net",
+            "n_fft = 7680\nhop = 1024\ndim_f = 3072\ndim_t = 256\noverlap = 0.25\ncompensate = 1.021",
+        );
+        let registry = Registry::parse(&manifest).unwrap();
+        let ChunkParams::Mdx(chunk) = &registry.models()[0].chunk else {
+            panic!("expected MDX chunk params");
+        };
+        assert_eq!(
+            (chunk.n_fft, chunk.hop, chunk.dim_f, chunk.dim_t),
+            (7680, 1024, 3072, 256)
+        );
+        assert_eq!((chunk.overlap, chunk.compensate), (0.25, 1.021));
+    }
+
+    #[test]
+    fn chunk_fields_must_match_the_arch() {
+        let roformer = "n_fft = 2048\nhop = 441\ndim_t = 1101\nnum_overlap = 1";
+        let mdx = "n_fft = 7680\nhop = 1024\ndim_f = 3072\ndim_t = 256\noverlap = 0.25\ncompensate = 1.021";
+        // MDX fields on a Roformer arch, Roformer fields on an MDX arch.
+        for (arch, chunk) in [
+            ("mel-band-roformer", format!("{roformer}\ndim_f = 3072")),
+            ("mel-band-roformer", format!("{roformer}\ncompensate = 1.0")),
+            ("mdx-net", format!("{mdx}\nnum_overlap = 1")),
+            // Missing field for the arch.
+            (
+                "mel-band-roformer",
+                "n_fft = 2048\nhop = 441\ndim_t = 1101".to_owned(),
+            ),
+            (
+                "mdx-net",
+                "n_fft = 7680\nhop = 1024\ndim_t = 256".to_owned(),
+            ),
+            // Field no arch knows.
+            ("mel-band-roformer", format!("{roformer}\nbogus = 1")),
+        ] {
+            let err = Registry::parse(&manifest_with(arch, &chunk)).unwrap_err();
+            assert!(matches!(err, Error::Manifest(_)), "{arch}: {chunk}");
+        }
+    }
+
+    #[test]
+    fn unknown_arch_is_rejected() {
+        let manifest = manifest_with(
+            "no-such-arch",
+            "n_fft = 1\nhop = 1\ndim_t = 1\nnum_overlap = 1",
+        );
+        let Error::Manifest(reason) = Registry::parse(&manifest).unwrap_err() else {
+            panic!("expected a manifest error");
+        };
+        assert!(reason.contains("unknown arch"), "{reason}");
     }
 
     #[test]

@@ -24,6 +24,8 @@ pub use event::Event;
 pub use load::{Fallback, Host, Loaded, Probe, load, probe};
 pub use lock::DeviceLock;
 pub use plan::DeviceRequest;
-pub use registry::{ChunkParams, ModelEntry, ModelFile, Precision, Registry, Status};
-pub use riff_stem_engine::{CudaDirs, Device, Engine, Options};
+pub use registry::{
+    ChunkParams, MdxChunk, ModelEntry, ModelFile, Precision, Registry, RoformerChunk, Status,
+};
+pub use riff_stem_engine::{CudaDirs, Device, Engine, Error as EngineError, Options};
 pub use source::{SourceMeta, YtDlp};

@@ -33,7 +33,7 @@ fn tiny_registry(precision: Precision, vram_per_chunk_mib: u32) -> Registry {
 [[model]]
 id = "tiny"
 preset = "tiny"
-arch = "test"
+arch = "mel-band-roformer"
 stems = ["a", "b"]
 licence = "MIT"
 source = "fixtures/onnx/tiny.onnx"

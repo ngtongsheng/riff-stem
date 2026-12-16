@@ -6,7 +6,7 @@ use ort::{
     value::TensorRef,
 };
 
-use crate::{Device, Error, Result, library::environment};
+use crate::{Device, Error, Result, error::classify, library::environment};
 
 /// Session settings. The default is the strict fp32 setup the spike gate measures.
 #[derive(Debug, Clone, Default)]
@@ -83,7 +83,7 @@ impl Engine {
 }
 
 fn ort_error(context: &'static str) -> impl Fn(ort::Error) -> Error {
-    move |source| Error::Ort { context, source }
+    move |source| classify(context, source)
 }
 
 fn builder_error(context: &'static str) -> impl Fn(ort::Error<SessionBuilder>) -> Error {

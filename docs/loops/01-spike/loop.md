@@ -36,8 +36,8 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
 | 01 | Workspace, CI, check.sh, gpu.sh | done | | standard |
-| 02 | PyTorch reference, eval clip, goldens | todo | 01 | standard |
-| 03 | Mel-Roformer ONNX export + verify | todo | 02 | frontier |
+| 02 | PyTorch reference, eval clip, goldens | done | 01 | standard |
+| 03 | Mel-Roformer ONNX export + verify | in-progress | 02 | frontier |
 | 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | todo | 02 | frontier |
 | 05 | riff-stem-engine: ort sessions + providers | todo | 03 | standard |
 | 06 | Spike benchmark + gate report | todo | 04, 05 | frontier |
@@ -57,3 +57,12 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #01 · decision · CI-green acceptance checked after the loop pushes dev (merge step) · CI only runs on dev
 2026-12-16 · #01 · done · check.sh, gpu.sh normal/false/nested/kill tests verified by orchestrator · #02
 2026-12-16 · #01 · usage stale · 8 min · tier standard · runner claude-subagent
+2026-12-16 · #02 · started · claude-subagent standard · usage stale
+2026-12-16 · #02 · decision · audio-separator installed without [gpu] extra; onnx-weekly excluded by uv override; audioread + soundfile explicit; torch 2.7.0+cu128 (first with sm_120) · keeps CUDA 12 ORT out of the torch venv (D1)
+2026-12-16 · #02 · decision · committed goldens use a 10,600-sample signal (not 0.5 s) as raw LE f32 with shapes in params.json; 0.5 s set lives in scratch/golden · 0.5 s stereo alone breaks the 300 KB cap; 10,600 is the shortest length where overlap 1 and 4 schedules differ
+2026-12-16 · #02 · decision · chunk tensors in scratch/ref/chunks/chunk{idx}_{in,out_<device>}.npy · one folder, device in name
+2026-12-16 · #02 · finding · model num_overlap=1 (tail chunk shifted to len-chunk), batch ignored by audio-separator, mix and stem peak-normalised to 0.9 only above 0.9, instrumental = mix - vocals; layout [batch, freq*2+channel, time, 2] · tasks 03/04/06 must match
+2026-12-16 · #02 · finding · baseline PyTorch CUDA warm demix 7.89 s on 68.03 s clip; P8 bar <= 11.83 s. Licence MIT by HF card tag only, no LICENSE file · owner call before L2 publishes weights
+2026-12-16 · #02 · done · orchestrator reran eval_clip, goldens (284K), record cuda + cpu (vocals SNR 47.9 dB), check.sh · #03
+2026-12-16 · #02 · usage stale · 35 min · tier standard · runner claude-subagent
+2026-12-16 · #03 · started · claude-subagent frontier · usage stale

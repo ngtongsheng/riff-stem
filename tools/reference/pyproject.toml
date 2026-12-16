@@ -1,0 +1,34 @@
+[project]
+name = "riff-stem-reference"
+version = "0.0.0"
+description = "Dev-only PyTorch reference, golden recorder and ONNX export for riff-stem. Never shipped."
+requires-python = "==3.12.*"
+dependencies = [
+    "audio-separator==0.49.1",
+    "torch==2.7.0",
+    "torchaudio==2.7.0",
+    "musdb",
+    "onnx",
+    "onnxconverter-common",
+    "onnxruntime",
+    "numpy",
+    "soundfile",
+    "audioread",
+]
+
+[tool.uv]
+# audio-separator pulls onnx-weekly, which installs over the same `onnx` package as the stable pin below.
+override-dependencies = ["onnx-weekly; python_version < '0'"]
+environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

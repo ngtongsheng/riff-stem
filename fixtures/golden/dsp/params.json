@@ -1,0 +1,119 @@
+{
+  "model": "vocals_mel_band_roformer.ckpt (KimberleyJSN Mel-Band Roformer vocals, via audio-separator 0.49.1)",
+  "sample_rate": 44100,
+  "channels": 2,
+  "spectrogram_layout": {
+    "summary": "model tensor is [batch, freq*2 + channel, time, 2]",
+    "axes": [
+      "batch",
+      "freq_x_channel",
+      "time",
+      "complex"
+    ],
+    "freq_x_channel": "row = freq_bin * 2 + channel (stereo interleaved, frequency-major); channel 0 = left",
+    "complex": "last axis = [real, imag] (torch.view_as_real)",
+    "time": "STFT frames, center=True, so frames = samples / hop + 1",
+    "freq_bins": "n_fft / 2 + 1 (one-sided)",
+    "mask": "same layout as the model's mask output: [batch, stems=1, freq_x_channel(band-selected), time, 2] is scatter-added back to [freq_x_channel, time] and divided by bands-per-bin before the complex multiply",
+    "source": "MelBandRoformer.forward in audio_separator/separator/uvr_lib_v5/roformer/mel_band_roformer.py: rearrange 'b s f t c -> b (f s) t c'"
+  },
+  "stft": {
+    "window": "hann, periodic (torch.hann_window), length = n_fft",
+    "win_length": "n_fft",
+    "center": true,
+    "pad_mode": "reflect",
+    "normalized": false,
+    "onesided": true,
+    "istft": "torch.istft, same window/hop, length=None, so output = hop * (frames - 1) samples"
+  },
+  "chunking": {
+    "chunk_size": "stft_hop_length * (dim_t - 1) with dim_t = inference.dim_t (1101)",
+    "step": "chunk_size // num_overlap (num_overlap = inference.num_overlap = 1 in the model yaml)",
+    "starts": "0, step, 2*step, ...; the first offset with offset + chunk_size >= length is replaced by length - chunk_size (tail chunk, overlapping the previous one) and stops the schedule",
+    "weights": "scipy.signal.windows.hamming(chunk_size), symmetric (sym=True)",
+    "combine": "result += out * w, counter += w; result / max(counter, 1e-10)",
+    "input_normalisation": "audio-separator peak-normalises the mix to 0.9 only when its peak exceeds 0.9, and normalises each output stem the same way; the secondary stem is mix - vocals"
+  },
+  "gain_network": "g(f,t) = 0.5 + 0.4*sin(0.37*f + 0.11*t); f = model-layout row, t = frame inside the chunk; applied to real and imaginary parts; STFT -> gain -> iSTFT per chunk",
+  "files_note": "raw little-endian float32, row-major, shapes listed per file; signal is [channel, sample]; stft_model_layout is [freq*2+channel, frame, 2]; istft_gained and chunked_* are [channel, sample]",
+  "model_real": {
+    "n_fft": 2048,
+    "hop": 441,
+    "win_length": 2048,
+    "freq_bins": 1025,
+    "layout_rows": 2050,
+    "frames_per_chunk": 1101,
+    "chunk_size": 485100,
+    "num_overlap": 1,
+    "network": "dim 384, depth 6, 60 mel bands, heads 8, dim_head 64, time/freq transformer depth 1"
+  },
+  "set": "scaled",
+  "n_fft": 256,
+  "hop": 64,
+  "dim_t": 129,
+  "chunk_size": 8192,
+  "freq_bins": 129,
+  "signal_len": 10600,
+  "stft_len": 512,
+  "stft_frames": 9,
+  "overlaps": [
+    1,
+    4
+  ],
+  "chunk_starts": {
+    "1": [
+      0,
+      2408
+    ],
+    "4": [
+      0,
+      2048,
+      2408
+    ]
+  },
+  "files": {
+    "signal": {
+      "file": "signal.f32",
+      "shape": [
+        2,
+        10600
+      ]
+    },
+    "stft_model_layout": {
+      "file": "stft_model_layout.f32",
+      "shape": [
+        258,
+        9,
+        2
+      ]
+    },
+    "istft_gained": {
+      "file": "istft_gained.f32",
+      "shape": [
+        2,
+        512
+      ]
+    },
+    "chunked_overlap1": {
+      "file": "chunked_overlap1.f32",
+      "shape": [
+        2,
+        10600
+      ]
+    },
+    "chunked_overlap4": {
+      "file": "chunked_overlap4.f32",
+      "shape": [
+        2,
+        10600
+      ]
+    }
+  },
+  "checks": {
+    "stft_istft_identity_snr_db": 139.49522971055083,
+    "overlap_add_vs_audio_separator_snr_db": {
+      "overlap_1": 3026.1579476256015,
+      "overlap_4": 3026.0924579590755
+    }
+  }
+}

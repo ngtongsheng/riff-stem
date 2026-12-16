@@ -112,3 +112,4 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 2026-12-16 · L5 · slots 1 · pace · usage stale
 2026-12-16 · L5 · running · sub-w1p1-loop-05 (w1:t7)
 2026-12-16 · L5 · partial: #08 #09 (owner) · #01-07 done, karaoke + BS-Roformer slipped on licence (P34); branch loop/05-model-zoo 65dd961, worktree kept · L6 waits on L5
+2026-12-16 · vault · sessions/riff-stem/2026-12-16-program-01-v0-1.md · program parked: L5 partial on owner, L6 waits

@@ -38,8 +38,8 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 | 01 | Workspace, CI, check.sh, gpu.sh | done | | standard |
 | 02 | PyTorch reference, eval clip, goldens | done | 01 | standard |
 | 03 | Mel-Roformer ONNX export + verify | done | 02 | frontier |
-| 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | in-progress | 02 | frontier |
-| 05 | riff-stem-engine: ort sessions + providers | todo | 03 | standard |
+| 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | done | 02 | frontier |
+| 05 | riff-stem-engine: ort sessions + providers | in-progress | 03 | standard |
 | 06 | Spike benchmark + gate report | todo | 04, 05 | frontier |
 
 ## Owner actions
@@ -73,3 +73,9 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #03 · done · orchestrator reran verify_onnx.py (fp32 within bar), tiny.onnx 2,056 B, check.sh · #04
 2026-12-16 · #03 · usage stale · 20 min · tier frontier · runner claude-subagent
 2026-12-16 · #04 · started · claude-subagent frontier · usage stale
+2026-12-16 · #04 · decision · golden test hardcodes goldens.py SETS parameters and checks file sizes instead of parsing params.json · avoids a serde_json dev-dependency
+2026-12-16 · #04 · decision · Chunker::run takes a spectrogram closure (STFT, closure, iSTFT per chunk); iSTFT zeroes DC/Nyquist imaginary parts like irfft · engine plugs in as the closure; realfft errors otherwise
+2026-12-16 · #04 · finding · input shorter than one chunk yields one short chunk the fixed-shape model (D5) cannot take; peak normalisation and instrumental = mix - vocals are not in dsp · #06 (and later core) must pad short input and normalise
+2026-12-16 · #04 · done · orchestrator reran cargo test -p riff-stem-dsp (all goldens >= 134 dB) and check.sh · #05
+2026-12-16 · #04 · usage stale · 6 min · tier frontier · runner claude-subagent
+2026-12-16 · #05 · started · claude-subagent standard · usage stale

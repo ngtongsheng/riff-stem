@@ -9,3 +9,7 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+realfft = "3.5.1"
+thiserror = "2.0.21"

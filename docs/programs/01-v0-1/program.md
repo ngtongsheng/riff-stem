@@ -49,7 +49,7 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 ## Loops
 | Loop | Scope | Depends | File areas | Status | Est. tasks by tier | Actual | Path |
 |---|---|---|---|---|---|---|---|
-| L1 | Spike + workspace: Cargo workspace, CI, `scripts/check.sh` + `gpu.sh`, PyTorch reference + goldens, Mel-Roformer ONNX export, Rust STFT + chunk overlap-add, ort engine (CUDA, DirectML, CPU; CoreML compiled, measured in L6), benchmark + gate report | | `Cargo.toml`, `rust-toolchain.toml`, `scripts/`, `.github/`, `tools/`, `fixtures/`, `crates/riff-stem-dsp/`, `crates/riff-stem-engine/`, `docs/spike.md` | planned | s3 f3 | | docs/loops/01-spike |
+| L1 | Spike + workspace: Cargo workspace, CI, `scripts/check.sh` + `gpu.sh`, PyTorch reference + goldens, Mel-Roformer ONNX export, Rust STFT + chunk overlap-add, ort engine (CUDA, DirectML, CPU; CoreML compiled, measured in L6), benchmark + gate report | | `Cargo.toml`, `rust-toolchain.toml`, `scripts/`, `.github/`, `tools/`, `fixtures/`, `crates/riff-stem-dsp/`, `crates/riff-stem-engine/`, `docs/spike.md` | running | s3 f3 | | docs/loops/01-spike |
 | L2 | Separation library: decode (symphonia), resample (rubato), WAV/FLAC write, `separate()` API (P20) with progress + cancel, Roformer and MDX-Net chunk schemes, pipelined CPU/GPU batches | L1 | `crates/riff-stem-core/`, `crates/riff-stem-dsp/` (MDX additions), `fixtures/golden/core/` | outlined | s3 f1 | | |
 | L3 | Runtime manager: registry manifest + status levels, verified download cache with resume, managed ORT-GPU + CUDA/cuDNN libs, managed yt-dlp + deno with update-and-retry, device detection + fallback chain, per-device lock + queue, memory-based batch sizing | L1 | `crates/riff-stem-runtime/`, `registry/`, `crates/riff-stem-engine/` (load-dynamic wiring) | outlined | s3 f2 | | |
 | L4 | Agent CLI: commands P13, JSON contract + `describe` schema, NDJSON progress, exit codes, idempotent outputs, URL/stdin input, agent skill file `skills/riff-stem/SKILL.md` + README agent section | L2 L3 | `crates/riff-stem/`, `skills/`, `README.md` | outlined | s4 f1 | | |
@@ -81,3 +81,6 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 ## Log
 <!-- one line per event: YYYY-MM-DD · <loop id> · result · next -->
 2026-12-13 · program · planned · L1 docs/loops/01-spike
+2026-12-16 · program · coordinator moved to Windows desktop (P22); repo cloned to ~/projects/riff-stem; owner toolchain present (driver 621.40 CUDA 13.5, rustup 1.29.3/rustc 1.100.1, uv, ffmpeg, MSVC 14.44); ~/.cargo/bin not on herdr PATH, executor told to prepend it
+2026-12-16 · L1 · slots 1 · pace · usage stale
+2026-12-16 · L1 · running · sub-w1p1-loop-01 (w1:t2)

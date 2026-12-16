@@ -5,7 +5,9 @@ pub mod backend;
 mod cache_cmd;
 pub mod cli;
 pub mod contract;
+mod doctor_cmd;
 pub mod exit;
+mod models_cmd;
 pub mod output;
 
 use std::ffi::OsString;
@@ -29,7 +31,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>, io: Io<'_>, backend: &dyn B
         Err(error) => return usage_error(Output::new(io, json_flag), &error),
     };
     let mut out = Output::new(io, cli.json);
-    let body = command(cli.command, backend).unwrap_or_else(|e| {
+    let body = command(cli.command, backend, &mut out).unwrap_or_else(|e| {
         Body::Error(ErrorReport::new(ErrorInfo::new(
             ErrorKind::Internal,
             format!("{e:#}"),
@@ -38,7 +40,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>, io: Io<'_>, backend: &dyn B
     finish(&mut out, Report::new(body))
 }
 
-fn command(command: Command, backend: &dyn Backend) -> anyhow::Result<Body> {
+fn command(command: Command, backend: &dyn Backend, out: &mut Output<'_>) -> anyhow::Result<Body> {
     Ok(match command {
         Command::Describe => Body::Describe(DescribeReport {
             status: Status::Ok,
@@ -53,8 +55,16 @@ fn command(command: Command, backend: &dyn Backend) -> anyhow::Result<Body> {
             Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
         },
         Command::Separate(_) => not_yet("separate", backend)?,
-        Command::Models(_) => not_yet("models", backend)?,
-        Command::Doctor => not_yet("doctor", backend)?,
+        Command::Models(action) => match Cache::from_env() {
+            Ok(cache) => Body::Models(models_cmd::run(&cache, action, &mut |event| {
+                out.emit_event(&event.into());
+            })),
+            Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
+        },
+        Command::Doctor => match Cache::from_env().and_then(|cache| doctor_cmd::run(&cache)) {
+            Ok(report) => Body::Doctor(report),
+            Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
+        },
     })
 }
 

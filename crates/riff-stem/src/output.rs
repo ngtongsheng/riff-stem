@@ -129,6 +129,8 @@ fn human(report: &Report) -> io::Result<String> {
             }
             None => cache.root.clone(),
         },
+        Body::Models(models) => crate::models_cmd::human(models),
+        Body::Doctor(doctor) => crate::doctor_cmd::human(doctor),
         Body::Error(_) => String::new(),
         // Commands without their own text yet show their report.
         _ => serde_json::to_string_pretty(report).map_err(io::Error::other)?,

@@ -101,7 +101,7 @@
       "DoctorReport": {
         "description": "`doctor`: what `auto` would use here and what it would still download (D12).",
         "properties": {
-          "auto_device": {
+          "auto": {
             "description": "The device `auto` tries first: `cuda`, `coreml` or `cpu`.",
             "type": "string"
           },
@@ -133,7 +133,7 @@
                 "type": "null"
               }
             ],
-            "description": "The NVIDIA driver's report; absent when there is none (see `gpu_error`)."
+            "description": "The NVIDIA driver's report; null when there is none (see `gpu_error`)."
           },
           "gpu_error": {
             "type": [
@@ -150,7 +150,8 @@
         },
         "required": [
           "status",
-          "auto_device",
+          "gpu",
+          "auto",
           "downloads",
           "cache",
           "tools"
@@ -618,6 +619,15 @@
               "$ref": "#/$defs/ModelInfo"
             },
             "type": "array"
+          },
+          "removed": {
+            "description": "`rm` only: files it deleted; 0 when nothing was downloaded.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "status": {
             "$ref": "#/$defs/Status"

@@ -187,6 +187,9 @@ pub struct ModelsReport {
     pub status: Status,
     pub action: ModelsAction,
     pub models: Vec<ModelInfo>,
+    /// `rm` only: files it deleted; 0 when nothing was downloaded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub removed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorInfo>,
 }
@@ -218,13 +221,12 @@ pub struct ModelFileInfo {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct DoctorReport {
     pub status: Status,
-    /// The NVIDIA driver's report; absent when there is none (see `gpu_error`).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// The NVIDIA driver's report; null when there is none (see `gpu_error`).
     pub gpu: Option<GpuInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gpu_error: Option<String>,
     /// The device `auto` tries first: `cuda`, `coreml` or `cpu`.
-    pub auto_device: String,
+    pub auto: String,
     pub downloads: Vec<PendingDownload>,
     pub cache: CacheUsage,
     pub tools: ToolsInfo,

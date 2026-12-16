@@ -23,7 +23,7 @@ pub use error::{Error, ErrorKind, Result};
 pub use event::Event;
 pub use load::{Fallback, Host, Loaded, Probe, load, probe};
 pub use lock::DeviceLock;
-pub use plan::DeviceRequest;
+pub use plan::{DeviceRequest, default_precision};
 pub use registry::{
     ChunkParams, MdxChunk, ModelEntry, ModelFile, Precision, Registry, RoformerChunk, Status,
 };

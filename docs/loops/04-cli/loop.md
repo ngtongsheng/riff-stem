@@ -44,7 +44,7 @@ RTX desktop, `riff-stem separate` on the eval clip runs on CUDA through `gpu.sh`
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
 | 01 | CLI crate, agent contract, `describe`, `cache` | done | | frontier |
-| 02 | `models list\|pull\|rm` + `doctor` | todo | 01 | standard |
+| 02 | `models list\|pull\|rm` + `doctor` | done | 01 | standard |
 | 03 | `separate`: files, globs, stdin, batch, events | todo | 01 | standard |
 | 04 | Idempotent outputs (sidecar, `--force`) | todo | 03 | standard |
 | 05 | URL inputs via yt-dlp | todo | 04 | standard |
@@ -61,3 +61,8 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #01 · decision · stdout objects carry a command field; error kinds in_use and internal exit 1
 2026-12-16 · #01 · done, checks pass
 2026-12-16 · #01 · usage usage stale · 8 min · tier frontier · runner claude-subagent
+2026-12-16 · #02 · started · tier standard
+2026-12-16 · #02 · decision · schema stays 1.0.0 (D3): contract is unreleased, subagent bump to 2.0.0 reverted
+2026-12-16 · #02 · decision · rm disk errors map to in_use (exit 1); model status emitted snake_case
+2026-12-16 · #02 · done, checks pass
+2026-12-16 · #02 · usage usage stale · 3 min · tier standard · runner claude-subagent

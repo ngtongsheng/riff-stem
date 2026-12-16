@@ -1,5 +1,5 @@
 # Program 01: riff-stem v0.1
-Merge-lock: L3
+Merge-lock:
 Coordinator: frontier
 ## Goal
 A public, agent-first Rust CLI `riff-stem` that separates a file, a YouTube link or stdin into vocals + instrumental
@@ -44,6 +44,7 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 | P30 | Unattended safety: no test or check opens an OS dialog, prompts, needs a token or touches the real user cache dir (cache root is injectable; tests use temp dirs). Network-dependent tests are ignored by default and run with `--ignored` | runs without the owner | |
 | P31 | Executors for this program never run on the local AI stack (no local/free runners): `gpu.sh` stops it | an executor would kill its own model | |
 | P32 | Batch runs: JSON has a top-level `status` (`ok`, `partial`, `failed`) and a per-input `results` array (each with its own status, stems or error code); exit 0 only when all succeed, exit 7 for partial failure, otherwise the first failure's code | agents need per-file outcomes | |
+| P33 | DirectML leaves v0.1 (revises P9, P11): `auto` = CUDA > CoreML (macOS) > CPU. Windows non-NVIDIA GPUs run on CPU in v0.1; DirectML is `docs/backlog.md` item 8 | L3 #03: Microsoft ships no ORT 1.31 DirectML dylib and pyke archives are static-only; the NuGet 1.24.4 DirectML set cannot share a process with the CUDA set (L3 D5). Owner hardware is NVIDIA. Reversible: owner can reopen it | Separate DirectML process or a second ORT build in v0.1 |
 | Preflight | Allow rules committed in `.claude/settings.json` (cargo, rustup, uv, check.sh, gpu.sh, push dev, worktrees; deny push main). Public repo created and `dev` pushed during planning. Owner actions: Windows toolchain before L1; HF upload (L5); MUSDB18-HQ download (L5); publish to crates.io, AUR, Homebrew tap, winget, scoop (L6); omarchy Linux checks at loop ends; Mac CoreML check (L6). No agent handles a token | tokens never touch agents | |
 
 ## Loops
@@ -60,8 +61,8 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 | Tier | Samples | Avg 5h % | Avg 7d % | Min samples | Avg min |
 |---|---|---|---|---|---|
 | economy | 0 | | | 0 | |
-| standard | 0 | | | 3 | 18.3 |
-| frontier | 0 | | | 3 | 28.7 |
+| standard | 0 | | | 7 | 10.4 |
+| frontier | 0 | | | 5 | 23.0 |
 
 ## Owner actions
 - Before L1, on Windows, once (about 20 minutes; git-bash or PowerShell):
@@ -92,3 +93,4 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 2026-12-16 · L3 · slots 1 · pace · usage stale
 2026-12-16 · L3 · running · sub-w1p1-loop-02 (w1:t4)
 2026-12-16 · L3 · merge lock granted · 6/6 verified
+2026-12-16 · L3 · done · 6/6 merged to dev 716acb5; CUDA e2e pass; DirectML dropped from v0.1 (P33, owner may reopen); lock cleared; tab w1:t4 closed; cost stats minutes only (usage stale) · plan L2

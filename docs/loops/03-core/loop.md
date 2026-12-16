@@ -92,3 +92,4 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #07 · result · Mel CPU 92.95/97.55 dB, CUDA fp32 92.94/97.54, fp16 48.17/52.77; Voc_FT CPU+CUDA 70.45/74.89; warm fp16 3.16 s (limit 3.73), fp32 6.45 s (limit 7.40); Voc_FT 2252 MiB VRAM per chunk for L5
 2026-12-16 · #07 · usage stale · 24 min · tier standard · runner claude-subagent
 2026-12-16 · vault · C:/Users/PC/vault/sessions/riff-stem/2026-12-16-loop-03-core.md
+2026-12-16 · loop · merged to dev

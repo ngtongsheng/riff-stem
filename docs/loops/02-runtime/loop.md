@@ -46,7 +46,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 | 01 | Runtime crate: cache root + verified resumable download | done | | standard |
 | 02 | Model registry + model cache (list, pull, rm) | done | 01 | standard |
 | 03 | Managed ORT + CUDA libs, engine `load-dynamic` | done | 01 | frontier |
-| 04 | Per-device lock + queue | todo | 01 | standard |
+| 04 | Per-device lock + queue | done | 01 | standard |
 | 05 | Device detection, fallback loader, batch size | todo | 02, 03, 04 | frontier |
 | 06 | Managed yt-dlp + deno | todo | 01 | standard |
 
@@ -71,3 +71,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #03 · decision · added flate2 (Microsoft Linux/macOS archives are .tgz; already transitive via zip), lzma-rust2 unused; CudaDirs.preload for nvJitLink/NVRTC; engine real-model CUDA tests moved to runtime tests/managed_cuda.rs, engine DirectML ignored test removed; GPU test cache is fixed %TEMP% dir (ORT holds libs locked) · subagent deviations, accepted
 2026-12-16 · #03 · done · verified acceptance
 2026-12-16 · #03 · usage stale · 15 min · tier frontier · runner claude-subagent
+2026-12-16 · #04 · in-progress · claude-subagent
+2026-12-16 · #04 · decision · ticket name = zero-padded unix nanos + pid (arrival order without a counter file); acquire returns Result; tests use threads (OS locks are per handle), no cross-process test · subagent deviations, accepted
+2026-12-16 · #04 · done · verified acceptance
+2026-12-16 · #04 · usage stale · 2 min · tier standard · runner claude-subagent

@@ -14,6 +14,7 @@ env -u PYTHONPATH uv run --project tools/reference python tools/reference/eval_c
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/record.py --device cpu
 bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python tools/reference/record.py --device cuda
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/goldens.py
+env -u PYTHONPATH uv run --project tools/reference python tools/reference/stage_hf.py
 ```
 
 | Script | Writes |
@@ -22,6 +23,7 @@ env -u PYTHONPATH uv run --project tools/reference python tools/reference/golden
 | `record.py` | `scratch/ref/<device>/{vocals,instrumental}.wav` + `timing.json`; `scratch/ref/chunks/` (waveform model input/output of chunks 0, 1, last); `scratch/ref/cuda_vs_cpu.json` once both devices ran |
 | `goldens.py` | `fixtures/golden/dsp/` (committed, scaled parameters) and `scratch/golden/` (real parameters); each set is checked against audio-separator's own demix |
 | `metrics.py` | SNR and median per-track SDR (D4) |
+| `stage_hf.py` | `scratch/hf-upload/`: every registry file (size + sha256 checked) and `hf-model-card.md` as `README.md`, for the owner's `hf upload` (`docs/models.md`, Publish) |
 
 Notes:
 - `record.py --device cpu` hides the GPU (`CUDA_VISIBLE_DEVICES=-1`); `--device cuda` fails if audio-separator does not pick CUDA.

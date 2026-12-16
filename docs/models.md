@@ -95,3 +95,15 @@ Hugging Face file is cited, its LFS SHA-256 equals audio-separator's checksum fo
 The MIT file in the KUIELab weights repo carries AIcrowd's copyright line (challenge starter kit). The grant relied on
 is that LICENSE in the repo the authors publish the weights from, corroborated by the authors' own CC-BY-4.0 Zenodo
 record; the shipped attribution covers both.
+
+## Publish
+
+Owner only (L5 #09); no agent handles the token. `tools/reference/stage_hf.py` fills `scratch/hf-upload/` with the four
+registry files (size and SHA-256 checked) and the model card as `README.md`: 1,416,899,500 bytes (1.32 GiB), staged
+2026-12-16. Before uploading, read `scratch/hf-upload/README.md`: the licence calls to accept are the KUIELab one (above)
+and `mel-roformer-vocals` resting on a model-card tag alone.
+
+```bash
+uvx --from huggingface_hub hf auth login
+uvx --from huggingface_hub hf upload ngtongsheng/riff-stem-models "C:/Users/PC/projects/riff-stem/scratch/hf-upload" . --repo-type model
+```

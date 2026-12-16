@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use riff_stem_core::audio::{self, Pcm};
-use riff_stem_core::{CancellationToken, Options, Separator, StemAudio, Stems};
+use riff_stem_core::{CancellationToken, Device, Options, Precision, Separator, StemAudio, Stems};
 use riff_stem_runtime::{Registry, SourceMeta};
 
 use crate::Backend;
@@ -77,6 +77,8 @@ struct Done {
     stems: Vec<StemFile>,
     sidecar: PathBuf,
     cached: bool,
+    /// Where the model ran; `None` for a cached result.
+    placement: Option<(Device, Precision)>,
 }
 
 /// An input's encoded audio. Stdin is read once, for both the hash and the decode.
@@ -161,6 +163,7 @@ impl Batch<'_> {
                 stems,
                 sidecar,
                 cached: true,
+                placement: None,
             });
         }
         if let Model::Failed(error) = &self.model {
@@ -189,6 +192,7 @@ impl Batch<'_> {
         let Model::Loaded(separator) = &self.model else {
             unreachable!("separation ran, so the model is loaded");
         };
+        let placement = separator.placement();
         sidecar::remove(&sidecar).map_err(|e| sidecar_error(&sidecar, &e))?;
         let written = separator
             .write_stems(stems, &self.out_dir, &base, format)
@@ -200,6 +204,7 @@ impl Batch<'_> {
             stems,
             sidecar,
             cached: false,
+            placement,
         })
     }
 
@@ -255,8 +260,10 @@ impl Batch<'_> {
             status: InputStatus::Ok,
             cached: done.cached,
             model: Some(model_id(&self.options.model)),
-            device: None,
-            precision: None,
+            device: done
+                .placement
+                .map(|(device, _)| device.name().to_ascii_lowercase()),
+            precision: done.placement.map(|(_, precision)| precision.to_string()),
             stems: done.stems,
             sidecar: Some(done.sidecar.display().to_string()),
             source: done.source,

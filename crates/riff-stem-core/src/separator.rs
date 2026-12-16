@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use riff_stem_runtime::{Cache, ChunkParams, DeviceRequest, Event, Host, Precision};
+use riff_stem_runtime::{Cache, ChunkParams, Device, DeviceRequest, Event, Host, Precision};
 
 use crate::audio::{self, Format, Pcm};
 use crate::pipeline::{self, ModelStage, Network};
@@ -13,7 +13,7 @@ use crate::{CancellationToken, Error, Result};
 /// What to separate with and how to write it.
 #[derive(Debug, Clone)]
 pub struct Options {
-    /// Preset (`best`, `fast`) or model id.
+    /// Preset (`best`) or model id.
     pub model: String,
     pub device: DeviceRequest,
     /// `None`: fp16 on GPUs, fp32 on the CPU (P7).
@@ -68,6 +68,7 @@ pub struct Separator {
     keep: [bool; 2],
     batch: usize,
     format: Format,
+    placement: Option<(Device, Precision)>,
 }
 
 impl Separator {
@@ -98,7 +99,13 @@ impl Separator {
             events,
         )?;
         let batch = loaded.batch;
-        Self::with_network(Box::new(loaded), &model.chunk, &model.stems, batch, options)
+        let placement = Some((loaded.device, loaded.precision));
+        let separator =
+            Self::with_network(Box::new(loaded), &model.chunk, &model.stems, batch, options)?;
+        Ok(Self {
+            placement,
+            ..separator
+        })
     }
 
     /// A separator around any [`Network`]; `stems` are the model's two stem names, network stem first. Uses
@@ -117,7 +124,13 @@ impl Separator {
             keep: keep(stems, options.stems.as_deref())?,
             batch: batch.max(1),
             format: options.format,
+            placement: None,
         })
+    }
+
+    /// The device and precision the model loaded with; `None` for a [`Separator::with_network`] one.
+    pub fn placement(&self) -> Option<(Device, Precision)> {
+        self.placement
     }
 
     /// Chunks per model call; smaller after an out-of-memory split.

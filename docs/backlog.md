@@ -23,6 +23,7 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 6. Streaming separation: stems start writing before the song ends
 7. Public benchmark page: SDR and speed per model and GPU, rerun each release
 8. DirectML on Windows for non-NVIDIA GPUs: use a 1.31+ ONNX Runtime DirectML dylib once one exists, or a separate API-24 set from NuGet 1.24.4. That set cannot share a process with the CUDA set (D5), so the device must be chosen before init. Dropped from the v0.1 `auto` chain in L3 #03
+9. Direct-file URLs: runtime `YtDlp` hardcodes `-f bestaudio`, so a URL that points straight at an audio file fails (L4 #06)
 
 ## Ecosystem
 1. riff-sing adopts `riff-stem-core` (one adapter implementing its `StemSeparator` trait; karaoke preset)

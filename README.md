@@ -1,9 +1,27 @@
 # riff-stem
 
 Agent-first command-line stem separation in Rust. Split a song, a YouTube link or stdin into vocals and
-instrumental (or lead and backing vocals) with one command. riff-stem downloads and manages its own models, GPU
-libraries and yt-dlp; you only need a GPU driver.
+instrumental with one command. riff-stem downloads and manages its own models, GPU libraries and yt-dlp; you only
+need a GPU driver.
 
-Status: in development (v0.1 plan in `docs/programs/01-v0-1/program.md`). Not usable yet.
+Status: v0.1 in progress (plan in `docs/programs/01-v0-1/program.md`). The CLI works from source and is verified on
+Windows with CUDA. There are no release binaries yet, and the model weights are not published until loop L5, so a
+fresh machine cannot download the default model. One preset exists today: `best`.
 
-Licence: MIT OR Apache-2.0. Model weights carry their own licences, listed per model.
+```sh
+cargo build --release -p riff-stem
+target/release/riff-stem separate song.mp3 --out stems
+```
+
+## For agents
+
+[`skills/riff-stem/SKILL.md`](skills/riff-stem/SKILL.md) is a ready-made agent skill: commands, output parsing, exit
+codes and retry rules. In short:
+
+- `--json` (or a non-TTY) gives one JSON object on stdout and NDJSON events on stderr.
+- Exit codes are stable and typed; `riff-stem describe` prints them with the JSON Schema of every output.
+- Reruns are idempotent: finished inputs come back with `"cached": true`.
+
+## Licence
+
+MIT OR Apache-2.0. Model weights carry their own licences, listed per model.

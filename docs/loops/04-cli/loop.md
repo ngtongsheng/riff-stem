@@ -48,7 +48,7 @@ RTX desktop, `riff-stem separate` on the eval clip runs on CUDA through `gpu.sh`
 | 03 | `separate`: files, globs, stdin, batch, events | done | 01 | standard |
 | 04 | Idempotent outputs (sidecar, `--force`) | done | 03 | standard |
 | 05 | URL inputs via yt-dlp | done | 04 | standard |
-| 06 | Skill file, README, real CUDA run | todo | 02, 05 | standard |
+| 06 | Skill file, README, real CUDA run | done | 02, 05 | standard |
 <!-- status: todo | in-progress | done | blocked: <reason> -->
 
 ## Owner actions
@@ -79,3 +79,9 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #05 · decision · yt-dlp resolve failure remembered for the run, keeps runtime error kind (tool download = exit 3)
 2026-12-16 · #05 · done, checks pass
 2026-12-16 · #05 · usage usage stale · 6 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · started · tier standard
+2026-12-16 · #06 · decision · added Separator::placement() so results report device and precision (needed to prove the CUDA run)
+2026-12-16 · #06 · decision · --preset help lists only best; fast does not resolve in the registry
+2026-12-16 · #06 · decision · orchestrator rerun on RTX: cuda fp16 7.34 s, cached rerun 0.02 s, AI stack healthy
+2026-12-16 · #06 · done, checks pass
+2026-12-16 · #06 · usage usage stale · 5 min · tier standard · runner claude-subagent

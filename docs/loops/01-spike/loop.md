@@ -95,3 +95,4 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #06 · done · orchestrator reran release build, spike-run.sh windows (4 rows, gate pass) and check.sh · merge
 2026-12-16 · #06 · usage stale · 60 min · tier frontier · runner claude-subagent
 2026-12-16 · vault · ~/vault/sessions/riff-stem/2026-12-16-loop-01-spike.md
+2026-12-16 · loop · merged to dev

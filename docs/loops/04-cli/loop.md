@@ -60,28 +60,29 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #01 · decision · core depends on runtime with default-features = false so the CLI managed-tools switch works (P27)
 2026-12-16 · #01 · decision · stdout objects carry a command field; error kinds in_use and internal exit 1
 2026-12-16 · #01 · done, checks pass
-2026-12-16 · #01 · usage usage stale · 8 min · tier frontier · runner claude-subagent
+2026-12-16 · #01 · usage stale · 8 min · tier frontier · runner claude-subagent
 2026-12-16 · #02 · started · tier standard
 2026-12-16 · #02 · decision · schema stays 1.0.0 (D3): contract is unreleased, subagent bump to 2.0.0 reverted
 2026-12-16 · #02 · decision · rm disk errors map to in_use (exit 1); model status emitted snake_case
 2026-12-16 · #02 · done, checks pass
-2026-12-16 · #02 · usage usage stale · 3 min · tier standard · runner claude-subagent
+2026-12-16 · #02 · usage stale · 3 min · tier standard · runner claude-subagent
 2026-12-16 · #03 · started · tier standard
 2026-12-16 · #03 · decision · base-name collisions compare case-insensitively; input decoded before lazy model load
 2026-12-16 · #03 · done, checks pass
-2026-12-16 · #03 · usage usage stale · 3 min · tier standard · runner claude-subagent
+2026-12-16 · #03 · usage stale · 3 min · tier standard · runner claude-subagent
 2026-12-16 · #04 · started · tier standard
 2026-12-16 · #04 · decision · existing sidecar deleted before stems are overwritten, so a half-failed run cannot leave a false hit
 2026-12-16 · #04 · done, checks pass
-2026-12-16 · #04 · usage usage stale · 2 min · tier standard · runner claude-subagent
+2026-12-16 · #04 · usage stale · 2 min · tier standard · runner claude-subagent
 2026-12-16 · #05 · started · tier standard
 2026-12-16 · #05 · decision · base names also capped at 200 bytes (255-byte filename limit)
 2026-12-16 · #05 · decision · yt-dlp resolve failure remembered for the run, keeps runtime error kind (tool download = exit 3)
 2026-12-16 · #05 · done, checks pass
-2026-12-16 · #05 · usage usage stale · 6 min · tier standard · runner claude-subagent
+2026-12-16 · #05 · usage stale · 6 min · tier standard · runner claude-subagent
 2026-12-16 · #06 · started · tier standard
 2026-12-16 · #06 · decision · added Separator::placement() so results report device and precision (needed to prove the CUDA run)
 2026-12-16 · #06 · decision · --preset help lists only best; fast does not resolve in the registry
 2026-12-16 · #06 · decision · orchestrator rerun on RTX: cuda fp16 7.34 s, cached rerun 0.02 s, AI stack healthy
 2026-12-16 · #06 · done, checks pass
-2026-12-16 · #06 · usage usage stale · 5 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · usage stale · 5 min · tier standard · runner claude-subagent
+2026-12-16 · vault · C:/Users/PC/vault/sessions/riff-stem/2026-12-16-loop-04-cli.md

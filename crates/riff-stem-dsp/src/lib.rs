@@ -2,8 +2,13 @@
 
 mod chunk;
 mod error;
+mod mdx;
 mod stft;
 
-pub use chunk::{CHANNELS, Chunker, SpecChunk, chunk_starts, hamming_symmetric};
+pub use chunk::{
+    Analyser, CHANNELS, ChunkPlan, ChunkScheme, Chunker, Roformer, SpecChunk, Synthesiser,
+    chunk_starts, hamming_symmetric,
+};
 pub use error::{Error, Result};
+pub use mdx::{MDX_PLANES, Mdx, hanning};
 pub use stft::{Stft, hann_periodic};

@@ -1,63 +1,50 @@
-//! Roformer chunking and overlap-add, ported from audio-separator 0.49.1
+//! Chunk schemes as separate stages (plan, analyse a batch, synthesise a batch, finish) so STFT, network and
+//! iSTFT can run on different threads, plus the Roformer scheme, ported from audio-separator 0.49.1
 //! (`MDXCSeparator.demix` Roformer branch and `_roformer_chunk_starts` in `mdxc_separator.py`).
 
 use std::f64::consts::PI;
+use std::ops::Range;
 
+use crate::mdx::Mdx;
 use crate::stft::{Stft, equal_len};
 use crate::{Error, Result};
 
-/// Channels the Roformer spectrogram layout expects.
+/// Channels every scheme expects (planar stereo).
 pub const CHANNELS: usize = 2;
 
-/// Spectrograms for a batch of chunks, `[batch, freq * 2 + channel, frame, 2]` row-major (the ONNX graph IO).
+/// Spectrograms for a batch of chunks, row-major with a scheme-specific 4-D shape (the ONNX graph IO):
+/// Roformer `[batch, freq * 2 + channel, frame, 2]`, MDX-Net `[batch, channel * 2 + part, freq, frame]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpecChunk {
-    batch: usize,
-    rows: usize,
-    frames: usize,
+    shape: [usize; 4],
     data: Vec<f32>,
 }
 
 impl SpecChunk {
-    pub fn zeros(batch: usize, rows: usize, frames: usize) -> Self {
+    pub fn zeros(shape: [usize; 4]) -> Self {
         Self {
-            batch,
-            rows,
-            frames,
-            data: vec![0.0; batch * rows * frames * 2],
+            shape,
+            data: vec![0.0; shape.iter().product()],
         }
     }
 
-    pub fn from_vec(batch: usize, rows: usize, frames: usize, data: Vec<f32>) -> Result<Self> {
-        let expected = batch * rows * frames * 2;
+    pub fn from_vec(shape: [usize; 4], data: Vec<f32>) -> Result<Self> {
+        let expected = shape.iter().product();
         if data.len() != expected {
             return Err(Error::BufferLength {
                 expected,
                 got: data.len(),
             });
         }
-        Ok(Self {
-            batch,
-            rows,
-            frames,
-            data,
-        })
+        Ok(Self { shape, data })
     }
 
     pub fn shape(&self) -> [usize; 4] {
-        [self.batch, self.rows, self.frames, 2]
+        self.shape
     }
 
     pub fn batch(&self) -> usize {
-        self.batch
-    }
-
-    pub fn rows(&self) -> usize {
-        self.rows
-    }
-
-    pub fn frames(&self) -> usize {
-        self.frames
+        self.shape[0]
     }
 
     pub fn as_slice(&self) -> &[f32] {
@@ -72,16 +59,216 @@ impl SpecChunk {
         self.data
     }
 
-    /// One batch item, `[rows, frames, 2]`.
+    /// One batch item, shape `shape()[1..]`.
     pub fn item(&self, index: usize) -> &[f32] {
-        let size = self.rows * self.frames * 2;
+        let size = self.item_size();
         &self.data[index * size..(index + 1) * size]
     }
 
     pub fn item_mut(&mut self, index: usize) -> &mut [f32] {
-        let size = self.rows * self.frames * 2;
+        let size = self.item_size();
         &mut self.data[index * size..(index + 1) * size]
     }
+
+    fn item_size(&self) -> usize {
+        self.shape[1..].iter().product()
+    }
+}
+
+/// Weighted sums of the synthesised chunks and of their weights, one sample per scheme buffer position.
+pub(crate) struct Overlap {
+    pub(crate) result: Vec<Vec<f32>>,
+    pub(crate) counter: Vec<f32>,
+}
+
+impl Overlap {
+    fn new(len: usize) -> Self {
+        Self {
+            result: vec![vec![0.0; len]; CHANNELS],
+            counter: vec![0.0; len],
+        }
+    }
+}
+
+/// What a scheme does per chunk; `len` is always the input length the plan was made for.
+pub(crate) trait Scheme {
+    fn chunk_size(&self) -> usize;
+    fn starts(&self, len: usize) -> Vec<usize>;
+    /// Shape of one batch item.
+    fn item_shape(&self, len: usize) -> [usize; 3];
+    /// Length of the overlap-add buffer.
+    fn buffer_len(&self, len: usize) -> usize;
+    fn analyse(
+        &mut self,
+        audio: &[&[f32]],
+        len: usize,
+        start: usize,
+        out: &mut [f32],
+    ) -> Result<()>;
+    fn synthesise(
+        &mut self,
+        len: usize,
+        start: usize,
+        item: &[f32],
+        acc: &mut Overlap,
+    ) -> Result<()>;
+    fn finish(&self, len: usize, acc: Overlap) -> Vec<Vec<f32>>;
+}
+
+/// A chunk scheme with its parameters. Cloning is cheap (FFT plans are shared); each stage owns a clone.
+#[derive(Clone)]
+pub enum ChunkScheme {
+    Roformer(Roformer),
+    Mdx(Mdx),
+}
+
+impl From<Roformer> for ChunkScheme {
+    fn from(scheme: Roformer) -> Self {
+        Self::Roformer(scheme)
+    }
+}
+
+impl From<Mdx> for ChunkScheme {
+    fn from(scheme: Mdx) -> Self {
+        Self::Mdx(scheme)
+    }
+}
+
+impl ChunkScheme {
+    fn inner(&self) -> &dyn Scheme {
+        match self {
+            Self::Roformer(s) => s,
+            Self::Mdx(s) => s,
+        }
+    }
+
+    fn inner_mut(&mut self) -> &mut dyn Scheme {
+        match self {
+            Self::Roformer(s) => s,
+            Self::Mdx(s) => s,
+        }
+    }
+
+    /// Samples one chunk spans.
+    pub fn chunk_size(&self) -> usize {
+        self.inner().chunk_size()
+    }
+
+    /// Chunk schedule for an input of `len` samples per channel.
+    pub fn plan(&self, len: usize) -> ChunkPlan {
+        ChunkPlan {
+            starts: self.inner().starts(len),
+            scheme: self.clone(),
+            len,
+        }
+    }
+}
+
+/// The chunks of one input. Batches are index ranges into the chunk list; any split works, so a caller can
+/// shrink the batch size mid-run.
+#[derive(Clone)]
+pub struct ChunkPlan {
+    scheme: ChunkScheme,
+    len: usize,
+    starts: Vec<usize>,
+}
+
+impl ChunkPlan {
+    pub fn input_len(&self) -> usize {
+        self.len
+    }
+
+    pub fn chunk_count(&self) -> usize {
+        self.starts.len()
+    }
+
+    /// Tensor shape of a batch of `batch` chunks.
+    pub fn batch_shape(&self, batch: usize) -> [usize; 4] {
+        let [a, b, c] = self.scheme.inner().item_shape(self.len);
+        [batch, a, b, c]
+    }
+
+    /// STFT stage; owns its own FFT state, so it can live on another thread.
+    pub fn analyser(&self) -> Analyser {
+        Analyser { plan: self.clone() }
+    }
+
+    /// iSTFT and overlap-add stage; owns its own FFT state and the output buffers.
+    pub fn synthesiser(&self) -> Synthesiser {
+        Synthesiser {
+            overlap: Overlap::new(self.scheme.inner().buffer_len(self.len)),
+            plan: self.clone(),
+        }
+    }
+
+    fn batch_starts(&self, chunks: Range<usize>) -> Result<&[usize]> {
+        self.starts
+            .get(chunks)
+            .ok_or(Error::InvalidParameter("chunk range outside the plan"))
+    }
+}
+
+pub struct Analyser {
+    plan: ChunkPlan,
+}
+
+impl Analyser {
+    /// Spectrograms of `chunks` of `audio` (planar, `CHANNELS` channels, the plan's length).
+    pub fn analyse(&mut self, audio: &[&[f32]], chunks: Range<usize>) -> Result<SpecChunk> {
+        let len = self.plan.len;
+        let got = check_audio(audio)?;
+        if got != len {
+            return Err(Error::BufferLength { expected: len, got });
+        }
+        let shape = self.plan.batch_shape(chunks.len());
+        let starts = self.plan.batch_starts(chunks)?.to_vec();
+        let mut spec = SpecChunk::zeros(shape);
+        let scheme = self.plan.scheme.inner_mut();
+        for (index, start) in starts.into_iter().enumerate() {
+            scheme.analyse(audio, len, start, spec.item_mut(index))?;
+        }
+        Ok(spec)
+    }
+}
+
+pub struct Synthesiser {
+    plan: ChunkPlan,
+    overlap: Overlap,
+}
+
+impl Synthesiser {
+    /// Adds the network output for `chunks`; `spec` must have the shape `analyse` gave for the same range.
+    pub fn add(&mut self, chunks: Range<usize>, spec: &SpecChunk) -> Result<()> {
+        let len = self.plan.len;
+        let expected = self.plan.batch_shape(chunks.len());
+        if spec.shape() != expected {
+            return Err(Error::SpecShape {
+                expected,
+                got: spec.shape(),
+            });
+        }
+        let starts = self.plan.batch_starts(chunks)?.to_vec();
+        let scheme = self.plan.scheme.inner_mut();
+        for (index, start) in starts.into_iter().enumerate() {
+            scheme.synthesise(len, start, spec.item(index), &mut self.overlap)?;
+        }
+        Ok(())
+    }
+
+    /// Planar output, same length as the input.
+    pub fn finish(self) -> Vec<Vec<f32>> {
+        self.plan.scheme.inner().finish(self.plan.len, self.overlap)
+    }
+}
+
+fn check_audio(audio: &[&[f32]]) -> Result<usize> {
+    if audio.len() != CHANNELS {
+        return Err(Error::ChannelCount {
+            expected: CHANNELS,
+            got: audio.len(),
+        });
+    }
+    equal_len(audio)
 }
 
 /// `scipy.signal.windows.hamming(len)` (symmetric).
@@ -111,25 +298,20 @@ pub fn chunk_starts(len: usize, chunk_size: usize, step: usize) -> Vec<usize> {
     starts
 }
 
-/// Splits stereo audio into chunks, runs STFT, the network and iSTFT per chunk, and overlap-adds the results
-/// with symmetric Hamming weights divided by their sum.
-pub struct Chunker {
+/// Roformer scheme: overlap-add with symmetric Hamming weights divided by their sum. Input shorter than one
+/// chunk runs as one short chunk; samples its iSTFT does not reach stay zero, as in the reference.
+#[derive(Clone)]
+pub struct Roformer {
     stft: Stft,
     chunk_size: usize,
     step: usize,
-    batch_size: usize,
     weights: Vec<f32>,
     waves: Vec<Vec<f32>>,
 }
 
-impl Chunker {
+impl Roformer {
     /// `frames_per_chunk` is the model's `inference.dim_t`; the chunk spans `hop * (frames_per_chunk - 1)` samples.
-    pub fn new(
-        stft: Stft,
-        frames_per_chunk: usize,
-        num_overlap: usize,
-        batch_size: usize,
-    ) -> Result<Self> {
+    pub fn new(stft: Stft, frames_per_chunk: usize, num_overlap: usize) -> Result<Self> {
         let chunk_size = stft.hop() * frames_per_chunk.saturating_sub(1);
         if chunk_size == 0 {
             return Err(Error::InvalidParameter(
@@ -141,87 +323,139 @@ impl Chunker {
                 "num_overlap must be in 1..=chunk size",
             ));
         }
-        if batch_size == 0 {
-            return Err(Error::InvalidParameter("batch_size must be at least 1"));
-        }
         Ok(Self {
             stft,
             chunk_size,
             step: chunk_size / num_overlap,
-            batch_size,
             weights: hamming_symmetric(chunk_size),
             waves: vec![Vec::new(); CHANNELS],
         })
-    }
-
-    pub fn chunk_size(&self) -> usize {
-        self.chunk_size
     }
 
     pub fn step(&self) -> usize {
         self.step
     }
 
-    /// Runs `network` over every chunk of `audio` (planar, `CHANNELS` channels) and returns the overlap-added
-    /// output, same length as the input. Samples a short chunk's iSTFT does not reach stay zero, as in the
-    /// reference.
-    pub fn run<F>(&mut self, audio: &[&[f32]], mut network: F) -> Result<Vec<Vec<f32>>>
-    where
-        F: FnMut(&SpecChunk) -> Result<SpecChunk>,
-    {
-        if audio.len() != CHANNELS {
-            return Err(Error::ChannelCount {
-                expected: CHANNELS,
-                got: audio.len(),
-            });
-        }
-        let len = equal_len(audio)?;
-        let mut result = vec![vec![0.0f32; len]; CHANNELS];
-        let mut counter = vec![0.0f32; len];
-        // Every chunk is full length except when the whole input is shorter than one chunk (a single chunk).
-        let part_len = self.chunk_size.min(len);
+    /// Every chunk is full length except when the whole input is shorter than one chunk (a single chunk).
+    fn part_len(&self, len: usize) -> usize {
+        self.chunk_size.min(len)
+    }
+}
+
+impl Scheme for Roformer {
+    fn chunk_size(&self) -> usize {
+        self.chunk_size
+    }
+
+    fn starts(&self, len: usize) -> Vec<usize> {
+        chunk_starts(len, self.chunk_size, self.step)
+    }
+
+    fn item_shape(&self, len: usize) -> [usize; 3] {
+        let frames = self.stft.frames(self.part_len(len));
+        [self.stft.freq_bins() * CHANNELS, frames, 2]
+    }
+
+    fn buffer_len(&self, len: usize) -> usize {
+        len
+    }
+
+    fn analyse(
+        &mut self,
+        audio: &[&[f32]],
+        len: usize,
+        start: usize,
+        out: &mut [f32],
+    ) -> Result<()> {
+        let part_len = self.part_len(len);
+        let parts: Vec<&[f32]> = audio.iter().map(|c| &c[start..start + part_len]).collect();
+        self.stft.forward(&parts, out)
+    }
+
+    fn synthesise(
+        &mut self,
+        len: usize,
+        start: usize,
+        item: &[f32],
+        acc: &mut Overlap,
+    ) -> Result<()> {
+        let part_len = self.part_len(len);
         let frames = self.stft.frames(part_len);
-        let rows = self.stft.freq_bins() * CHANNELS;
-        let starts = chunk_starts(len, self.chunk_size, self.step);
-        for batch in starts.chunks(self.batch_size) {
-            let mut spec = SpecChunk::zeros(batch.len(), rows, frames);
-            for (index, &start) in batch.iter().enumerate() {
-                let parts: Vec<&[f32]> =
-                    audio.iter().map(|c| &c[start..start + part_len]).collect();
-                self.stft.forward(&parts, spec.item_mut(index))?;
-            }
-            let out = network(&spec)?;
-            if out.shape() != spec.shape() {
-                return Err(Error::SpecShape {
-                    expected: spec.shape(),
-                    got: out.shape(),
-                });
-            }
-            for (index, &start) in batch.iter().enumerate() {
-                self.stft
-                    .inverse(out.item(index), frames, &mut self.waves)?;
-                let safe_len = part_len.min(self.waves[0].len());
-                let weights = &self.weights[..safe_len];
-                for (acc, wave) in result.iter_mut().zip(&self.waves) {
-                    for ((r, x), w) in acc[start..start + safe_len]
-                        .iter_mut()
-                        .zip(wave)
-                        .zip(weights)
-                    {
-                        *r += x * w;
-                    }
-                }
-                for (n, w) in counter[start..start + safe_len].iter_mut().zip(weights) {
-                    *n += w;
-                }
+        self.stft.inverse(item, frames, &mut self.waves)?;
+        let safe_len = part_len.min(self.waves[0].len());
+        let weights = &self.weights[..safe_len];
+        for (result, wave) in acc.result.iter_mut().zip(&self.waves) {
+            for ((r, x), w) in result[start..start + safe_len]
+                .iter_mut()
+                .zip(wave)
+                .zip(weights)
+            {
+                *r += x * w;
             }
         }
-        for channel in &mut result {
-            for (r, n) in channel.iter_mut().zip(&counter) {
+        for (n, w) in acc.counter[start..start + safe_len].iter_mut().zip(weights) {
+            *n += w;
+        }
+        Ok(())
+    }
+
+    fn finish(&self, _len: usize, mut acc: Overlap) -> Vec<Vec<f32>> {
+        for channel in &mut acc.result {
+            for (r, n) in channel.iter_mut().zip(&acc.counter) {
                 *r /= n.max(1e-10);
             }
         }
-        Ok(result)
+        acc.result
+    }
+}
+
+/// Runs every stage in sequence on the caller's thread: analyse a batch, call the network, synthesise it.
+pub struct Chunker {
+    scheme: ChunkScheme,
+    batch_size: usize,
+}
+
+impl Chunker {
+    /// Roformer chunker; see [`Roformer::new`].
+    pub fn new(
+        stft: Stft,
+        frames_per_chunk: usize,
+        num_overlap: usize,
+        batch_size: usize,
+    ) -> Result<Self> {
+        Self::with_scheme(
+            Roformer::new(stft, frames_per_chunk, num_overlap)?.into(),
+            batch_size,
+        )
+    }
+
+    pub fn with_scheme(scheme: ChunkScheme, batch_size: usize) -> Result<Self> {
+        if batch_size == 0 {
+            return Err(Error::InvalidParameter("batch_size must be at least 1"));
+        }
+        Ok(Self { scheme, batch_size })
+    }
+
+    pub fn chunk_size(&self) -> usize {
+        self.scheme.chunk_size()
+    }
+
+    /// Runs `network` over every chunk of `audio` (planar, `CHANNELS` channels) and returns the overlap-added
+    /// output, same length as the input.
+    pub fn run<F>(&self, audio: &[&[f32]], mut network: F) -> Result<Vec<Vec<f32>>>
+    where
+        F: FnMut(&SpecChunk) -> Result<SpecChunk>,
+    {
+        let plan = self.scheme.plan(check_audio(audio)?);
+        let mut analyser = plan.analyser();
+        let mut synthesiser = plan.synthesiser();
+        let count = plan.chunk_count();
+        for first in (0..count).step_by(self.batch_size) {
+            let chunks = first..(first + self.batch_size).min(count);
+            let spec = analyser.analyse(audio, chunks.clone())?;
+            synthesiser.add(chunks, &network(&spec)?)?;
+        }
+        Ok(synthesiser.finish())
     }
 }
 
@@ -230,10 +464,14 @@ mod tests {
     use super::*;
     use crate::stft::hann_periodic;
 
-    fn chunker(num_overlap: usize, batch_size: usize) -> Chunker {
+    fn roformer(num_overlap: usize) -> Roformer {
         // n_fft 32, hop 8, 17 frames per chunk: chunk 128 samples.
         let stft = Stft::new(32, 8, hann_periodic(32)).unwrap();
-        Chunker::new(stft, 17, num_overlap, batch_size).unwrap()
+        Roformer::new(stft, 17, num_overlap).unwrap()
+    }
+
+    fn chunker(num_overlap: usize, batch_size: usize) -> Chunker {
+        Chunker::with_scheme(roformer(num_overlap).into(), batch_size).unwrap()
     }
 
     fn stereo(len: usize) -> [Vec<f32>; 2] {
@@ -309,13 +547,13 @@ mod tests {
     fn exact_multiple_of_step_reconstructs_input() {
         // 512 samples, step 32: starts 0..=384 in steps of 32, the last one already ends at the input end.
         let [left, right] = stereo(512);
-        let mut chunker = chunker(4, 3);
+        let scheme = roformer(4);
         assert_eq!(
-            chunk_starts(512, chunker.chunk_size(), chunker.step()),
+            chunk_starts(512, scheme.chunk_size, scheme.step()),
             (0..=384).step_by(32).collect::<Vec<_>>()
         );
         let mut batches = Vec::new();
-        let out = chunker
+        let out = chunker(4, 3)
             .run(&[&left, &right], |spec| {
                 batches.push(spec.batch());
                 Ok(spec.clone())
@@ -331,11 +569,8 @@ mod tests {
         let [left, right] = stereo(256);
         let err = chunker(1, 1)
             .run(&[&left, &right], |spec| {
-                Ok(SpecChunk::zeros(
-                    spec.batch(),
-                    spec.rows(),
-                    spec.frames() - 1,
-                ))
+                let [b, rows, frames, two] = spec.shape();
+                Ok(SpecChunk::zeros([b, rows, frames - 1, two]))
             })
             .unwrap_err();
         assert!(matches!(err, Error::SpecShape { .. }));
@@ -350,5 +585,94 @@ mod tests {
             })
             .unwrap_err();
         assert!(matches!(err, Error::Network(_)));
+    }
+    /// A network that is not the identity, so a chunk routed to the wrong place shows up in the output.
+    fn scale_by_position(spec: &SpecChunk) -> SpecChunk {
+        let mut out = spec.clone();
+        for (i, x) in out.as_mut_slice().iter_mut().enumerate() {
+            *x *= 0.5 + 0.25 * ((i % 7) as f32);
+        }
+        out
+    }
+
+    /// Analysis and synthesis on their own threads, the network on the caller's, as core runs them.
+    fn run_staged(plan: &ChunkPlan, audio: &[&[f32]], batch_size: usize) -> Vec<Vec<f32>> {
+        let count = plan.chunk_count();
+        let batches: Vec<Range<usize>> = (0..count)
+            .step_by(batch_size)
+            .map(|first| first..(first + batch_size).min(count))
+            .collect();
+        let (spec_tx, spec_rx) = std::sync::mpsc::sync_channel(1);
+        let (out_tx, out_rx) = std::sync::mpsc::sync_channel::<(Range<usize>, SpecChunk)>(1);
+        std::thread::scope(|scope| {
+            let mut analyser = plan.analyser();
+            let to_analyse = batches.clone();
+            scope.spawn(move || {
+                for chunks in to_analyse {
+                    let spec = analyser.analyse(audio, chunks.clone()).unwrap();
+                    spec_tx.send((chunks, spec)).unwrap();
+                }
+            });
+            let mut synthesiser = plan.synthesiser();
+            let synthesis = scope.spawn(move || {
+                for (chunks, spec) in out_rx {
+                    synthesiser.add(chunks, &spec).unwrap();
+                }
+                synthesiser.finish()
+            });
+            for (chunks, spec) in spec_rx {
+                out_tx.send((chunks, scale_by_position(&spec))).unwrap();
+            }
+            drop(out_tx);
+            synthesis.join().unwrap()
+        })
+    }
+
+    #[test]
+    fn staged_matches_run_bit_for_bit() {
+        for len in [100, 512, 700] {
+            let [left, right] = stereo(len);
+            let audio: [&[f32]; 2] = [&left, &right];
+            let scheme: ChunkScheme = roformer(4).into();
+            let plan = scheme.plan(len);
+            for batch_size in [1, 3] {
+                let run = Chunker::with_scheme(scheme.clone(), batch_size)
+                    .unwrap()
+                    .run(&audio, |spec| Ok(scale_by_position(spec)))
+                    .unwrap();
+                assert_eq!(
+                    run_staged(&plan, &audio, batch_size),
+                    run,
+                    "len {len} batch {batch_size}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn analyser_rejects_wrong_length_and_range() {
+        let [left, right] = stereo(512);
+        let plan = ChunkScheme::from(roformer(1)).plan(512);
+        let mut analyser = plan.analyser();
+        assert!(matches!(
+            analyser.analyse(&[&left[..500], &right[..500]], 0..1),
+            Err(Error::BufferLength {
+                expected: 512,
+                got: 500
+            })
+        ));
+        assert!(matches!(
+            analyser.analyse(&[&left, &right], 0..plan.chunk_count() + 1),
+            Err(Error::InvalidParameter(_))
+        ));
+    }
+
+    #[test]
+    fn stages_are_send() {
+        fn send<T: Send>() {}
+        send::<ChunkPlan>();
+        send::<Analyser>();
+        send::<Synthesiser>();
+        send::<SpecChunk>();
     }
 }

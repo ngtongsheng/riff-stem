@@ -43,7 +43,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 |---|---|---|---|---|
 | 01 | Shared scratch + regenerate reference assets | done | | standard |
 | 02 | MDX-Net reference + scaled goldens | done | 01 | standard |
-| 03 | dsp: staged chunk API + MDX scheme | todo | 02 | frontier |
+| 03 | dsp: staged chunk API + MDX scheme | done | 02 | frontier |
 | 04 | core audio I/O: decode, resample, WAV/FLAC | todo | | standard |
 | 05 | Registry per-arch params + engine OOM error | todo | 02 | standard |
 | 06 | core separation pipeline + P20 API | todo | 03, 04, 05 | frontier |
@@ -66,3 +66,8 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #02 · note · Voc_FT weights licence unclear (TRvlvr/model_repo has none); L5 must find a grant before shipping
 2026-12-16 · #02 · note · paused by 5h usage limit 05:55-09:31
 2026-12-16 · #02 · usage stale · 7 min · tier standard · runner claude-subagent
+2026-12-16 · #03 · in-progress · claude-subagent frontier
+2026-12-16 · #03 · done · acceptance verified
+2026-12-16 · #03 · decision · ChunkScheme enum {Roformer, Mdx} with Analyser/Synthesiser stages over index ranges; Chunker::step moved to Roformer::step/Mdx::step; spike updated for SpecChunk::from_vec · staged API for #06 pipeline
+2026-12-16 · #03 · decision · MDX pipeline_* goldens (peak, compensate, second stem) left to core #06 per D6 · that maths is core's
+2026-12-16 · #03 · usage stale · 6 min · tier frontier · runner claude-subagent

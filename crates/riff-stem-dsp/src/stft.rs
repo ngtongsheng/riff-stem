@@ -16,6 +16,7 @@ pub fn hann_periodic(len: usize) -> Vec<f32> {
         .collect()
 }
 
+#[derive(Clone)]
 pub struct Stft {
     n_fft: usize,
     hop: usize,

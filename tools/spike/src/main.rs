@@ -288,7 +288,7 @@ fn network(engine: &mut Engine, spec: &SpecChunk) -> riff_stem_dsp::Result<SpecC
     let view =
         ArrayView4::from_shape(spec.shape(), spec.as_slice()).map_err(|e| wrap(Box::new(e)))?;
     let out = engine.run(view).map_err(|e| wrap(Box::new(e)))?;
-    let [batch, rows, frames, _] = [
+    let shape = [
         out.shape()[0],
         out.shape()[1],
         out.shape()[2],
@@ -296,7 +296,7 @@ fn network(engine: &mut Engine, spec: &SpecChunk) -> riff_stem_dsp::Result<SpecC
     ];
     // Engine::run returns an owned standard-layout array, so the raw buffer is in row-major order.
     let (data, _) = out.into_raw_vec_and_offset();
-    SpecChunk::from_vec(batch, rows, frames, data)
+    SpecChunk::from_vec(shape, data)
 }
 
 fn timed<T>(f: impl FnOnce() -> AnyResult<T>) -> AnyResult<(T, f64)> {

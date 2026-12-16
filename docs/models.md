@@ -1,0 +1,84 @@
+# Models
+
+Which weights riff-stem ships, and the licence evidence for each decision (L5 #01).
+
+A preset ships only when its weights pass D1: an explicit grant by the weights' author or publisher (model card
+`license:` tag, LICENSE file in the weights repo, or the author's written statement on the release page) of MIT,
+Apache-2.0, BSD-2/3, ISC, CC0 or CC-BY-4.0. A code-only licence, NC/ND, GPL/AGPL, or a licence tag on somebody else's
+mirror or re-export does not count. UVR's own README says so for its download list: "The MIT license covers the UVR code
+only. It does not cover the libraries, programs, fonts, networks or models that UVR brings together."
+(https://github.com/Anjok07/ultimatevocalremovergui/blob/master/README.md, checked 2026-12-16).
+
+SDR figures on this page are the ones audio-separator 0.49.1 publishes (`audio-separator --list_models`), used only to
+order candidates. Our own numbers are measured on MUSDB18-HQ test with the metric of loop 05 D8 (per-track uSDR, median
+and mean over 50 tracks) and come with task #08.
+
+## Picks
+
+| Slot | Model id | File | Arch | Verdict |
+|---|---|---|---|---|
+| `best` | `mel-roformer-vocals` | `vocals_mel_band_roformer.ckpt` | `mel-band-roformer` | ships, MIT |
+| `karaoke` | none | none | | **not shipped**: no karaoke candidate passes D1 (seven checked, table below) |
+| BS-Roformer (id-only, D3) | none | none | `bs-roformer` | **not shipped**: no listed BS-Roformer vocal checkpoint passes D1 |
+| `fast` | `mdx-kuielab-a-vocals` | `kuielab_a_vocals.onnx` | `mdx-net` | ships, MIT; D2 substitute, Voc_FT and both Kim vocal models fail D1 |
+
+### `mel-roformer-vocals`
+
+Download, hashes and yaml values: [spike.md, Model (D2)](spike.md#model-d2). Source
+https://huggingface.co/KimberleyJSN/melbandroformer.
+
+### `mdx-kuielab-a-vocals`
+
+| Item | Value |
+|---|---|
+| Stems | `vocals` (model output, published SDR 9.6), `instrumental` (15.3) |
+| Size, SHA-256 | 29,703,204 bytes, `daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721` (audio-separator `model-checksums.json`) |
+| Same file as upstream | SHA-256 equals the LFS oid of `onnx_A/vocals.onnx` in https://github.com/kuielab/mdx-net-submission (branch `master`), the MIT-licensed weights repo |
+| audio-separator download | https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/kuielab_a_vocals.onnx, fallback https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_vocals.onnx |
+| Params source | UVR https://raw.githubusercontent.com/TRvlvr/application_data/main/mdx_model_data/model_data_new.json, looked up by the MD5 of the file's last 10,240,000 bytes (not looked up here: needs the file, #05) |
+| Author's params | `configs.py` of the weights repo, `leaderboard_A` vocals: `dim_f` 2^11 = 2048, n_fft 2048 * 3 = 6144, hop 1024, chunk `hop * (2 * 2^8 - 1)` = 523,264 samples, i.e. 512 frames. Confirm frames against the ONNX input shape; do not assume Voc_FT's 256 |
+| Attribution to ship | MIT notice of the weights repo (`Copyright (c) 2021 AIcrowd`) and credit to the authors: Minseok Kim, Woosung Choi, Jaehwa Chung, Daewon Lee, Soonyoung Jung (KUIELab-MDX-Net, https://zenodo.org/records/5717356) |
+
+`kuielab_b_vocals.onnx` also passes D1 but is not picked: lower published SDR (9.0), and it was trained on the MUSDB18
+test set ("Leaderboard B uses test dataset for training", https://github.com/kuielab/mdx-net/blob/main/README.md), which
+would make the #08 numbers meaningless.
+
+## Licence evidence
+
+All checked 2026-12-16. "No licence" for a Hugging Face repo means: `https://huggingface.co/api/models/<repo>` has no
+`license` in `cardData` or `tags`, and the repo has no LICENSE file. For TRvlvr it means:
+`https://api.github.com/repos/TRvlvr/model_repo` returns `"license": null` and the body of release
+[`all_public_uvr_models`](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) is empty. Where a
+Hugging Face file is cited, its LFS SHA-256 equals audio-separator's checksum for the listed file unless noted.
+
+| File | Author | SDR (vocals / instr.) | Publisher | Licence found | D1 |
+|---|---|---|---|---|---|
+| **best** | | | | | |
+| `vocals_mel_band_roformer.ckpt` | Kimberley Jensen | 12.6 / n/a | https://huggingface.co/KimberleyJSN/melbandroformer | `license: mit` in https://huggingface.co/KimberleyJSN/melbandroformer/raw/main/README.md (card tag only, no LICENSE file or training-data statement) | pass |
+| **karaoke** | | | | | |
+| `mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt` | aufr33, viperx | 8.4 / 14.7 | TRvlvr release asset; audio-separator mirror | No licence on either release (mirror body: "a holding ground to upload large model files", https://github.com/nomadkaraoke/python-audio-separator/releases/tag/model-configs). No weights repo by either author found | fail: no licence |
+| `mel_band_roformer_karaoke_becruily.ckpt` | becruily | not published | https://huggingface.co/becruily/mel-band-roformer-karaoke | No licence, no model card (`raw/main/README.md` returns "Entry not found") | fail: no licence |
+| `mel_band_roformer_karaoke_gabox.ckpt` | Gabox | not published | https://huggingface.co/GaboxR67/MelBandRoformers (`melbandroformers/experimental/kar_gabox.ckpt`) | No licence, no model card | fail: no licence |
+| `mel_band_roformer_karaoke_gabox_v2.ckpt` | Gabox | not published | https://huggingface.co/GaboxR67/MelBandRoformers (`melbandroformers/experimental/Karaoke_GaboxV2.ckpt`) | No licence, no model card | fail: no licence |
+| `bs_roformer_karaoke_frazer_becruily.ckpt` | frazer, becruily | not published | https://huggingface.co/becruily/bs-roformer-karaoke | No licence, no model card | fail: no licence |
+| `bs_roformer_karaoke_anvuew.ckpt` | anvuew | not published | https://huggingface.co/anvuew/karaoke_bs_roformer | `license: gpl-3.0` in https://huggingface.co/anvuew/karaoke_bs_roformer/raw/main/README.md | fail: GPL |
+| `UVR_MDXNET_KARA.onnx` | UVR | 5.6 / 14.1 | TRvlvr release asset | No licence. MIT tags on third-party re-exports do not count | fail: no licence |
+| `UVR_MDXNET_KARA_2.onnx` | UVR | 5.4 / 14.8 | TRvlvr release asset | No licence. `license:mit` on https://huggingface.co/musetric/uvr-mdxnet-kara2-onnx is a third party's tag | fail: no licence |
+| `5_HP-Karaoke-UVR.pth`, `6_HP-Karaoke-UVR.pth` | UVR | 5.2 / 12.2, 4.6 / 13.0 | TRvlvr release assets | No licence (also VR arch, which riff-stem does not run) | fail: no licence |
+| **BS-Roformer** | | | | | |
+| `model_bs_roformer_ep_317_sdr_12.9755.ckpt` | viperx | 11.8 / 16.5 | TRvlvr release asset | No licence. `license:mit` on https://huggingface.co/clementoeee/bs-roformer-ep317-onnx is a third party's tag | fail: no licence |
+| `model_bs_roformer_ep_368_sdr_12.9628.ckpt` | viperx | 12.1 / 16.3 | TRvlvr release asset | No licence | fail: no licence |
+| `bs_roformer_vocals_revive_unwa.ckpt`, `_v2_unwa`, `_v3e_unwa` | unwa | not published | https://huggingface.co/pcunwa/BS-Roformer-Revive | No licence. Full card text has no grant; it says "This is a fine-tuning of the Viperx 1297 model", so a grant would also need viperx | fail: no licence |
+| `bs_roformer_vocals_resurrection_unwa.ckpt` | unwa | not published | https://huggingface.co/pcunwa/BS-Roformer-Resurrection | No licence, no model card | fail: no licence |
+| `bs_roformer_vocals_gabox.ckpt` | Gabox | not published | https://huggingface.co/GaboxR67/BSRoformerVocTest | No licence, no model card | fail: no licence |
+| **fast** | | | | | |
+| `UVR-MDX-NET-Voc_FT.onnx` | UVR | 10.2 / 15.4 | TRvlvr release asset | No licence; UVR's MIT excludes models (quote at the top) | fail: no licence |
+| `Kim_Vocal_2.onnx` | Kimberley Jensen | 10.2 / 15.4 | TRvlvr release asset | No licence; no LICENSE in https://github.com/KimberleyJensen/kmdx-net_music-source-separation, and her MIT Hugging Face tag is on the Mel-Band model only. `mit` on Acapellas/Kim_Vocal_2.onnx and `apache-2.0` on diarizeapp/uvr-kim-vocal-2 are third parties' tags | fail: no licence |
+| `Kim_Vocal_1.onnx` | Kimberley Jensen | 10.1 / 15.5 | TRvlvr release asset | As Kim_Vocal_2. Her MIT fork https://github.com/KimberleyJensen/mdx-net-submission holds only the KUIELab vocals files (same LFS oids), not this one | fail: no licence |
+| `UVR_MDXNET_Main.onnx` | UVR | 10.2 / 15.4 | TRvlvr release asset | No licence | fail: no licence |
+| `kuielab_a_vocals.onnx` | KUIELab | 9.6 / 15.3 | https://github.com/kuielab/mdx-net-submission (`onnx_A/vocals.onnx`, same SHA-256) | LICENSE: "MIT License / Copyright (c) 2021 AIcrowd / Permission is hereby granted, free of charge" (https://github.com/kuielab/mdx-net-submission/blob/master/LICENSE); README: "This repository contains the source code and pretrained models for MDX-Net's submission". The authors also publish `onnx_A.zip` as `cc-by-4.0`: "Uploaded files are trained parameters for KUIELab-MDX-Net." (https://zenodo.org/records/5717356; zip contents not hashed here) | pass |
+| `kuielab_b_vocals.onnx` | KUIELab | 9.0 / 15.1 | same repo, branch `leaderboard_B` (`onnx/vocals.onnx`, same SHA-256) | MIT LICENSE on that branch, same text; `onnx_B.zip` is `cc-by-4.0` (https://zenodo.org/records/6513062) | pass, not picked |
+
+The MIT file in the KUIELab weights repo carries AIcrowd's copyright line (challenge starter kit). The grant relied on
+is that LICENSE in the repo the authors publish the weights from, corroborated by the authors' own CC-BY-4.0 Zenodo
+record; the shipped attribution covers both.

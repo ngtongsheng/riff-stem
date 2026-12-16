@@ -37,7 +37,7 @@ status `quality-evaluated`, real downloads verified. Until then the loop ends `p
 ## Tasks
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
-| 01 | Licence audit and model picks | todo | | standard |
+| 01 | Licence audit and model picks | done | | standard |
 | 02 | Export and reference scripts take any Roformer checkpoint | todo | 01 | standard |
 | 03 | `karaoke` preset | todo | 02 | standard |
 | 04 | BS-Roformer (id-only) | todo | 03 | frontier |
@@ -58,3 +58,8 @@ Neither blocks #01-#07. Do them any time; then rerun `/execute-loop docs/loops/0
 
 ## Log
 <!-- one line per event: YYYY-MM-DD · #NN · result · next -->
+2026-12-16 · #01 · in-progress · sonnet
+2026-12-16 · #01 · decision · fast = kuielab_a_vocals over kuielab_b_vocals · both pass D1; b has lower SDR and was trained on the MUSDB18 test set, which would invalidate #08
+2026-12-16 · #01 · decision · KUIELab MIT LICENSE carries AIcrowd copyright line, authors also publish onnx_A.zip as CC-BY-4.0 (zip not hashed) · accepted under D1, flagged for owner review before HF upload
+2026-12-16 · #01 · done · docs: audit model licences and pick v0.1 checkpoints
+2026-12-16 · #01 · usage stale · 7 min · tier standard · runner claude-subagent

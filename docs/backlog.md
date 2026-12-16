@@ -13,6 +13,14 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 7. Custom model import: user `.onnx` plus a params file (and a separate converter for `.ckpt`/`.pth`)
 8. MP3 output and loudness normalisation
 9. Align tool: subtract an official instrumental from the mix to get clean vocals (UVR "Align")
+10. `karaoke` preset, slipped from v0.1 on licence (evidence: `docs/models.md`). Unblocked by a written MIT, Apache-2.0 or
+    CC-BY-4.0 grant from the author of one of: aufr33 + viperx Mel-Band karaoke (both authors), becruily Mel-Band karaoke,
+    becruily + frazer BS karaoke (both), Gabox karaoke v1/v2, or UVR for `UVR_MDXNET_KARA` / `KARA_2`. anvuew's BS karaoke
+    needs a relicence from GPL-3.0
+11. BS-Roformer vocals (id-only), slipped from v0.1 on licence. Unblocked by such a grant from viperx for ep_317 or ep_368,
+    from unwa for Resurrection (unwa + viperx for Revive, a viperx fine-tune), or from Gabox for BS vocals. Not evaluated,
+    outside audio-separator 0.49.1's list, but tagged MIT in UVR's `uvr6/data/model_catalog.json` on 2026-12-16: ZFTurbo
+    BS-Polarformer vocals and XLANCE MSR vocals
 
 ## Beat UVR
 1. Upscaling (AudioSR) behind its own spike: diffusion speed, ONNX export, licence (P28)

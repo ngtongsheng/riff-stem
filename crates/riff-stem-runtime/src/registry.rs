@@ -159,6 +159,17 @@ pub struct ModelFile {
     pub vram_per_chunk_mib: u32,
 }
 
+/// Measured separation quality (D7). Required once a model is `quality-evaluated`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quality {
+    pub dataset: String,
+    pub metric: String,
+    pub precision: Precision,
+    pub vocals_db: Option<f64>,
+    pub instrumental_db: Option<f64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "RawEntry")]
 pub struct ModelEntry {
@@ -170,6 +181,7 @@ pub struct ModelEntry {
     pub licence: String,
     pub source: String,
     pub status: Status,
+    pub quality: Option<Quality>,
     pub files: BTreeMap<Precision, ModelFile>,
 }
 
@@ -184,6 +196,7 @@ struct RawEntry {
     licence: String,
     source: String,
     status: Status,
+    quality: Option<Quality>,
     files: BTreeMap<Precision, ModelFile>,
 }
 
@@ -202,6 +215,7 @@ impl TryFrom<RawEntry> for ModelEntry {
             licence: raw.licence,
             source: raw.source,
             status: raw.status,
+            quality: raw.quality,
             files: raw.files,
         })
     }
@@ -259,6 +273,12 @@ fn validate(models: &[ModelEntry]) -> Result<()> {
         }
         if !presets.insert(m.preset.as_str()) {
             return Err(Error::Manifest(format!("duplicate preset `{}`", m.preset)));
+        }
+        if m.status == Status::QualityEvaluated && m.quality.is_none() {
+            return Err(Error::Manifest(format!(
+                "model `{}` is quality-evaluated but has no [model.quality]",
+                m.id
+            )));
         }
         if m.files.is_empty() {
             return Err(Error::Manifest(format!("model `{}` has no files", m.id)));
@@ -381,6 +401,47 @@ mod tests {
             panic!("expected a manifest error");
         };
         assert!(reason.contains("unknown arch"), "{reason}");
+    }
+
+    /// The `best` entry alone, with the given status and text inserted before its files.
+    fn manifest_with_quality(status: &str, quality: &str) -> String {
+        let second = EMBEDDED.rfind("[[model]]").unwrap();
+        EMBEDDED[..second]
+            .replace("runtime-tested\"", &format!("{status}\""))
+            .replacen(
+                "[model.files.fp32]",
+                &format!("{quality}\n[model.files.fp32]"),
+                1,
+            )
+    }
+
+    const QUALITY: &str = "[model.quality]\ndataset = \"musdb18hq-test\"\nmetric = \"usdr-median\"\nprecision = \"fp16\"\nvocals_db = 10.5\n";
+
+    #[test]
+    fn quality_table_is_optional() {
+        let without = Registry::parse(&manifest_with_quality("runtime-tested", "")).unwrap();
+        assert_eq!(without.models()[0].quality, None);
+
+        let with = Registry::parse(&manifest_with_quality("quality-evaluated", QUALITY)).unwrap();
+        assert_eq!(
+            with.models()[0].quality,
+            Some(Quality {
+                dataset: "musdb18hq-test".to_owned(),
+                metric: "usdr-median".to_owned(),
+                precision: Precision::Fp16,
+                vocals_db: Some(10.5),
+                instrumental_db: None,
+            })
+        );
+    }
+
+    #[test]
+    fn quality_evaluated_without_a_quality_table_is_rejected() {
+        let manifest = manifest_with_quality("quality-evaluated", "");
+        let Error::Manifest(reason) = Registry::parse(&manifest).unwrap_err() else {
+            panic!("expected a manifest error");
+        };
+        assert!(reason.contains("no [model.quality]"), "{reason}");
     }
 
     #[test]

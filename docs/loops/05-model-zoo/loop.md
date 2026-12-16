@@ -42,7 +42,7 @@ status `quality-evaluated`, real downloads verified. Until then the loop ends `p
 | 03 | `karaoke` preset | done | 02 | standard |
 | 04 | BS-Roformer (id-only) | done | 03 | frontier |
 | 05 | `fast` preset: MDX-Net fp16 + registry entry | done | 04 | standard |
-| 06 | Registry quality table + preset docs | todo | 05 | standard |
+| 06 | Registry quality table + preset docs | done | 05 | standard |
 | 07 | Hugging Face staging + upload command | todo | 06 | standard |
 | 08 | SDR on MUSDB18-HQ (owner download first) | todo | 07 | standard |
 | 09 | Verify live Hugging Face downloads (owner upload first) | todo | 07 | economy |
@@ -74,3 +74,6 @@ Neither blocks #01-#07. Do them any time; then rerun `/execute-loop docs/loops/0
 2026-12-16 · #05 · decision · audio-separator reference recorded with segment_size 512; Voc_FT real-model tests replaced by the fast model's
 2026-12-16 · #05 · done · feat: add fast preset with MDX-Net fp32 and fp16
 2026-12-16 · #05 · usage stale · 17 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · in-progress · sonnet
+2026-12-16 · #06 · done · feat: add registry quality table and preset docs
+2026-12-16 · #06 · usage stale · 2 min · tier standard · runner claude-subagent

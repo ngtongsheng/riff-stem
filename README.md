@@ -6,7 +6,14 @@ need a GPU driver.
 
 Status: v0.1 in progress (plan in `docs/programs/01-v0-1/program.md`). The CLI works from source and is verified on
 Windows with CUDA. There are no release binaries yet, and the model weights are not published until loop L5, so a
-fresh machine cannot download the default model. One preset exists today: `best`.
+fresh machine cannot download the default model.
+
+Presets (`--preset` takes a preset or a model id from `riff-stem models list`):
+
+- `best` (default): Mel-Band Roformer (`mel-roformer-vocals`), vocals and instrumental, highest quality.
+- `fast`: MDX-Net (`mdx-kuielab-a-vocals`), vocals and instrumental, much smaller download and less GPU memory.
+
+Sources, licences and attribution per model: [`docs/models.md`](docs/models.md).
 
 ```sh
 cargo build --release -p riff-stem

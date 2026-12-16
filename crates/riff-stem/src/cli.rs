@@ -41,7 +41,7 @@ pub struct SeparateArgs {
     /// Files, globs, http(s) URLs, or `-` for stdin.
     #[arg(required = true)]
     pub inputs: Vec<String>,
-    /// Preset (`best`) or model id.
+    /// Preset (`best`, `fast`) or model id.
     #[arg(long, default_value = "best")]
     pub preset: String,
     /// Stems to keep, comma-separated; all by default.

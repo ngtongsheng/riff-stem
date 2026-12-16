@@ -22,8 +22,14 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 | GPU, pending downloads, tools | `riff-stem --json doctor` |
 | Cache: locate, empty | `riff-stem --json cache dir`, `cache clear` (deletes models and libraries, no prompt) |
 
-`--preset` takes a preset or model id from `models list`; the default and only preset is `best`. Other flags:
-`--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see `riff-stem separate --help`.
+`--preset` takes a preset or model id from `models list`. Both presets output `vocals` and `instrumental`:
+
+- `best` (default): Mel-Band Roformer, highest quality.
+- `fast`: MDX-Net, much smaller download and less GPU memory, lower quality.
+
+There is no lead/backing-vocal (karaoke) model; for a karaoke track use the `instrumental` stem. Model licences:
+`docs/models.md` in the riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
+`riff-stem separate --help`.
 
 The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU libraries. Allow for it in your timeout.
 

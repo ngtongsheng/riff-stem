@@ -35,7 +35,7 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 ## Tasks
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
-| 01 | Workspace, CI, check.sh, gpu.sh | todo | | standard |
+| 01 | Workspace, CI, check.sh, gpu.sh | done | | standard |
 | 02 | PyTorch reference, eval clip, goldens | todo | 01 | standard |
 | 03 | Mel-Roformer ONNX export + verify | todo | 02 | frontier |
 | 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | todo | 02 | frontier |
@@ -50,3 +50,10 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 ## Log
 <!-- one line per event: YYYY-MM-DD · #NN · result · next -->
 2026-12-13 · loop · planned · #01
+2026-12-16 · #01 · started · claude-subagent standard · usage stale
+2026-12-16 · #01 · decision · gpu.sh detects stack by process: basalt.exe = default (no bootstrap arg), llama-server.exe = bonsai; bootstrap.bat takes no qwen4 arg · matches bootstrap.bat's real interface
+2026-12-16 · #01 · decision · gpu.sh lock = scratch/gpu.lock/holders/<pid> with dead-holder pruning, guarded by scratch/gpu.mutex · detects killed runs and supports parallel callers
+2026-12-16 · #01 · decision · gpu.sh polls health-check.bat up to 60 s after restart, warns without changing exit status · restore must never mask the command's result
+2026-12-16 · #01 · decision · CI-green acceptance checked after the loop pushes dev (merge step) · CI only runs on dev
+2026-12-16 · #01 · done · check.sh, gpu.sh normal/false/nested/kill tests verified by orchestrator · #02
+2026-12-16 · #01 · usage stale · 8 min · tier standard · runner claude-subagent

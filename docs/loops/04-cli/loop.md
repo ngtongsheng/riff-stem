@@ -86,3 +86,4 @@ None. (Optional, not gating: on omarchy, `cargo run -p riff-stem -- doctor --jso
 2026-12-16 · #06 · done, checks pass
 2026-12-16 · #06 · usage stale · 5 min · tier standard · runner claude-subagent
 2026-12-16 · vault · C:/Users/PC/vault/sessions/riff-stem/2026-12-16-loop-04-cli.md
+2026-12-16 · merged to dev

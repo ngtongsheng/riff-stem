@@ -10,6 +10,9 @@ mod lock;
 pub mod models;
 pub mod ort_lib;
 mod registry;
+mod source;
+#[cfg(feature = "managed-tools")]
+mod tools;
 
 pub use cache::Cache;
 pub use download::download;
@@ -18,3 +21,4 @@ pub use event::Event;
 pub use lock::DeviceLock;
 pub use registry::{ChunkParams, ModelEntry, ModelFile, Precision, Registry, Status};
 pub use riff_stem_engine::{CudaDirs, Device, Engine, Options};
+pub use source::{SourceMeta, YtDlp};

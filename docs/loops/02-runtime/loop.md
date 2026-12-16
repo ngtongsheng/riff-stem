@@ -48,7 +48,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 | 03 | Managed ORT + CUDA libs, engine `load-dynamic` | done | 01 | frontier |
 | 04 | Per-device lock + queue | done | 01 | standard |
 | 05 | Device detection, fallback loader, batch size | todo | 02, 03, 04 | frontier |
-| 06 | Managed yt-dlp + deno | todo | 01 | standard |
+| 06 | Managed yt-dlp + deno | done | 01 | standard |
 
 ## Owner actions
 - None required. CI stays blocked by Actions billing (program owner action); local `bash scripts/check.sh` is the check.
@@ -75,3 +75,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #04 · decision · ticket name = zero-padded unix nanos + pid (arrival order without a counter file); acquire returns Result; tests use threads (OS locks are per handle), no cross-process test · subagent deviations, accepted
 2026-12-16 · #04 · done · verified acceptance
 2026-12-16 · #04 · usage stale · 2 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · in-progress · claude-subagent (before #05, independent)
+2026-12-16 · #06 · decision · --yt-dlp path opts out of managed deno too; metadata via --print (no serde_json); yt-dlp size via HEAD; rand 0.8 dev-dep (pgp 0.22 test signing); fake-yt-dlp is a bin target in runtime (examples were stale in cargo test); managed builds only win-x64/linux-x64/macos-arm64 · subagent deviations, accepted
+2026-12-16 · #06 · done · verified acceptance
+2026-12-16 · #06 · usage stale · 10 min · tier standard · runner claude-subagent

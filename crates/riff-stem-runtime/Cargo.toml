@@ -10,8 +10,19 @@ publish = false
 [lints]
 workspace = true
 
+# Test double for yt-dlp. A bin, so cargo builds it before any test runs and integration tests get its path.
+[[bin]]
+name = "fake-yt-dlp"
+path = "tests/support/fake-yt-dlp.rs"
+
+[features]
+default = ["managed-tools"]
+# Off: yt-dlp and deno come only from PATH or `--yt-dlp`, never self-downloaded (P27).
+managed-tools = ["dep:pgp"]
+
 [dependencies]
 flate2 = "1.1.11"
+pgp = { version = "0.22.1", default-features = false, optional = true }
 riff-stem-engine = { path = "../riff-stem-engine" }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
@@ -23,4 +34,6 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2
 
 [dev-dependencies]
 ndarray = "0.17"
+# pgp 0.22 takes rand 0.8 RNGs; only the throwaway signing key in tests needs one.
+rand = "0.8"
 tempfile = "3"

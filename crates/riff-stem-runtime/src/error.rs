@@ -35,6 +35,8 @@ pub enum Error {
     Extract { what: String, reason: String },
     #[error("no {what} for this platform")]
     Unsupported { what: String },
+    #[error("cannot read the source: {reason}")]
+    Source { reason: String },
 }
 
 impl Error {
@@ -42,6 +44,7 @@ impl Error {
         match self {
             // Cache files only change inside downloads so far; a disk error there is a download failure.
             Self::Download { .. } | Self::Io { .. } | Self::Extract { .. } => ErrorKind::Download,
+            Self::Source { .. } => ErrorKind::Source,
             Self::NoCacheRoot
             | Self::UnknownModel(_)
             | Self::NoPrecision { .. }

@@ -46,7 +46,7 @@ core's warm fp16 CUDA time is no slower than the spike's.
 | 03 | dsp: staged chunk API + MDX scheme | done | 02 | frontier |
 | 04 | core audio I/O: decode, resample, WAV/FLAC | done | | standard |
 | 05 | Registry per-arch params + engine OOM error | done | 02 | standard |
-| 06 | core separation pipeline + P20 API | todo | 03, 04, 05 | frontier |
+| 06 | core separation pipeline + P20 API | done | 03, 04, 05 | frontier |
 | 07 | Real-model parity, OOM retry, benchmark | todo | 01, 06 | standard |
 
 ## Owner actions
@@ -80,3 +80,8 @@ core's warm fp16 CUDA time is no slower than the spike's.
 2026-12-16 · #05 · done · acceptance verified
 2026-12-16 · #05 · decision · MdxChunk adds overlap (6 required fields); arches limited to mel-band-roformer and mdx-net; classifier also matches bad_alloc; tiny test manifest arch set to mel-band-roformer · DSP needs overlap; unknown arch is now a manifest error
 2026-12-16 · #05 · usage stale · 3 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · in-progress · claude-subagent frontier
+2026-12-16 · #06 · done · acceptance verified
+2026-12-16 · #06 · decision · non-OOM model failure = kind Input; halved batch rounds up and sticks for later inputs; non-two-stem model and empty stems filter = Input; extra API Separator::load_on, with_network + public Network trait for tests; tiny.onnx sha hard-coded in test · defaults, no D11 kind for model failure
+2026-12-16 · #06 · note · Separator does not expose chosen device/precision/fallbacks yet; L4 JSON will need them
+2026-12-16 · #06 · usage stale · 8 min · tier frontier · runner claude-subagent

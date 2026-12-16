@@ -13,6 +13,9 @@ workspace = true
 [dependencies]
 flacenc = "0.5.1"
 hound = "3.5.1"
+ndarray = "0.17"
+riff-stem-dsp = { path = "../riff-stem-dsp" }
+riff-stem-runtime = { path = "../riff-stem-runtime" }
 rubato = "5.1.1"
 symphonia = { version = "0.6.1", features = ["all"] }
 thiserror = "2.0.21"

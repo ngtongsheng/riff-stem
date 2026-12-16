@@ -1617,6 +1617,9 @@ version = "0.0.0"
 dependencies = [
  "flacenc",
  "hound",
+ "ndarray",
+ "riff-stem-dsp",
+ "riff-stem-runtime",
  "rubato",
  "symphonia",
  "tempfile",

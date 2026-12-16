@@ -94,3 +94,4 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #06 · finding · local AI stack was already down during #06's matrix and the orchestrator rerun; gpu.sh recorded "none" and correctly did not restart it, but still printed "stopping". Restored via gpu.sh; gpu.sh now says "not running" instead · cause of the first outage unknown (likely a diagnostic run in #06)
 2026-12-16 · #06 · done · orchestrator reran release build, spike-run.sh windows (4 rows, gate pass) and check.sh · merge
 2026-12-16 · #06 · usage stale · 60 min · tier frontier · runner claude-subagent
+2026-12-16 · vault · ~/vault/sessions/riff-stem/2026-12-16-loop-01-spike.md

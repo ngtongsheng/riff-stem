@@ -14,10 +14,10 @@ AI_SCRIPTS='C:\Users\PC\Projects\ai-setup\scripts'
 
 say() { echo "[gpu.sh] $*" >&2; }
 
-# Managed CUDA libraries (D7): every bin/lib dir under scratch/cuda-libs.
+# Managed CUDA libraries (D7): every bin/lib dir under scratch/cuda-libs (the CUDA 13 Windows wheels nest bin/x86_64).
 cuda_lib_dirs() {
   [ -d "$SCRATCH/cuda-libs" ] || return 0
-  find "$SCRATCH/cuda-libs" -type d \( -iname bin -o -iname lib \) 2>/dev/null
+  find "$SCRATCH/cuda-libs" -type d \( -iname bin -o -iname lib -o -iname x86_64 \) 2>/dev/null
 }
 
 add_cuda_libs() {

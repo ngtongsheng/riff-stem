@@ -99,3 +99,51 @@ fp32 passes (bar SNR >= 60 dB or max abs err <= 2e-4). Batch 2 (chunks 0 and 1 s
 1.3e-4. fp16 has no bar here (task 06 decides with SDR). Caveat: ORT's CPU EP lacks fp16 kernels for some ops and
 runs them in fp32 through inserted casts, so CUDA EP fp16 numbers may be lower. Raw report:
 `scratch/ref/chunks/spec/verify.json`; logs `scratch/logs/03-{export,verify}.log`.
+
+## Engine and CUDA libraries (task 05)
+
+`riff-stem-engine` wraps `ort =2.0.0-rc.15` (ONNX Runtime 1.31, api-31). Step 0, prebuilt binaries: `ort-sys` downloads one
+set per feature combination. With `cuda` + `directml` on Windows x64 it picks
+`x86_64-pc-windows-msvc+cuda13,tensorrt,nvrtx,directml` (build log of `cargo build -vv`: "looking for prebuilt binaries
+matching feature set: cuda13, directml"), so both providers ship in one set and no separate `directml` feature is
+needed. The CUDA flavour (12 or 13) is detected from `nvcc` or `ORT_CUDA_VERSION`; here it detected CUDA 13 from the
+installed toolkit. Features by target: Windows `cuda` + `directml`, Linux `cuda`, macOS `coreml`. Cached download:
+475 MiB in `%LOCALAPPDATA%\ort.pyke.io\dfbin\`.
+
+Provider behaviour: ort's default is to log and fall back to CPU when registration fails. `Engine::load` marks the
+provider `error_on_failure`, so a missing DLL or driver is `Error::ProviderRegistration` with ONNX Runtime's message,
+and `active_device()` is the requested device. ort rc.15 has no call that lists the providers a session actually
+uses, so this is registration-level proof: nodes ONNX Runtime cannot place on the provider still run on CPU. CUDA
+EP gets `use_tf32` set explicitly (default off, `Options::tf32`); DirectML runs with the memory pattern and parallel
+execution off, as ONNX Runtime requires.
+
+Test layout note: cargo 1.100 puts test executables in `target/<profile>/build/<crate>/<hash>/out/`, not in
+`target/<profile>/deps/`, so `ort`'s `copy-dylibs` leaves the provider DLLs where no test runs. The `#[ignore]` GPU tests
+copy `onnxruntime_providers_*.dll` and `DirectML.dll` beside the test exe first. The CLI binary is unaffected (cargo
+uplifts it to `target/<profile>/` next to the copies). L3's `load-dynamic` replaces this.
+
+### CUDA libraries (D7)
+
+Installed with `uv venv scratch/cuda-libs` and `uv pip install` (Windows x64 wheels from PyPI, 2026-12-16). Exact pins:
+
+| Wheel | Version | DLLs ort needs (installed size) |
+|---|---|---|
+| `nvidia-cuda-runtime` | 13.5.76 | `cudart64_13.dll` (0.5 MiB) |
+| `nvidia-cublas` | 13.11.0.59 | `cublas64_13.dll` (43 MiB), `cublasLt64_13.dll` (441 MiB) |
+| `nvidia-cufft` | 12.5.0.65 | `cufft64_12.dll` (225 MiB) |
+| `nvidia-cudnn-cu13` | 9.29.0.40 | `cudnn64_9.dll` and 7 `cudnn_*64_9.dll` engines (576 MiB total) |
+| pulled in as dependencies | `nvidia-cuda-nvrtc` 13.5.79, `nvidia-nvjitlink` 13.5.79 | NVRTC (107 MiB) and nvJitLink (99 MiB) |
+
+Total installed: about 1.5 GiB (`nvidia/cu13` 933 MiB, `nvidia/cudnn` 577 MiB). ort's Windows list
+(`ep::cuda::CUDA_DYLIBS`, `CUDNN_DYLIBS`) is `cudart64_13`, `cublasLt64_13`, `cublas64_13`, `cufft64_12` and the eight
+cuDNN 9 libraries. The CUDA 13 wheels keep their DLLs in `nvidia/cu13/bin/x86_64`, so `scripts/gpu.sh` now also adds
+`x86_64` directories to PATH (the `bin`-only search missed them).
+
+### Engine results (RTX 5060 Ti, `bash scripts/gpu.sh cargo test -p riff-stem-engine -- --ignored`)
+
+| Model | Provider | Chunk 0 SNR vs PyTorch fp32 | Wall time of the 2 tests |
+|---|---|---|---|
+| fp32 `mel-roformer-vocals.fp32.onnx` | CUDA, TF32 off | 124.8 dB | 13.6 s for both incl. load and first run |
+| fp16 `mel-roformer-vocals.fp16.onnx` | CUDA | 44.3 dB | |
+
+Tiny model on DirectML matches the CPU EP within 1e-3 (ignored test). Timing proper is task 06.

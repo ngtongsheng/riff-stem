@@ -39,8 +39,8 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 | 02 | PyTorch reference, eval clip, goldens | done | 01 | standard |
 | 03 | Mel-Roformer ONNX export + verify | done | 02 | frontier |
 | 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | done | 02 | frontier |
-| 05 | riff-stem-engine: ort sessions + providers | in-progress | 03 | standard |
-| 06 | Spike benchmark + gate report | todo | 04, 05 | frontier |
+| 05 | riff-stem-engine: ort sessions + providers | done | 03 | standard |
+| 06 | Spike benchmark + gate report | in-progress | 04, 05 | frontier |
 
 ## Owner actions
 - Before #01: Windows driver, toolchain, ffmpeg, gh sign-in, clone (program Owner actions, steps 0-6). Task #01 creates `gpu.sh`, so it skips the `--restore` start step.
@@ -79,3 +79,11 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #04 · done · orchestrator reran cargo test -p riff-stem-dsp (all goldens >= 134 dB) and check.sh · #05
 2026-12-16 · #04 · usage stale · 6 min · tier frontier · runner claude-subagent
 2026-12-16 · #05 · started · claude-subagent standard · usage stale
+2026-12-16 · #05 · decision · scripts/gpu.sh also adds x86_64 folders under scratch/cuda-libs to PATH · CUDA 13 wheels put DLLs in bin/x86_64
+2026-12-16 · #05 · decision · CUDA libs pinned: cuda-runtime 13.5.76, cublas 13.11.0.59, cufft 12.5.0.65 (ort loads cufft64_12.dll), cudnn-cu13 9.29.0.40 (docs/spike.md) · D7
+2026-12-16 · #05 · decision · ort rc.15 Windows prebuilt combines cuda13+directml in one set; features: Windows cuda+directml, Linux cuda, macOS coreml · no separate DirectML build needed
+2026-12-16 · #05 · decision · one shared ORT environment behind a mutex; GPU tests copy provider DLLs next to the test exe; active_device() is registration-level · logged in docs/debt.md
+2026-12-16 · #05 · decision · CPU acceptance on Linux/macOS CI verified after the loop pushes dev, like #01 · CI only runs on dev
+2026-12-16 · #05 · done · orchestrator reran check.sh and ignored GPU tests: fp32 CUDA 124.8 dB, fp16 CUDA 44.3 dB, DirectML tiny ok, Cuda asserted · #06
+2026-12-16 · #05 · usage stale · 12 min · tier standard · runner claude-subagent
+2026-12-16 · #06 · started · claude-subagent frontier · usage stale

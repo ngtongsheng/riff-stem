@@ -38,9 +38,9 @@ status `quality-evaluated`, real downloads verified. Until then the loop ends `p
 | # | Task | Status | Depends | Tier |
 |---|---|---|---|---|
 | 01 | Licence audit and model picks | done | | standard |
-| 02 | Export and reference scripts take any Roformer checkpoint | todo | 01 | standard |
-| 03 | `karaoke` preset | todo | 02 | standard |
-| 04 | BS-Roformer (id-only) | todo | 03 | frontier |
+| 02 | Export and reference scripts take any Roformer checkpoint | done | 01 | standard |
+| 03 | `karaoke` preset | done | 02 | standard |
+| 04 | BS-Roformer (id-only) | done | 03 | frontier |
 | 05 | `fast` preset: MDX-Net fp16 + registry entry | todo | 04 | standard |
 | 06 | Registry quality table + preset docs | todo | 05 | standard |
 | 07 | Hugging Face staging + upload command | todo | 06 | standard |
@@ -63,3 +63,9 @@ Neither blocks #01-#07. Do them any time; then rerun `/execute-loop docs/loops/0
 2026-12-16 · #01 · decision · KUIELab MIT LICENSE carries AIcrowd copyright line, authors also publish onnx_A.zip as CC-BY-4.0 (zip not hashed) · accepted under D1, flagged for owner review before HF upload
 2026-12-16 · #01 · done · docs: audit model licences and pick v0.1 checkpoints
 2026-12-16 · #01 · usage stale · 7 min · tier standard · runner claude-subagent
+2026-12-16 · #02 · done · skipped: no new Roformer pick
+2026-12-16 · #02 · usage stale · 0 min · tier - · runner none
+2026-12-16 · #03 · done · skipped: licence
+2026-12-16 · #03 · usage stale · 0 min · tier - · runner none
+2026-12-16 · #04 · done · skipped: licence
+2026-12-16 · #04 · usage stale · 0 min · tier - · runner none

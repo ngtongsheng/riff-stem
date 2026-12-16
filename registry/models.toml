@@ -30,3 +30,35 @@ url = "https://huggingface.co/ngtongsheng/riff-stem-models/resolve/main/mel-rofo
 size = 458105093
 sha256 = "35c2db665000d5bb8356260cd7ccab2055820b1a87bedfe964c063a44b85a3ad"
 vram_per_chunk_mib = 6435
+
+[[model]]
+id = "mdx-kuielab-a-vocals"
+preset = "fast"
+arch = "mdx-net"
+stems = ["vocals", "instrumental"]
+licence = "MIT"
+# Licence evidence and required attribution: docs/models.md. fp32 is the authors' ONNX unmodified.
+source = "https://github.com/kuielab/mdx-net-submission"
+status = "runtime-tested"
+
+[model.chunk]
+n_fft = 6144
+hop = 1024
+dim_f = 2048
+dim_t = 512
+overlap = 0.25
+compensate = 1.035
+
+[model.files.fp32]
+file = "mdx-kuielab-a-vocals.fp32.onnx"
+url = "https://huggingface.co/ngtongsheng/riff-stem-models/resolve/main/mdx-kuielab-a-vocals.fp32.onnx"
+size = 29703204
+sha256 = "daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721"
+vram_per_chunk_mib = 1974
+
+[model.files.fp16]
+file = "mdx-kuielab-a-vocals.fp16.onnx"
+url = "https://huggingface.co/ngtongsheng/riff-stem-models/resolve/main/mdx-kuielab-a-vocals.fp16.onnx"
+size = 14869924
+sha256 = "429a1beaa91992e88985ddca342170a23feb3b9be1bc54c856422bec3f22474d"
+vram_per_chunk_mib = 1324

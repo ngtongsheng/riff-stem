@@ -23,51 +23,23 @@ use riff_stem_core::{
 use riff_stem_runtime::{Loaded, Registry};
 
 const MEL: &str = "mel-roformer-vocals";
-const VOC_FT: &str = "mdx-voc-ft";
-const VOC_FT_FILE: &str = "UVR-MDX-NET-Voc_FT.onnx";
+const FAST: &str = "mdx-kuielab-a-vocals";
 
 /// The spike's warm full-pipeline times on the 68.03 s eval clip (docs/spike.md) and the allowed slowdown.
 const SPIKE_FP16_S: f64 = 3.39;
 const SPIKE_FP32_S: f64 = 6.73;
 const SLOWDOWN: f64 = 1.10;
 
-/// Reference stems under `ref/`, vocals then instrumental. Voc_FT's come from audio-separator's file path (16-bit
-/// WAV): `ref/mdx-cpu/{vocals,instrumental}.wav` are its `separate_numpy` stems, which scale the vocals by 0.9 instead
-/// of the clip's original peak 0.9925, so they differ from core's `separate_file` by a constant gain (docs/decisions.md).
+/// Reference stems under `ref/`, vocals then instrumental. MDX-Net's come from audio-separator's file path (16-bit
+/// WAV), which is what core mirrors (docs/decisions.md).
 const MEL_REFERENCE: [&str; 2] = ["cpu/vocals.wav", "cpu/instrumental.wav"];
-const VOC_FT_REFERENCE: [&str; 2] = [
-    "mdx-cpu/file-pipeline/mix_(Vocals)_UVR-MDX-NET-Voc_FT.wav",
-    "mdx-cpu/file-pipeline/mix_(Instrumental)_UVR-MDX-NET-Voc_FT.wav",
+const FAST_REFERENCE: [&str; 2] = [
+    "mdx-kuielab-a-vocals/file-pipeline/mix_(Vocals)_kuielab_a_vocals.wav",
+    "mdx-kuielab-a-vocals/file-pipeline/mix_(Instrumental)_kuielab_a_vocals.wav",
 ];
 
-/// Voc_FT is not shipped until L5 settles its licence, so the tests inject the entry L5 will add (D7 schema,
-/// docs/decisions.md). `vram_per_chunk_mib` is deliberately huge: it pins the planned batch to 1, which is what the
-/// per-chunk VRAM measurement needs.
-const VOC_FT_ENTRY: &str = r#"
-[[model]]
-id = "mdx-voc-ft"
-preset = "fast"
-arch = "mdx-net"
-stems = ["vocals", "instrumental"]
-licence = "unclear (test only)"
-source = "https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models"
-status = "runtime-tested"
-
-[model.chunk]
-n_fft = 7680
-hop = 1024
-dim_f = 3072
-dim_t = 256
-overlap = 0.25
-compensate = 1.021
-
-[model.files.fp32]
-file = "mdx-voc-ft.fp32.onnx"
-url = "http://127.0.0.1:9/UVR-MDX-NET-Voc_FT.onnx"
-size = 66762490
-sha256 = "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111"
-vram_per_chunk_mib = 100000
-"#;
+/// Largest median SDR loss an fp16 file may have against fp32 and still ship (L5 D5).
+const FP16_MAX_SDR_LOSS_DB: f64 = 0.1;
 
 static SERIAL: Mutex<()> = Mutex::new(());
 static PRIME_CUDA: Once = Once::new();
@@ -102,11 +74,12 @@ fn setup() -> Option<Run> {
         scratch.join("eval/mix.wav"),
         scratch.join("ref").join(MEL_REFERENCE[0]),
         scratch.join("ref").join(MEL_REFERENCE[1]),
-        scratch.join("ref").join(VOC_FT_REFERENCE[0]),
-        scratch.join("ref").join(VOC_FT_REFERENCE[1]),
+        scratch.join("ref").join(FAST_REFERENCE[0]),
+        scratch.join("ref").join(FAST_REFERENCE[1]),
         models.join("mel-roformer-vocals.fp16.onnx"),
         models.join("mel-roformer-vocals.fp32.onnx"),
-        models.join("audio-separator").join(VOC_FT_FILE),
+        models.join("mdx-kuielab-a-vocals.fp16.onnx"),
+        models.join("mdx-kuielab-a-vocals.fp32.onnx"),
     ];
     let missing: Vec<_> = needed.iter().filter(|p| !p.is_file()).collect();
     if !missing.is_empty() {
@@ -114,24 +87,11 @@ fn setup() -> Option<Run> {
         return None;
     }
     let cache = Cache::new(scratch.join("cache"));
-    for (id, file, source) in [
-        (
-            MEL,
-            "mel-roformer-vocals.fp16.onnx",
-            models.join("mel-roformer-vocals.fp16.onnx"),
-        ),
-        (
-            MEL,
-            "mel-roformer-vocals.fp32.onnx",
-            models.join("mel-roformer-vocals.fp32.onnx"),
-        ),
-        (
-            VOC_FT,
-            "mdx-voc-ft.fp32.onnx",
-            models.join("audio-separator").join(VOC_FT_FILE),
-        ),
-    ] {
-        plant(&cache, id, file, &source);
+    for id in [MEL, FAST] {
+        for precision in [Precision::Fp16, Precision::Fp32] {
+            let file = format!("{id}.{precision}.onnx");
+            plant(&cache, id, &file, &models.join(&file));
+        }
     }
     prime_cuda(&cache);
     Some(Run {
@@ -186,11 +146,18 @@ fn cuda_host() -> Option<Host> {
     Some(host)
 }
 
-/// The embedded registry plus the injected Voc_FT entry.
-fn voc_host() -> Host {
+/// The embedded registry with the fast model's VRAM estimates made huge, which pins the planned batch to 1: what the
+/// per-chunk VRAM measurement needs.
+fn batch_one_host() -> Host {
     let mut host = Host::detect().unwrap();
-    let manifest = include_str!("../../../registry/models.toml");
-    host.registry = Registry::parse(&format!("{manifest}\n{VOC_FT_ENTRY}")).unwrap();
+    let mut manifest = include_str!("../../../registry/models.toml").to_owned();
+    for file in host.registry.get(FAST).unwrap().files.values() {
+        manifest = manifest.replace(
+            &format!("vram_per_chunk_mib = {}\n", file.vram_per_chunk_mib),
+            "vram_per_chunk_mib = 100000\n",
+        );
+    }
+    host.registry = Registry::parse(&manifest).unwrap();
     host
 }
 
@@ -380,46 +347,129 @@ fn mel_roformer_cuda_fp16_matches_the_pytorch_cpu_reference() {
 
 #[test]
 #[ignore = "needs the model files and references in the shared scratch"]
-fn voc_ft_cpu_fp32_matches_the_audio_separator_cpu_reference() {
+fn fast_cpu_fp32_matches_the_audio_separator_cpu_reference() {
     let Some(run) = setup() else { return };
-    let options = options(&run, VOC_FT, Device::Cpu, Precision::Fp32);
+    let host = Host::detect().unwrap();
+    let options = options(&run, "fast", Device::Cpu, Precision::Fp32);
     check_parity(
-        &voc_host(),
+        &host,
         &options,
         &run,
-        ("voc_ft cpu fp32", VOC_FT_REFERENCE, 60.0),
+        ("fast cpu fp32", FAST_REFERENCE, 60.0),
         false,
     );
 }
 
 #[test]
 #[ignore = "needs the model files, references and a CUDA GPU"]
-fn voc_ft_cuda_fp32_matches_the_audio_separator_cpu_reference() {
+fn fast_cuda_fp32_matches_the_audio_separator_cpu_reference() {
     let Some(run) = setup() else { return };
     if cuda_host().is_none() {
         return;
     }
-    let options = options(&run, VOC_FT, Device::Cuda, Precision::Fp32);
-    let vram = check_parity(
-        &voc_host(),
+    let options = options(&run, "fast", Device::Cuda, Precision::Fp32);
+    check_parity(
+        &batch_one_host(),
         &options,
         &run,
-        ("voc_ft cuda fp32", VOC_FT_REFERENCE, 40.0),
+        ("fast cuda fp32", FAST_REFERENCE, 40.0),
         true,
     );
-    println!("voc_ft cuda fp32: VRAM per chunk (batch 1) {vram:?} MiB");
 }
 
 #[test]
 #[ignore = "needs the model files, references and a CUDA GPU"]
-fn voc_ft_cuda_fp32_warm_speed() {
+fn fast_cuda_fp16_matches_the_audio_separator_cpu_reference() {
     let Some(run) = setup() else { return };
     if cuda_host().is_none() {
         return;
     }
-    let options = options(&run, VOC_FT, Device::Cuda, Precision::Fp32);
+    let options = options(&run, "fast", Device::Cuda, Precision::Fp16);
+    check_parity(
+        &batch_one_host(),
+        &options,
+        &run,
+        ("fast cuda fp16", FAST_REFERENCE, 40.0),
+        true,
+    );
+}
+
+/// Sample ranges of the eval clip's tracks, from the `"start": n` / `"end": n` lines of `offsets.json`.
+fn eval_tracks(run: &Run) -> Vec<(usize, usize)> {
+    let json = fs::read_to_string(run.scratch.join("eval/offsets.json")).unwrap();
+    let values = |key: &str| -> Vec<usize> {
+        json.lines()
+            .filter_map(|line| line.trim().strip_prefix(key))
+            .map(|value| value.trim_end_matches(',').trim().parse().unwrap())
+            .collect()
+    };
+    values(r#""start":"#)
+        .into_iter()
+        .zip(values(r#""end":"#))
+        .collect()
+}
+
+/// Median per-track SDR against ground truth, as `tools/reference/metrics.py` computes it (L1 D4).
+fn median_track_sdr_db(truth: &Pcm, estimate: &Pcm, tracks: &[(usize, usize)]) -> f64 {
+    let slice = |pcm: &Pcm, (start, end): (usize, usize)| Pcm {
+        channels: pcm.channels.each_ref().map(|c| c[start..end].to_vec()),
+    };
+    let mut scores: Vec<f64> = tracks
+        .iter()
+        .map(|&track| (slice(truth, track), track))
+        .filter(|(reference, _)| reference.channels.iter().flatten().any(|&s| s != 0.0))
+        .map(|(reference, track)| snr_db(&reference, &slice(estimate, track)))
+        .collect();
+    assert!(!scores.is_empty(), "no tracks with a reference stem");
+    scores.sort_by(f64::total_cmp);
+    let mid = scores.len() / 2;
+    if scores.len().is_multiple_of(2) {
+        (scores[mid - 1] + scores[mid]) / 2.0
+    } else {
+        scores[mid]
+    }
+}
+
+#[test]
+#[ignore = "needs the model files, eval clip and a CUDA GPU"]
+fn fast_cuda_fp16_loses_less_than_a_tenth_of_a_db_sdr() {
+    let Some(run) = setup() else { return };
+    let Some(host) = cuda_host() else { return };
     let pcm = load_path(&run.mix()).unwrap();
-    let mut separator = Separator::load_on(&voc_host(), &options, &mut |_| {}).unwrap();
+    let tracks = eval_tracks(&run);
+    let truth = ["vocals", "accompaniment"]
+        .map(|n| load_path(&run.scratch.join(format!("eval/{n}.wav"))).unwrap());
+    let [fp32, fp16] = [Precision::Fp32, Precision::Fp16].map(|precision| {
+        let options = options(&run, "fast", Device::Cuda, precision);
+        let mut separator = Separator::load_on(&host, &options, &mut |_| {}).unwrap();
+        let stems = stems_of(
+            separator
+                .separate_pcm(&pcm, &mut |_| {}, &CancellationToken::new())
+                .unwrap(),
+        );
+        [0, 1].map(|i| median_track_sdr_db(&truth[i], &stems[i], &tracks))
+    });
+    for (i, stem) in ["vocals", "instrumental"].into_iter().enumerate() {
+        let loss = fp32[i] - fp16[i];
+        println!(
+            "fast {stem}: median SDR fp32 {:.3} dB, fp16 {:.3} dB, loss {loss:.3} dB",
+            fp32[i], fp16[i]
+        );
+        assert!(
+            loss < FP16_MAX_SDR_LOSS_DB,
+            "{stem}: fp16 loses {loss:.3} dB, gate is {FP16_MAX_SDR_LOSS_DB} dB"
+        );
+    }
+}
+
+#[test]
+#[ignore = "needs the model files, references and a CUDA GPU"]
+fn fast_cuda_fp32_warm_speed() {
+    let Some(run) = setup() else { return };
+    let Some(host) = cuda_host() else { return };
+    let options = options(&run, "fast", Device::Cuda, Precision::Fp32);
+    let pcm = load_path(&run.mix()).unwrap();
+    let mut separator = Separator::load_on(&host, &options, &mut |_| {}).unwrap();
     let cancel = CancellationToken::new();
     let mut times = Vec::new();
     for _ in 0..4 {
@@ -428,9 +478,10 @@ fn voc_ft_cuda_fp32_warm_speed() {
         times.push(started.elapsed().as_secs_f64());
     }
     println!(
-        "voc_ft cuda fp32: cold {:.2} s, warm {:.2?} s (informational)",
+        "fast cuda fp32: cold {:.2} s, warm {:.2?} s, batch {} (informational)",
         times[0],
-        &times[1..]
+        &times[1..],
+        separator.batch()
     );
 }
 

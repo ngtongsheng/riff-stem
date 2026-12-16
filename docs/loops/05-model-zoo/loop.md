@@ -41,7 +41,7 @@ status `quality-evaluated`, real downloads verified. Until then the loop ends `p
 | 02 | Export and reference scripts take any Roformer checkpoint | done | 01 | standard |
 | 03 | `karaoke` preset | done | 02 | standard |
 | 04 | BS-Roformer (id-only) | done | 03 | frontier |
-| 05 | `fast` preset: MDX-Net fp16 + registry entry | todo | 04 | standard |
+| 05 | `fast` preset: MDX-Net fp16 + registry entry | done | 04 | standard |
 | 06 | Registry quality table + preset docs | todo | 05 | standard |
 | 07 | Hugging Face staging + upload command | todo | 06 | standard |
 | 08 | SDR on MUSDB18-HQ (owner download first) | todo | 07 | standard |
@@ -69,3 +69,8 @@ Neither blocks #01-#07. Do them any time; then rerun `/execute-loop docs/loops/0
 2026-12-16 · #03 · usage stale · 0 min · tier - · runner none
 2026-12-16 · #04 · done · skipped: licence
 2026-12-16 · #04 · usage stale · 0 min · tier - · runner none
+2026-12-16 · #05 · in-progress · sonnet
+2026-12-16 · #05 · decision · fp32 ships as the authors' opset-13 ONNX unmodified · P17 opset >= 17 applies to own exports only
+2026-12-16 · #05 · decision · audio-separator reference recorded with segment_size 512; Voc_FT real-model tests replaced by the fast model's
+2026-12-16 · #05 · done · feat: add fast preset with MDX-Net fp32 and fp16
+2026-12-16 · #05 · usage stale · 17 min · tier standard · runner claude-subagent

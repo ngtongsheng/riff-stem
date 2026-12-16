@@ -35,9 +35,22 @@ https://huggingface.co/KimberleyJSN/melbandroformer.
 | Size, SHA-256 | 29,703,204 bytes, `daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721` (audio-separator `model-checksums.json`) |
 | Same file as upstream | SHA-256 equals the LFS oid of `onnx_A/vocals.onnx` in https://github.com/kuielab/mdx-net-submission (branch `master`), the MIT-licensed weights repo |
 | audio-separator download | https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/kuielab_a_vocals.onnx, fallback https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_vocals.onnx |
-| Params source | UVR https://raw.githubusercontent.com/TRvlvr/application_data/main/mdx_model_data/model_data_new.json, looked up by the MD5 of the file's last 10,240,000 bytes (not looked up here: needs the file, #05) |
-| Author's params | `configs.py` of the weights repo, `leaderboard_A` vocals: `dim_f` 2^11 = 2048, n_fft 2048 * 3 = 6144, hop 1024, chunk `hop * (2 * 2^8 - 1)` = 523,264 samples, i.e. 512 frames. Confirm frames against the ONNX input shape; do not assume Voc_FT's 256 |
+| Params source | UVR https://raw.githubusercontent.com/TRvlvr/application_data/main/mdx_model_data/model_data_new.json, entry `5f6483271e1efb9bfb59e4a3e6d4d098` (MD5 of the file's last 10,240,000 bytes): n_fft 6144, dim_f 2048, dim_t 2^9 = 512, compensate 1.035, primary stem Vocals |
+| Author's params | `configs.py` of the weights repo, `leaderboard_A` vocals: `dim_f` 2^11 = 2048, n_fft 2048 * 3 = 6144, hop 1024, chunk `hop * (2 * 2^8 - 1)` = 523,264 samples, i.e. 512 frames. The ONNX input is `[batch, 4, 2048, 512]`, opset 13: 512 frames confirmed (Voc_FT has 256) |
 | Attribution to ship | MIT notice of the weights repo (`Copyright (c) 2021 AIcrowd`) and credit to the authors: Minseok Kim, Woosung Choi, Jaehwa Chung, Daewon Lee, Soonyoung Jung (KUIELab-MDX-Net, https://zenodo.org/records/5717356) |
+
+Runtime files and checks (L5 #05, 2026-12-16; eval clip 68.03 s, RTX 5060 Ti 16 GB, `real_models.rs`). fp32 is the
+authors' file unmodified; fp16 is `export.py --fp16` (fp32 IO). Reference: audio-separator 0.49.1, ONNX Runtime CPU,
+`record_mdx.py --model kuielab_a_vocals.onnx --segment-size 512 --out mdx-kuielab-a-vocals`.
+
+| | fp32 | fp16 |
+|---|---|---|
+| Size | 29,703,204 bytes | 14,869,924 bytes |
+| SHA-256 | `daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721` | `429a1beaa91992e88985ddca342170a23feb3b9be1bc54c856422bec3f22474d` |
+| SNR vs reference, vocals / instrumental, CUDA | 69.85 / 74.91 dB | 57.16 / 63.19 dB |
+| SNR vs reference, vocals / instrumental, CPU | 69.85 / 74.91 dB | not run (CPU is fp32) |
+| Median per-track SDR, vocals / instrumental, CUDA | 7.740 / 12.909 dB | 7.743 / 12.908 dB (D5 gate: pass) |
+| VRAM per chunk (batch 1, `nvidia-smi` peak over idle) | 1974 MiB | 1324 MiB |
 
 `kuielab_b_vocals.onnx` also passes D1 but is not picked: lower published SDR (9.0), and it was trained on the MUSDB18
 test set ("Leaderboard B uses test dataset for training", https://github.com/kuielab/mdx-net/blob/main/README.md), which

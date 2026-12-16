@@ -1,11 +1,15 @@
-"""Run the UVR MDX-Net reference (UVR-MDX-NET-Voc_FT via audio-separator 0.49.1, ONNX Runtime CPU) on the eval clip.
+"""Run an MDX-Net reference (audio-separator 0.49.1, ONNX Runtime CPU) on the eval clip.
 
-Writes $RIFF_STEM_SCRATCH/ref/mdx-cpu/{vocals,instrumental}.wav, timing.json and the model's spectrogram
-input/output for chunk 0 as chunk0_spec_in.npy / chunk0_spec_out.npy (L2 #02, D1, D6).
+Writes $RIFF_STEM_SCRATCH/ref/<out>/{vocals,instrumental}.wav, file-pipeline/, timing.json and the model's spectrogram
+input/output for chunk 0 as chunk0_spec_in.npy / chunk0_spec_out.npy (L2 #02, D1, D6). Defaults to UVR-MDX-NET-Voc_FT.
+--segment-size must be the ONNX graph's frame count, or audio-separator converts the graph to PyTorch instead.
 
     uv run --project tools/reference python tools/reference/record_mdx.py
+    uv run --project tools/reference python tools/reference/record_mdx.py \
+        --model kuielab_a_vocals.onnx --segment-size 512 --out mdx-kuielab-a-vocals
 """
 
+import argparse
 import hashlib
 import json
 import logging
@@ -18,9 +22,15 @@ from pathlib import Path
 from paths import SCRATCH
 
 MODEL_DIR = SCRATCH / "models" / "audio-separator"
-MODEL_FILE = "UVR-MDX-NET-Voc_FT.onnx"
+args_parser = argparse.ArgumentParser()
+args_parser.add_argument("--model", default="UVR-MDX-NET-Voc_FT.onnx", help="file in scratch/models/audio-separator/")
+args_parser.add_argument("--segment-size", type=int, default=256, help="frames per chunk")
+args_parser.add_argument("--out", default="mdx-cpu", help="directory under scratch/ref/")
+ARGS = args_parser.parse_args()
+
+MODEL_FILE = ARGS.model
 EVAL_DIR = SCRATCH / "eval"
-OUT_DIR = SCRATCH / "ref" / "mdx-cpu"
+OUT_DIR = SCRATCH / "ref" / ARGS.out
 WARM_RUNS = 3
 
 # Must be set before torch/tqdm are imported: the reference is CPU-only and must not wake the GPU.
@@ -87,6 +97,7 @@ def main() -> None:
         use_autocast=False,
         use_native_fp16=False,
         use_torch_compile=False,
+        mdx_params={"hop_length": 1024, "segment_size": ARGS.segment_size, "overlap": 0.25, "batch_size": 1, "enable_denoise": False},
     )
     _, load_s = timed(lambda: separator.load_model(MODEL_FILE))
     inst = separator.model_instance

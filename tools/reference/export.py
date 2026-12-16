@@ -9,8 +9,11 @@ scatter-add, the bands-per-bin average and the complex multiply all live inside 
     env -u PYTHONPATH uv run --project tools/reference python tools/reference/export.py
     env -u PYTHONPATH uv run --project tools/reference python tools/reference/export.py --tiny
 
+    env -u PYTHONPATH uv run --project tools/reference python tools/reference/export.py --fp16 SRC.onnx DST.onnx
+
 Default run writes scratch/models/mel-roformer-vocals.{fp32,fp16}.onnx and scratch/ref/chunks/spec/
 (cut-point tensors, checked against the recorded waveform chunks). --tiny writes fixtures/onnx/tiny.onnx only.
+--fp16 only converts an existing fp32 graph (MDX-Net weights ship as the author's ONNX) to fp16 with fp32 IO.
 """
 
 import argparse
@@ -39,6 +42,7 @@ WAVEFORM_BAR_DB = 60.0
 
 args_parser = argparse.ArgumentParser()
 args_parser.add_argument("--tiny", action="store_true", help="only write fixtures/onnx/tiny.onnx")
+args_parser.add_argument("--fp16", nargs=2, type=Path, metavar=("SRC", "DST"), help="only convert SRC to fp16 at DST")
 ARGS = args_parser.parse_args()
 
 # Export and reference tensors run on the CPU: deterministic and comparable with chunk*_out_cpu.npy.
@@ -208,11 +212,11 @@ def record_cut_points(core: RoformerCore, model: nn.Module) -> dict:
     return results
 
 
-def write_fp16() -> None:
+def write_fp16(src: Path, dst: Path) -> None:
     from onnxconverter_common import float16
 
     fp16 = float16.convert_float_to_float16(
-        onnx.load(str(FP32_PATH)), keep_io_types=True, op_block_list=[*float16.DEFAULT_OP_BLOCK_LIST, *FP16_OP_BLOCK_LIST]
+        onnx.load(str(src)), keep_io_types=True, op_block_list=[*float16.DEFAULT_OP_BLOCK_LIST, *FP16_OP_BLOCK_LIST]
     )
     # onnxconverter-common 1.16 retypes the outputs of the exporter's no-op Cast(to=FLOAT) nodes (RMSNorm,
     # rotary, attention scale) to fp16 but leaves their `to` attribute, which fails type inference.
@@ -222,12 +226,17 @@ def write_fp16() -> None:
             for attr in node.attribute:
                 if attr.name == "to" and attr.i == onnx.TensorProto.FLOAT:
                     attr.i = onnx.TensorProto.FLOAT16
-    onnx.save(fp16, str(FP16_PATH))
-    onnx.checker.check_model(str(FP16_PATH), full_check=True)
+    onnx.save(fp16, str(dst))
+    onnx.checker.check_model(str(dst), full_check=True)
 
 
 def main() -> None:
     torch.set_grad_enabled(False)
+    if ARGS.fp16:
+        src, dst = ARGS.fp16
+        write_fp16(src, dst)
+        print(f"{dst}: {dst.stat().st_size} bytes")
+        return
     if ARGS.tiny:
         params = json.loads(PARAMS.read_text())
         rows, frames = params["freq_bins"] * 2, params["dim_t"]
@@ -244,7 +253,7 @@ def main() -> None:
     example = torch.from_numpy(np.load(SPEC_DIR / "chunk0_spec_in.npy"))
     export(core, example, FP32_PATH)
     print(f"{FP32_PATH}: {FP32_PATH.stat().st_size} bytes")
-    write_fp16()
+    write_fp16(FP32_PATH, FP16_PATH)
     print(f"{FP16_PATH}: {FP16_PATH.stat().st_size} bytes")
 
 

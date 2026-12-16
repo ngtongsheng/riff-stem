@@ -1,5 +1,5 @@
 # Program 01: riff-stem v0.1
-Merge-lock: L4
+Merge-lock:
 Coordinator: frontier
 ## Goal
 A public, agent-first Rust CLI `riff-stem` that separates a file, a YouTube link or stdin into vocals + instrumental
@@ -61,8 +61,8 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 | Tier | Samples | Avg 5h % | Avg 7d % | Min samples | Avg min |
 |---|---|---|---|---|---|
 | economy | 0 | | | 0 | |
-| standard | 0 | | | 12 | 11.1 |
-| frontier | 0 | | | 7 | 18.4 |
+| standard | 0 | | | 17 | 9.0 |
+| frontier | 0 | | | 8 | 17.1 |
 
 ## Owner actions
 - Before L1, on Windows, once (about 20 minutes; git-bash or PowerShell):
@@ -105,3 +105,4 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 2026-12-16 · L4 · slots 1 · pace · usage stale
 2026-12-16 · L4 · running · sub-w1p1-loop-04 (w1:t6)
 2026-12-16 · L4 · merge lock granted · 6/6, CUDA fp16 run 7.34 s, cached rerun 0.02 s
+2026-12-16 · L4 · done · 6/6 merged to dev defd71b; CUDA run + cached rerun pass; lock cleared; tab w1:t6 closed; cost stats minutes only (usage stale) · plan L5 (scratch/musdb18hq not present yet)

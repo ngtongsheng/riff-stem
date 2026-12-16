@@ -52,3 +52,50 @@ Eval clip: 10 MUSDB18 test previews, 68.03 s. Timing boundary = the `demix()` ca
 
 CUDA vs CPU: vocals SNR 47.9 dB, instrumental 52.5 dB. Gate P8 target for Rust CUDA: warm demix <= 1.5 * 7.89 s = 11.83 s.
 Raw numbers and settings: `scratch/ref/{cuda,cpu}/timing.json` (not committed).
+
+## ONNX export (task 03)
+
+`tools/reference/export.py` wraps `MelBandRoformer` so the graph starts after the STFT and ends before the iSTFT (D5).
+The band gather, the network, the band scatter-add, the bands-per-bin average and the complex multiply are all inside
+the graph in real arithmetic, so the output is the masked spectrogram, not the mask: Rust runs STFT, model, iSTFT.
+The scatter-add is a constant-index Gather plus ReduceSum (2050 rows x max bands per row, short rows point at an
+appended zero row), because ScatterElements with reduction is not supported by every execution provider.
+torch 2.7.0 TorchScript exporter (`dynamo=False`), opset 17, constant folding on, `onnx.checker` full check passes.
+
+| | `mel-roformer-vocals.fp32.onnx` | `mel-roformer-vocals.fp16.onnx` | `fixtures/onnx/tiny.onnx` |
+|---|---|---|---|
+| input | `mix_spec` float32 `[batch, 2050, 1101, 2]` | same | `mix_spec` float32 `[batch, 258, 129, 2]` |
+| output | `stem_spec` float32 `[batch, 2050, 1101, 2]` | same | `stem_spec` float32 `[batch, 258, 129, 2]` |
+| bytes | 914,216,408 | 458,105,093 | 2,056 |
+| sha256 | `858157e686b5af462309fdd99328513c69c3402866a5672822688426ca079e66` | `35c2db665000d5bb8356260cd7ccab2055820b1a87bedfe964c063a44b85a3ad` | `9dca8c8dc77d07c7e035d422172fceba175b9b9e4b750e571f255d27a8d68207` |
+| nodes | 6,025 (1,843 Constant, 493 Shape, 324 MatMul, 96 ReduceL2) | 6,029 | 22 |
+
+Layout is params.json's (D9): row = freq * 2 + channel, last axis `[real, imag]`, 1101 frames = 485,100 samples / 441 + 1.
+`batch` is the only dynamic axis. The node count is high (audiojs/mel-roformer reports ~826) because the
+batch-dynamic reshapes trace as Shape/Gather/Unsqueeze/Concat chains and the exporter keeps 240 no-op
+`Cast(to=FLOAT)` nodes; ORT folds both at session load. Export is deterministic (same sha256 on re-run).
+
+fp16: `onnxconverter-common` 1.16 `convert_float_to_float16(keep_io_types=True)` with its default op block list only;
+no extra op had to stay fp32. One fix after conversion: the converter retypes the outputs of those no-op casts to
+fp16 but leaves `to=FLOAT`, which fails type inference; `export.py` retargets them to `FLOAT16`.
+
+Tiny model: two linear layers (2 -> 8 -> 2, tanh) over the complex axis give a per-bin complex mask that is applied
+to the input, `torch.manual_seed(0)` weights, scaled golden shape (n_fft 256, 129 frames). Same IO names, rank and
+dtype as the real model; batch 3 runs. `.gitignore` gains `!fixtures/onnx/*.onnx` so it can be committed.
+
+### Verification (`tools/reference/verify_onnx.py`, onnxruntime 1.32.0 CPU EP)
+
+Cut-point tensors (`scratch/ref/chunks/spec/chunk{0,1,6}_spec_{in,out}.npy`) come from the PyTorch wrapper on the
+recorded waveform chunks. Wrapper + torch STFT/iSTFT vs the recorded `chunk*_out_cpu.npy` waveforms:
+134.3 / 133.7 / 130.8 dB (bar 60 dB), so the cut is faithful.
+
+| chunk | fp32 SNR | fp32 max abs err | fp16 SNR | fp16 max abs err |
+|---|---|---|---|---|
+| 0 | 126.5 dB | 7.6e-5 | 44.4 dB | 2.43 |
+| 1 | 126.0 dB | 1.3e-4 | 44.6 dB | 2.55 |
+| 6 (tail) | 122.4 dB | 2.7e-4 | 41.6 dB | 2.46 |
+
+fp32 passes (bar SNR >= 60 dB or max abs err <= 2e-4). Batch 2 (chunks 0 and 1 stacked) matches batch 1 within
+1.3e-4. fp16 has no bar here (task 06 decides with SDR). Caveat: ORT's CPU EP lacks fp16 kernels for some ops and
+runs them in fp32 through inserted casts, so CUDA EP fp16 numbers may be lower. Raw report:
+`scratch/ref/chunks/spec/verify.json`; logs `scratch/logs/03-{export,verify}.log`.

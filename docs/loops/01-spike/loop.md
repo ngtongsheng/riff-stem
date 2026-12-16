@@ -37,8 +37,8 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 |---|---|---|---|---|
 | 01 | Workspace, CI, check.sh, gpu.sh | done | | standard |
 | 02 | PyTorch reference, eval clip, goldens | done | 01 | standard |
-| 03 | Mel-Roformer ONNX export + verify | in-progress | 02 | frontier |
-| 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | todo | 02 | frontier |
+| 03 | Mel-Roformer ONNX export + verify | done | 02 | frontier |
+| 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | in-progress | 02 | frontier |
 | 05 | riff-stem-engine: ort sessions + providers | todo | 03 | standard |
 | 06 | Spike benchmark + gate report | todo | 04, 05 | frontier |
 
@@ -66,3 +66,10 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #02 · done · orchestrator reran eval_clip, goldens (284K), record cuda + cpu (vocals SNR 47.9 dB), check.sh · #03
 2026-12-16 · #02 · usage stale · 35 min · tier standard · runner claude-subagent
 2026-12-16 · #03 · started · claude-subagent frontier · usage stale
+2026-12-16 · #03 · decision · graph IO mix_spec/stem_spec float32 [batch, 2050, 1101, 2]; output is the masked spectrogram (band gather, scatter-add as Gather+ReduceSum, complex multiply in graph) · Rust does only STFT, model, iSTFT; no ScatterElements keeps every EP usable
+2026-12-16 · #03 · decision · export.py retargets 240 no-op Cast(to=FLOAT) to FLOAT16 after onnxconverter-common 1.16 conversion and rewrites stem_spec static dims · converter and tracer bugs; checker passes
+2026-12-16 · #03 · decision · .gitignore un-ignores fixtures/onnx/*.onnx · tiny CI model must be committed
+2026-12-16 · #03 · finding · fp32 CPU EP 122-126 dB SNR vs PyTorch; fp16 41.6-44.6 dB on CPU EP (CUDA EP fp16 may be lower) · #06 decides fp16 by SDR (P7). tools/reference/README.md lacks export/verify rows (follow-up)
+2026-12-16 · #03 · done · orchestrator reran verify_onnx.py (fp32 within bar), tiny.onnx 2,056 B, check.sh · #04
+2026-12-16 · #03 · usage stale · 20 min · tier frontier · runner claude-subagent
+2026-12-16 · #04 · started · claude-subagent frontier · usage stale

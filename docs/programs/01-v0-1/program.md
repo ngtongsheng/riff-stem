@@ -1,5 +1,5 @@
 # Program 01: riff-stem v0.1
-Merge-lock: L1
+Merge-lock:
 Coordinator: frontier
 ## Goal
 A public, agent-first Rust CLI `riff-stem` that separates a file, a YouTube link or stdin into vocals + instrumental
@@ -60,8 +60,8 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 | Tier | Samples | Avg 5h % | Avg 7d % | Min samples | Avg min |
 |---|---|---|---|---|---|
 | economy | 0 | | | 0 | |
-| standard | 0 | | | 0 | |
-| frontier | 0 | | | 0 | |
+| standard | 0 | | | 3 | 18.3 |
+| frontier | 0 | | | 3 | 28.7 |
 
 ## Owner actions
 - Before L1, on Windows, once (about 20 minutes; git-bash or PowerShell):
@@ -72,6 +72,7 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
   4. `gh auth login` (HTTPS, so git can push `dev`), if not already signed in on Windows
   5. `node ~/work/bin/sync.mjs`; then if `~/work/projects/riff-stem` exists run `git -C ~/work/projects/riff-stem pull`, else `git clone https://github.com/ngtongsheng/riff-stem ~/work/projects/riff-stem`
   6. Open a new terminal in `~/work/projects/riff-stem` (so PATH has the new tools) and start `/run-program docs/programs/01-v0-1/program.md`. `scripts/gpu.sh` does not exist yet: L1 task 01 creates it and checks that the AI stack comes back
+- CI does not run: GitHub Actions billing/spending limit blocks workflows on this repo (seen at L1 merge). Fix in GitHub Settings > Billing > Spending limits (or make the repo public), then re-run the latest `dev` workflow: `gh run rerun --repo ngtongsheng/riff-stem $(gh run list --repo ngtongsheng/riff-stem --branch dev -L1 --json databaseId -q ".[0].databaseId")`. Not gating; local `bash scripts/check.sh` is the check until then.
 - End of L1 (optional, not gating): boot omarchy, `bash scripts/spike-run.sh linux` in the repo, commit `docs/spike.md` changes.
 - L5: download MUSDB18-HQ (https://zenodo.org/records/3338373, ~23 GB) and unzip into `scratch/musdb18hq` on Windows.
 - L5: `hf auth login` then the `hf upload` command L5 writes into `docs/models.md`.
@@ -85,3 +86,4 @@ Architecture explainer for the owner: https://claude.ai/artifact/LCxJfXh5AHZcz1p
 2026-12-16 · L1 · slots 1 · pace · usage stale
 2026-12-16 · L1 · running · sub-w1p1-loop-01 (w1:t2)
 2026-12-16 · L1 · merge lock granted · gate P8 pass (SNR 47.88 dB, 0.83x PyTorch); fp16 GPU default (P7)
+2026-12-16 · L1 · done · 6/6 merged to dev 38b8f34; gate P8 pass; lock cleared; tab w1:t2 closed; cost stats: minutes only (usage stale); CI blocked by Actions billing (owner action) · schedule L3 (critical path) then L2

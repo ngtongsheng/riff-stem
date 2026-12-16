@@ -153,7 +153,11 @@ if [ -d "$LOCK" ]; then
 else
   mkdir -p "$LOCK/holders"
   detect_stack >"$LOCK/stack"
-  stop_stack
+  if [ "$(cat "$LOCK/stack")" = none ]; then
+    say "local AI stack not running; it will not be started afterwards"
+  else
+    stop_stack
+  fi
 fi
 mkdir -p "$LOCK/holders"
 echo $$ >"$LOCK/holders/$$"

@@ -147,3 +147,55 @@ cuDNN 9 libraries. The CUDA 13 wheels keep their DLLs in `nvidia/cu13/bin/x86_64
 | fp16 `mel-roformer-vocals.fp16.onnx` | CUDA | 44.3 dB | |
 
 Tiny model on DirectML matches the CPU EP within 1e-3 (ignored test). Timing proper is task 06.
+
+## Spike benchmark and gate (task 06)
+
+`tools/spike` (`riff-stem-spike`, release build) runs the full Rust path on the eval clip: WAV read (`hound`), mix
+peak-normalised to 0.9 when above 0.9, `riff-stem-dsp` chunking + STFT, `riff-stem-engine` model call, iSTFT and
+overlap-add, instrumental = mix - vocals, each stem normalised again, float32 WAV write. Chunk settings come from
+`scratch/ref/cuda/timing.json` (hop 441, dim_t 1101, num_overlap 1, batch 1); TF32 off on the CUDA EP. Timing
+boundary = the demix call (chunk loop incl. STFT/iSTFT and the instrumental subtraction, D4); warm = median of 3
+after one cold call. VRAM = whole-GPU `nvidia-smi memory.used` sampled every 200 ms, peak minus the idle value
+before load (AI stack stopped by `gpu.sh`). Input shorter than one chunk is zero-padded to a full chunk (fixed-shape
+graph, D5) and the output trimmed; the eval clip does not hit this.
+
+Run: `bash scripts/spike-run.sh windows` (2026-12-16). Raw lines: `scratch/spike/windows/results.jsonl`.
+
+| Row | Warm demix (median of 3) | vs PyTorch CUDA | Cold (load + first) | Full pipeline (warm) | RTF | SNR vs PyTorch vocals / instr | SDR vs truth vocals / instr | VRAM peak over idle |
+|---|---|---|---|---|---|---|---|---|
+| windows cuda fp32 | 6.57 s | 0.83x | 10.18 s | 6.73 s | 10.35 | 47.88 / 52.48 dB | 11.381 / 14.593 dB | 12547 MiB |
+| windows cuda fp16 | 3.28 s | 0.42x | 5.60 s | 3.39 s | 20.72 | 45.01 / 49.61 dB | 11.373 / 14.596 dB | 6435 MiB |
+| windows directml fp32 | 7.71 s | 0.98x | 11.40 s | 7.85 s | 8.82 | 47.88 / 52.48 dB | 11.381 / 14.593 dB | 12733 MiB |
+| windows cpu fp32 | 69.18 s | 8.76x | 72.21 s | 69.62 s | 0.98 | 47.88 / 52.48 dB | 11.381 / 14.593 dB | n/a |
+| PyTorch CUDA fp32 (reference) | 7.89 s | 1.00x | 26.90 s | 8.47 s | 8.62 | (reference) | 11.381 / 14.592 dB | not sampled |
+| PyTorch CPU fp32 (reference) | 61.27 s | 7.76x | 69.75 s | 61.37 s | 1.11 | 47.9 / 52.5 dB | 11.381 / 14.593 dB | n/a |
+
+SNR is against PyTorch **CUDA** fp32. Every ORT fp32 row lands on 47.88 / 52.48 dB, the same as PyTorch CPU vs
+PyTorch CUDA: ORT fp32 matches PyTorch's CPU maths to ~120 dB (task 03), so the remaining gap is PyTorch CUDA's own
+kernel rounding, not the Rust path. SDR matches the reference to 0.001 dB.
+
+### Obvious-cause check: CUDA arena growth
+
+The first matrix run measured CUDA fp32 at 16.42 s (2.08x, gate FAIL) with 14.7 GB VRAM over idle on the 16 GB card.
+An ORT profile (`scratch/spike/profile/`) showed every node on `CUDAExecutionProvider` except 349 shape ops on CPU
+(5 ms per chunk), so no CPU fallback; release build; the input copy is 18 MB per chunk. The cause was ORT's default
+CUDA arena growth (`kNextPowerOfTwo`) pushing VRAM to the card's limit, where the Windows driver pages memory:
+`arena_extend_strategy = kSameAsRequested` gives 6.53-6.57 s and 12.5 GB. TF32 on with the default arena only reached
+13.58 s, so precision was not the issue. `riff-stem-engine` now sets `kSameAsRequested` for CUDA (see
+`docs/decisions.md`). Pre-fix table: `scratch/spike/windows-before-arena-fix.md`.
+
+### Verdict
+
+**Gate P8: PASS.** CUDA fp32 SNR vs PyTorch CUDA fp32 = 47.88 dB vocals, 52.48 dB instrumental (bar >= 40 dB), and
+warm demix 6.57 s vs PyTorch CUDA 7.89 s (0.83x; bar <= 1.5 x 7.89 = 11.83 s).
+
+**fp16 (P7): default on GPU.** SDR change vs fp32: vocals -0.008 dB (11.373 vs 11.381), instrumental +0.003 dB
+(14.596 vs 14.593), both within 0.1 dB. fp16 is 2.0x faster than fp32 (3.28 s) and needs about half the VRAM
+(6.4 GB). Its SNR vs PyTorch is 45.0 / 49.6 dB, so goldens and parity tests stay on fp32.
+
+Notes for later loops:
+- fp32 needs 12.5 GB VRAM over idle per 11 s chunk: the graph materialises attention (MatMul + Softmax), PyTorch uses
+  fused SDPA. 8 GB cards need fp16 or a fused-attention export (backlog).
+- DirectML fp32 is within 2% of PyTorch CUDA and gives the same SNR, a usable fallback for non-NVIDIA Windows GPUs.
+- CPU EP is 13% slower than PyTorch CPU (69.2 s vs 61.3 s in the current `scratch/ref/cpu/timing.json`, ORT default threads on 20 logical cores); not gated.
+- Linux row: owner action (`bash scripts/spike-run.sh linux` appends here). Mac CoreML row: L6.

@@ -55,13 +55,16 @@ fn ensure_available<E: ExecutionProvider>(device: Device) -> Result<()> {
 
 #[cfg(any(windows, target_os = "linux"))]
 fn cuda(options: &Options) -> Result<ExecutionProviderDispatch> {
-    use ort::ep::CUDA;
+    use ort::ep::{ArenaExtendStrategy, CUDA};
 
     ensure_available::<CUDA>(Device::Cuda)?;
     // TF32 is set explicitly: ONNX Runtime's own default is on, and the spike gate needs it off (D4).
+    // The default power-of-two arena growth reserves ~14.7 GB for the Mel-Roformer fp32 chunk on a 16 GB card and
+    // the Windows driver then pages VRAM: warm demix 16.4 s vs 6.5 s with exact-size growth (task 06).
     Ok(CUDA::default()
         .with_device_id(options.device_id)
         .with_tf32(options.tf32)
+        .with_arena_extend_strategy(ArenaExtendStrategy::SameAsRequested)
         .build()
         .error_on_failure())
 }

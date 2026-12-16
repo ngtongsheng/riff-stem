@@ -40,7 +40,7 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 | 03 | Mel-Roformer ONNX export + verify | done | 02 | frontier |
 | 04 | riff-stem-dsp: STFT, iSTFT, Roformer chunking | done | 02 | frontier |
 | 05 | riff-stem-engine: ort sessions + providers | done | 03 | standard |
-| 06 | Spike benchmark + gate report | in-progress | 04, 05 | frontier |
+| 06 | Spike benchmark + gate report | done | 04, 05 | frontier |
 
 ## Owner actions
 - Before #01: Windows driver, toolchain, ffmpeg, gh sign-in, clone (program Owner actions, steps 0-6). Task #01 creates `gpu.sh`, so it skips the `--restore` start step.
@@ -87,3 +87,10 @@ reference + export tooling, `riff-stem-dsp`, `riff-stem-engine`, and `docs/spike
 2026-12-16 · #05 · done · orchestrator reran check.sh and ignored GPU tests: fp32 CUDA 124.8 dB, fp16 CUDA 44.3 dB, DirectML tiny ok, Cuda asserted · #06
 2026-12-16 · #05 · usage stale · 12 min · tier standard · runner claude-subagent
 2026-12-16 · #06 · started · claude-subagent frontier · usage stale
+2026-12-16 · #06 · decision · CUDA EP arena_extend_strategy = SameAsRequested, hard-coded in riff-stem-engine · default power-of-two growth hit 14.7 GB on the 16 GB card, driver paged, 16.42 s (2.08x, gate fail); fixed run 6.54 s
+2026-12-16 · #06 · decision · fp16 becomes the GPU default (P7): SDR delta -0.008 dB vocals, +0.003 dB instrumental vs fp32; 3.25 s warm, 6.4 GB VRAM. Parity tests and goldens stay fp32 · loss < 0.1 dB
+2026-12-16 · #06 · decision · spike binary adds serde_json (spike only), hand-parsed args; input shorter than one chunk is zero-padded and trimmed · smallest path; eval clip never hits padding
+2026-12-16 · #06 · finding · gate P8 PASS: CUDA fp32 SNR 47.88/52.48 dB (bar 40), warm demix 6.54 s vs PyTorch 7.89 s = 0.83x (bar 1.5x). 47.88 dB equals PyTorch CPU-vs-CUDA gap; Rust CUDA matches PyTorch CPU at ~125 dB. fp32 needs 12.5 GB VRAM (unfused attention, backlog item 7)
+2026-12-16 · #06 · finding · local AI stack was already down during #06's matrix and the orchestrator rerun; gpu.sh recorded "none" and correctly did not restart it, but still printed "stopping". Restored via gpu.sh; gpu.sh now says "not running" instead · cause of the first outage unknown (likely a diagnostic run in #06)
+2026-12-16 · #06 · done · orchestrator reran release build, spike-run.sh windows (4 rows, gate pass) and check.sh · merge
+2026-12-16 · #06 · usage stale · 60 min · tier frontier · runner claude-subagent

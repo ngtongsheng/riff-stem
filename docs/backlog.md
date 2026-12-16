@@ -30,3 +30,4 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 4. Docker image with CUDA for servers and agent sandboxes
 5. Hugging Face Space demo
 6. Matchering-style mastering (UVR ships it)
+7. Fused attention in the ONNX export (ORT `MultiHeadAttention` contrib op or a fused SDPA pattern): fp32 needs 12.5 GB VRAM per chunk because attention is materialised (L1 #06)

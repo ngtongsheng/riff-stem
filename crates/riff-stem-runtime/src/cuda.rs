@@ -2,6 +2,7 @@
 //! into one directory and handed to `riff_stem_engine::init` as [`CudaDirs`].
 
 use std::fs;
+use std::path::PathBuf;
 
 use crate::archive::{self, Format};
 use crate::{Cache, CudaDirs, Error, Event, Result, download};
@@ -131,7 +132,7 @@ pub fn ensure(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<CudaDirs> 
             what: "CUDA libraries".to_owned(),
         });
     }
-    let dir = cache.cuda().join(SET);
+    let dir = dir(cache);
     if !dir.is_dir() {
         let downloads = cache.cuda().join("downloads");
         let wheels = WHEELS
@@ -169,6 +170,20 @@ pub fn ensure(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<CudaDirs> 
         cudnn: dir.clone(),
         preload: PRELOAD.iter().map(|name| dir.join(name)).collect(),
     })
+}
+
+/// Where `ensure` unpacks the libraries; they count as installed when this directory exists.
+pub fn dir(cache: &Cache) -> PathBuf {
+    cache.cuda().join(SET)
+}
+
+/// The wheels not yet unpacked into the cache.
+pub fn missing(cache: &Cache) -> Vec<(&'static str, u64)> {
+    if dir(cache).is_dir() {
+        Vec::new()
+    } else {
+        plan()
+    }
 }
 
 /// The wheels `ensure` downloads, as `(what, bytes)`.

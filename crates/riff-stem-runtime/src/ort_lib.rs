@@ -135,7 +135,7 @@ fn archive_of(set: OrtSet) -> Result<&'static OrtArchive> {
 /// Returns the ONNX Runtime library of `set`, downloading, verifying and unpacking it into the cache first.
 pub fn ensure(cache: &Cache, set: OrtSet, events: &mut dyn FnMut(Event)) -> Result<PathBuf> {
     let archive = archive_of(set)?;
-    let dir = cache.ort().join(format!("{VERSION}-{}", set.name()));
+    let dir = dir(cache, set);
     if !dir.is_dir() {
         let what = archive.what();
         let downloaded = download(
@@ -168,6 +168,25 @@ pub fn ensure(cache: &Cache, set: OrtSet, events: &mut dyn FnMut(Event)) -> Resu
         let _ = fs::remove_file(&downloaded);
     }
     Ok(dir.join(archive.dylib))
+}
+
+/// Where `ensure` unpacks `set`; it counts as installed when this directory exists.
+pub fn dir(cache: &Cache, set: OrtSet) -> PathBuf {
+    cache.ort().join(format!("{VERSION}-{}", set.name()))
+}
+
+/// The part of [`plan`] not yet in the cache.
+pub fn missing(cache: &Cache, set: OrtSet) -> Vec<(&'static str, u64)> {
+    let mut items = Vec::new();
+    if !dir(cache, set).is_dir()
+        && let Ok(archive) = archive_of(set)
+    {
+        items.push((archive.what(), archive.size));
+    }
+    if set == OrtSet::Cuda {
+        items.extend(cuda::missing(cache));
+    }
+    items
 }
 
 /// Everything `ensure` for `set` (plus `cuda::ensure` for the CUDA set) downloads, as `(what, bytes)`, so the

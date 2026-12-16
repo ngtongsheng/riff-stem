@@ -27,7 +27,7 @@ struct Loaded {
 static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
 
 /// Loads the ONNX Runtime library at `ort_dylib` and creates the process-wide environment. With `cuda`, the CUDA
-/// and cuDNN libraries are loaded first so the CUDA provider finds them.
+/// and cuDNN libraries are loaded too (before any session) so the CUDA provider finds them.
 ///
 /// Calling it again with the same library is a no-op apart from loading `cuda`; another library is an error.
 pub fn init(ort_dylib: &Path, cuda: Option<CudaDirs>) -> Result<()> {
@@ -40,12 +40,18 @@ pub fn init(ort_dylib: &Path, cuda: Option<CudaDirs>) -> Result<()> {
             requested: ort_dylib.to_path_buf(),
         });
     }
+    if slot.is_none() {
+        *slot = Some(load(ort_dylib)?);
+    }
+    // After the library: ort builds its errors through the ONNX Runtime API, and without a loaded library it would
+    // load a default `onnxruntime` from the search path (or panic) to report a preload failure.
     if let Some(cuda) = cuda {
         preload_cuda(&cuda)?;
     }
-    if slot.is_some() {
-        return Ok(());
-    }
+    Ok(())
+}
+
+fn load(ort_dylib: &Path) -> Result<Loaded> {
     let environment = ort::init_from(ort_dylib)
         .map_err(|source| Error::LoadLibrary {
             path: ort_dylib.to_path_buf(),
@@ -58,11 +64,10 @@ pub fn init(ort_dylib: &Path, cuda: Option<CudaDirs>) -> Result<()> {
             context: "creating the environment",
             source,
         })?;
-    *slot = Some(Loaded {
+    Ok(Loaded {
         dylib: ort_dylib.to_path_buf(),
         environment,
-    });
-    Ok(())
+    })
 }
 
 pub(crate) fn environment() -> Result<Environment> {

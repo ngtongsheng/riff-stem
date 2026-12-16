@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use thiserror::Error;
 
+use crate::Device;
+
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// Coarse class the CLI maps to an exit code (D13).
@@ -37,6 +39,16 @@ pub enum Error {
     Unsupported { what: String },
     #[error("cannot read the source: {reason}")]
     Source { reason: String },
+    #[error("{device} is not usable: {reason}")]
+    DeviceUnavailable { device: Device, reason: String },
+    #[error("cannot load the model on {device}: {source}")]
+    Engine {
+        device: Device,
+        #[source]
+        source: riff_stem_engine::Error,
+    },
+    #[error("{device} was requested and cannot be used: {reason}")]
+    DeviceForced { device: Device, reason: String },
 }
 
 impl Error {
@@ -45,11 +57,14 @@ impl Error {
             // Cache files only change inside downloads so far; a disk error there is a download failure.
             Self::Download { .. } | Self::Io { .. } | Self::Extract { .. } => ErrorKind::Download,
             Self::Source { .. } => ErrorKind::Source,
+            Self::DeviceForced { .. } => ErrorKind::DeviceForced,
             Self::NoCacheRoot
             | Self::UnknownModel(_)
             | Self::NoPrecision { .. }
             | Self::Manifest(_)
-            | Self::Unsupported { .. } => ErrorKind::Input,
+            | Self::Unsupported { .. }
+            | Self::DeviceUnavailable { .. }
+            | Self::Engine { .. } => ErrorKind::Input,
         }
     }
 

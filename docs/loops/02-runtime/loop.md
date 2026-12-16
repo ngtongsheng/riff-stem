@@ -47,7 +47,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 | 02 | Model registry + model cache (list, pull, rm) | done | 01 | standard |
 | 03 | Managed ORT + CUDA libs, engine `load-dynamic` | done | 01 | frontier |
 | 04 | Per-device lock + queue | done | 01 | standard |
-| 05 | Device detection, fallback loader, batch size | todo | 02, 03, 04 | frontier |
+| 05 | Device detection, fallback loader, batch size | done | 02, 03, 04 | frontier |
 | 06 | Managed yt-dlp + deno | done | 01 | standard |
 
 ## Owner actions
@@ -79,3 +79,8 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #06 · decision · --yt-dlp path opts out of managed deno too; metadata via --print (no serde_json); yt-dlp size via HEAD; rand 0.8 dev-dep (pgp 0.22 test signing); fake-yt-dlp is a bin target in runtime (examples were stale in cargo test); managed builds only win-x64/linux-x64/macos-arm64 · subagent deviations, accepted
 2026-12-16 · #06 · done · verified acceptance
 2026-12-16 · #06 · usage stale · 10 min · tier standard · runner claude-subagent
+2026-12-16 · #05 · in-progress · claude-subagent
+2026-12-16 · #05 · decision · parser reads "CUDA Version" and R620+ "CUDA UMD Version"; CUDA tried only when nvidia-smi says usable; batch from free VRAM read at load start (before lock wait, safe low); CPU also locked; engine init now loads ORT before CUDA libs (fixes panic via system onnxruntime.dll 1.17.1 on a CUDA load error) · subagent deviations + retry 1 fix, accepted
+2026-12-16 · #05 · verify fail 1 · plain cargo test panicked: ort fell back to system onnxruntime.dll 1.17.1 · fixed in engine library.rs, retry passed
+2026-12-16 · #05 · done · verified acceptance
+2026-12-16 · #05 · usage stale · 14 min · tier frontier · runner claude-subagent

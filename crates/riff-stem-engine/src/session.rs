@@ -1,16 +1,12 @@
-use std::{
-    path::Path,
-    sync::{Mutex, PoisonError},
-};
+use std::path::Path;
 
 use ndarray::{Array4, ArrayView4, Ix4};
 use ort::{
-    environment::Environment,
     session::{Session, builder::SessionBuilder},
     value::TensorRef,
 };
 
-use crate::{Device, Error, Result};
+use crate::{Device, Error, Result, library::environment};
 
 /// Session settings. The default is the strict fp32 setup the spike gate measures.
 #[derive(Debug, Clone, Default)]
@@ -28,7 +24,8 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Loads `path` on `device`. A provider that cannot register is an error; there is no CPU fallback.
+    /// Loads `path` on `device`. A provider that cannot register is an error; there is no CPU fallback. Needs
+    /// [`init`](crate::init) first.
     pub fn load(path: impl AsRef<Path>, device: Device, options: &Options) -> Result<Self> {
         let mut builder =
             Session::builder(&environment()?).map_err(ort_error("creating a session"))?;
@@ -94,20 +91,4 @@ fn builder_error(context: &'static str) -> impl Fn(ort::Error<SessionBuilder>) -
         context,
         source: ort::Error::new(e.message()),
     }
-}
-
-/// ONNX Runtime allows one environment per process, so every engine shares this one.
-fn environment() -> Result<Environment> {
-    static ENVIRONMENT: Mutex<Option<Environment>> = Mutex::new(None);
-    let mut slot = ENVIRONMENT.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(environment) = slot.as_ref() {
-        return Ok(environment.clone());
-    }
-    let environment = ort::init()
-        .with_name("riff-stem")
-        .with_telemetry(false)
-        .build()
-        .map_err(ort_error("creating the environment"))?;
-    *slot = Some(environment.clone());
-    Ok(environment)
 }

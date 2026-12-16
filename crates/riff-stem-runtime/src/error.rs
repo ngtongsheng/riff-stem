@@ -31,17 +31,22 @@ pub enum Error {
     NoPrecision { id: String, precision: String },
     #[error("invalid model registry: {0}")]
     Manifest(String),
+    #[error("cannot unpack {what}: {reason}")]
+    Extract { what: String, reason: String },
+    #[error("no {what} for this platform")]
+    Unsupported { what: String },
 }
 
 impl Error {
     pub fn kind(&self) -> ErrorKind {
         match self {
             // Cache files only change inside downloads so far; a disk error there is a download failure.
-            Self::Download { .. } | Self::Io { .. } => ErrorKind::Download,
+            Self::Download { .. } | Self::Io { .. } | Self::Extract { .. } => ErrorKind::Download,
             Self::NoCacheRoot
             | Self::UnknownModel(_)
             | Self::NoPrecision { .. }
-            | Self::Manifest(_) => ErrorKind::Input,
+            | Self::Manifest(_)
+            | Self::Unsupported { .. } => ErrorKind::Input,
         }
     }
 

@@ -26,7 +26,7 @@ use std::{
 
 use ndarray::ArrayView4;
 use riff_stem_dsp::{Chunker, SpecChunk, Stft, hann_periodic};
-use riff_stem_engine::{Device, Engine, Options};
+use riff_stem_engine::{Device, Engine, Options, init};
 use serde_json::{Value, json};
 
 type AnyResult<T> = Result<T, Box<dyn Error>>;
@@ -178,6 +178,11 @@ fn benchmark(args: &Args) -> AnyResult<Value> {
     let mut mix = read_wav(&args.input)?;
     normalise_peak(&mut mix);
     let seconds = mix[0].len() as f64 / f64::from(SAMPLE_RATE);
+
+    // CUDA libraries come from PATH here (scripts/gpu.sh adds scratch/cuda-libs); the runtime manages them for the CLI.
+    let ort_dylib = std::env::var_os("ORT_DYLIB_PATH")
+        .ok_or("set ORT_DYLIB_PATH to the ONNX Runtime library (cargo run -p riff-stem-runtime --example ort-path)")?;
+    init(Path::new(&ort_dylib), None)?;
 
     let started = Instant::now();
     let mut engine = Engine::load(&args.model, args.device, &Options::default())?;

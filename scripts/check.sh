@@ -7,4 +7,7 @@ if [ -d "$HOME/.cargo/bin" ]; then
 fi
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
+# Engine CPU tests load the base ONNX Runtime set from scratch/cache, fetched once (D12).
+ORT_DYLIB_PATH="$(cargo run -q -p riff-stem-runtime --example ort-path)"
+export ORT_DYLIB_PATH
 cargo test --workspace

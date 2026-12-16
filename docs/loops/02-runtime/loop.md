@@ -45,7 +45,7 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 |---|---|---|---|---|
 | 01 | Runtime crate: cache root + verified resumable download | done | | standard |
 | 02 | Model registry + model cache (list, pull, rm) | done | 01 | standard |
-| 03 | Managed ORT + CUDA libs, engine `load-dynamic` | todo | 01 | frontier |
+| 03 | Managed ORT + CUDA libs, engine `load-dynamic` | done | 01 | frontier |
 | 04 | Per-device lock + queue | todo | 01 | standard |
 | 05 | Device detection, fallback loader, batch size | todo | 02, 03, 04 | frontier |
 | 06 | Managed yt-dlp + deno | todo | 01 | standard |
@@ -66,3 +66,8 @@ into a temp cache and runs the tiny model on CUDA through `gpu.sh`.
 2026-12-16 · #02 · decision · models::{list,pull,rm,path} free fns over &Cache+&Registry; list/path check size only (hash verified at download); rm removes models/<id>/ · subagent defaults
 2026-12-16 · #02 · done · verified acceptance
 2026-12-16 · #02 · usage stale · 2 min · tier standard · runner claude-subagent
+2026-12-16 · #03 · in-progress · claude-subagent
+2026-12-16 · #03 · decision · pyke ORT archives are static-only (ort-sys build/main.rs:183, no onnxruntime.dll), so D4 replaced: managed ORT = Microsoft GitHub v1.31.0 dylib archives (win-x64 CPU, win-x64 gpu_cuda13, linux-x64, linux-x64 gpu_cuda13, osx-arm64) with GitHub API sha256 pinned. No official 1.31 DirectML dylib exists (NuGet/PyPI stop at 1.24.4): DirectML leaves the v0.1 auto chain (P11 becomes CUDA > CoreML > CPU), backlog entry added. D5 unchanged in spirit: CUDA set includes CPU EP. D6 gains nvidia-curand (CUDA 13) on Linux only, needed by ort CUDA_DYLIBS · safe default, reversible; avoids shipping DLLs next to the exe
+2026-12-16 · #03 · decision · added flate2 (Microsoft Linux/macOS archives are .tgz; already transitive via zip), lzma-rust2 unused; CudaDirs.preload for nvJitLink/NVRTC; engine real-model CUDA tests moved to runtime tests/managed_cuda.rs, engine DirectML ignored test removed; GPU test cache is fixed %TEMP% dir (ORT holds libs locked) · subagent deviations, accepted
+2026-12-16 · #03 · done · verified acceptance
+2026-12-16 · #03 · usage stale · 15 min · tier frontier · runner claude-subagent

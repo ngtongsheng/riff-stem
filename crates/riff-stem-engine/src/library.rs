@@ -1,0 +1,83 @@
+use std::{
+    path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
+};
+
+use ort::environment::Environment;
+
+use crate::{Error, Result};
+
+/// Where the libraries ONNX Runtime's CUDA provider needs live, so they load without touching `PATH`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CudaDirs {
+    /// Directory with ort's `CUDA_DYLIBS` (CUDA runtime, cuBLAS, cuFFT; NVRTC and cuRAND on Linux).
+    pub cuda: PathBuf,
+    /// Directory with the cuDNN 9 libraries.
+    pub cudnn: PathBuf,
+    /// Libraries those depend on that ort does not list (nvJitLink, NVRTC), loaded first, in this order.
+    pub preload: Vec<PathBuf>,
+}
+
+struct Loaded {
+    dylib: PathBuf,
+    environment: Environment,
+}
+
+/// ONNX Runtime allows one library and one environment per process (D5), so every engine shares this one.
+static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+
+/// Loads the ONNX Runtime library at `ort_dylib` and creates the process-wide environment. With `cuda`, the CUDA
+/// and cuDNN libraries are loaded first so the CUDA provider finds them.
+///
+/// Calling it again with the same library is a no-op apart from loading `cuda`; another library is an error.
+pub fn init(ort_dylib: &Path, cuda: Option<CudaDirs>) -> Result<()> {
+    let mut slot = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(loaded) = slot.as_ref()
+        && loaded.dylib != ort_dylib
+    {
+        return Err(Error::AlreadyInitialised {
+            loaded: loaded.dylib.clone(),
+            requested: ort_dylib.to_path_buf(),
+        });
+    }
+    if let Some(cuda) = cuda {
+        preload_cuda(&cuda)?;
+    }
+    if slot.is_some() {
+        return Ok(());
+    }
+    let environment = ort::init_from(ort_dylib)
+        .map_err(|source| Error::LoadLibrary {
+            path: ort_dylib.to_path_buf(),
+            source,
+        })?
+        .with_name("riff-stem")
+        .with_telemetry(false)
+        .build()
+        .map_err(|source| Error::Ort {
+            context: "creating the environment",
+            source,
+        })?;
+    *slot = Some(Loaded {
+        dylib: ort_dylib.to_path_buf(),
+        environment,
+    });
+    Ok(())
+}
+
+pub(crate) fn environment() -> Result<Environment> {
+    let slot = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+    slot.as_ref()
+        .map(|loaded| loaded.environment.clone())
+        .ok_or(Error::NotInitialised)
+}
+
+fn preload_cuda(cuda: &CudaDirs) -> Result<()> {
+    for path in &cuda.preload {
+        ort::util::preload_dylib(path).map_err(|e| Error::CudaLibraries {
+            source: ort::Error::new(format!("failed to preload `{}`: {e}", path.display())),
+        })?;
+    }
+    ort::ep::cuda::preload_dylibs(Some(&cuda.cuda), Some(&cuda.cudnn))
+        .map_err(|source| Error::CudaLibraries { source })
+}

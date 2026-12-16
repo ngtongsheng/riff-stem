@@ -23,4 +23,8 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-
+      - uses: actions/cache@v4
+        with:
+          path: scratch/cache
+          key: ${{ runner.os }}-ort-${{ hashFiles('crates/riff-stem-runtime/src/ort_lib.rs') }}
       - run: bash scripts/check.sh

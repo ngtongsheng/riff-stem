@@ -4,7 +4,7 @@ Agent-first command-line stem separation in Rust. Split a song, a YouTube link o
 instrumental with one command. riff-stem downloads and manages its own models, GPU libraries and yt-dlp; you only
 need a GPU driver.
 
-Status: v0.1 in progress (plan in `docs/programs/01-v0-1/program.md`). The CLI works from source and is verified on
+Status: v0.1 in progress (plan in `~/friday/docs/8-riff-stem/programs/1-v0-1/program.md`). The CLI works from source and is verified on
 Windows with CUDA. There are no release binaries yet, and the model weights are not published until loop L5, so a
 fresh machine cannot download the default model. One preset exists today: `best`.
 

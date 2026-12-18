@@ -110,7 +110,7 @@ fn setup() -> Option<Run> {
     ];
     let missing: Vec<_> = needed.iter().filter(|p| !p.is_file()).collect();
     if !missing.is_empty() {
-        println!("skipped: missing {missing:?}; see docs/loops/03-core tasks 01 and 02");
+        println!("skipped: missing {missing:?}; see ~/friday/docs/8-riff-stem/loops/3-core tasks 01 and 02");
         return None;
     }
     let cache = Cache::new(scratch.join("cache"));

@@ -9,6 +9,9 @@ readme = "../../README.md"
 keywords = ["audio", "music", "stem-separation", "vocal-remover", "onnx"]
 categories = ["command-line-utilities", "multimedia::audio"]
 
+[package.metadata.dist]
+dist = true
+
 [lints]
 workspace = true
 

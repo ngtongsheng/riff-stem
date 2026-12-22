@@ -1,0 +1,74 @@
+# Second build flavour for package managers: no `managed-tools`, so yt-dlp and deno come from the package's
+# dependencies (D6). Called by the generated release.yml, which releases every artifact named `artifacts-*`.
+name: build-packaged
+on:
+  workflow_call:
+    inputs:
+      plan:
+        description: dist's plan manifest, as JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build-packaged (${{ matrix.targets[0] }})
+    strategy:
+      fail-fast: false
+      # dist's own matrix: same targets, same runners.
+      matrix:
+        include: ${{ fromJson(inputs.plan).ci.github.artifacts_matrix.include }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.targets[0] }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: swatinem/rust-cache@v2
+        with:
+          key: packaged
+      - name: Build
+        run: |
+          # dist links the C runtime statically on Windows; do the same, so no VC++ redistributable is needed.
+          if [[ "$TARGET" == *-windows-msvc ]]; then
+            export RUSTFLAGS="-Ctarget-feature=+crt-static"
+          fi
+          cargo build --profile dist --locked -p riff-stem --no-default-features --target "$TARGET"
+      - name: Archive
+        run: |
+          # Same layout as dist's archives: flat zip, one top directory in the tarball.
+          name="riff-stem-packaged-$TARGET"
+          files=(LICENSE-APACHE LICENSE-MIT README.md skills/riff-stem/SKILL.md)
+          mkdir -p "target/packaged/$name"
+          if [[ "$TARGET" == *-windows-msvc ]]; then
+            cp "target/$TARGET/dist/riff-stem.exe" "${files[@]}" "target/packaged/$name/"
+            archive="$name.zip"
+            # Windows ships bsdtar, which writes zip; Git Bash's GNU tar does not.
+            (cd "target/packaged/$name" && "$SYSTEMROOT/System32/tar.exe" -a -cf "../$archive" -- *)
+          else
+            cp "target/$TARGET/dist/riff-stem" "${files[@]}" "target/packaged/$name/"
+            archive="$name.tar.gz"
+            tar -C target/packaged -czf "target/packaged/$archive" "$name"
+          fi
+          cd target/packaged
+          if command -v sha256sum > /dev/null; then
+            sha256sum "$archive" > "$archive.sha256"
+          else
+            shasum -a 256 "$archive" > "$archive.sha256"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: artifacts-build-local-packaged-${{ matrix.targets[0] }}
+          path: |
+            target/packaged/*.zip
+            target/packaged/*.tar.gz
+            target/packaged/*.sha256
+          if-no-files-found: error

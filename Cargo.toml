@@ -16,6 +16,11 @@ riff-stem-engine = { path = "crates/riff-stem-engine", version = "0.1.0" }
 # No default features, so the CLI's `managed-tools` switch reaches the runtime (P27).
 riff-stem-runtime = { path = "crates/riff-stem-runtime", version = "0.1.0", default-features = false }
 
+# Release builds made by `dist` and by the packaged flavour.
+[profile.dist]
+inherits = "release"
+lto = "thin"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

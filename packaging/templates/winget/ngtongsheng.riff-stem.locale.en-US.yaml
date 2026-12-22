@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+PackageIdentifier: ngtongsheng.riff-stem
+PackageVersion: {{version}}
+PackageLocale: en-US
+Publisher: ngtongsheng
+PublisherUrl: https://github.com/ngtongsheng/riff-stem
+Author: ngtongsheng
+PackageName: riff-stem
+PackageUrl: https://github.com/ngtongsheng/riff-stem
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/ngtongsheng/riff-stem/blob/v{{version}}/LICENSE-MIT
+ShortDescription: Agent-first CLI that splits songs into stems.
+Tags:
+- audio
+- music
+- stem-separation
+- vocal-remover
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

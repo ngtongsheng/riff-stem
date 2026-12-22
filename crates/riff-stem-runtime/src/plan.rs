@@ -3,6 +3,9 @@
 use crate::Device;
 use crate::registry::Precision;
 
+/// Window at which the registry's VRAM per chunk of a VR model was measured (D9).
+const MEASURED_WINDOW: u32 = 320;
+
 /// Head-room kept free on the GPU for ONNX Runtime and the display (D8).
 pub const MARGIN_MIB: u64 = 1024;
 
@@ -49,6 +52,12 @@ pub fn batch_size(free_mib: u64, max_memory_mib: Option<u64>, per_chunk_mib: u32
     usize::try_from(chunks).unwrap_or(usize::MAX).max(1)
 }
 
+/// VRAM one chunk of a VR model takes at `window` frames, which grows with the window (D9).
+pub fn window_vram_mib(per_chunk_mib: u32, window: u32) -> u32 {
+    let scaled = (u64::from(per_chunk_mib) * u64::from(window)).div_ceil(MEASURED_WINDOW.into());
+    u32::try_from(scaled).unwrap_or(u32::MAX)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,6 +87,15 @@ mod tests {
         assert_eq!(batch_size(15_900, None, 6435), 2);
         assert_eq!(batch_size(1024 + 3 * 6435, None, 6435), 3);
         assert_eq!(batch_size(1024 + 3 * 6435 - 1, None, 6435), 2);
+    }
+
+    #[test]
+    fn a_wider_window_takes_more_memory_per_chunk() {
+        assert_eq!(window_vram_mib(1984, 320), 1984);
+        assert_eq!(window_vram_mib(1984, 512), 3175);
+        assert_eq!(window_vram_mib(1984, 1024), 6349);
+        assert_eq!(batch_size(15_900, None, window_vram_mib(1984, 320)), 7);
+        assert_eq!(batch_size(15_900, None, window_vram_mib(1984, 1024)), 2);
     }
 
     #[test]

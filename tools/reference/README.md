@@ -25,6 +25,7 @@ bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python to
 | `record.py` | `scratch/ref/<device>/{vocals,instrumental}.wav` + `timing.json`; `scratch/ref/chunks/` (waveform model input/output of chunks 0, 1, last); `scratch/ref/cuda_vs_cpu.json` once both devices ran |
 | `goldens.py` | `fixtures/golden/dsp/` (committed, scaled parameters) and `scratch/golden/` (real parameters); each set is checked against audio-separator's own demix |
 | `goldens_vr.py` | `fixtures/golden/vr/` (committed): band split and merge, aggression, post-process and TTA from audio-separator's `spec_utils`, on synthetic data; needs no model |
+| `record_vr.py` | `scratch/ref/uvr-<model>/file-pipeline/` + `quick.json` for one VR model on the CPU, with polyphase band resampling; `--window`, `--aggression`, `--tta`, `--post-process` and `--out` for other settings. Read by `tests/real_vr.rs` |
 | `metrics.py` | SNR and median per-track SDR (D4) |
 | `eval_musdb.py` | `scratch/musdb-eval/<model>/<precision>/`: per-track stems and `score.json`, then `scores.json` (vocals and instrumental median and mean SDR, wall time) over the 50 MUSDB18-HQ test tracks in `scratch/musdb18hq/test`; a rerun skips scored tracks. Research-only data, stays in scratch |
 | `stage_hf.py` | `scratch/hf-upload/`: every registry file (size + sha256 checked) and `hf-model-card.md` as `README.md`, for the owner's `hf upload` (`docs/models.md`, Publish) |

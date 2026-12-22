@@ -35,7 +35,7 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
             overlap: setting.overlap,
             denoise: setting.denoise,
             format: setting.format.into(),
-            cache: None,
+            ..Options::default()
         },
         force: run.force,
         sample: run.sample,

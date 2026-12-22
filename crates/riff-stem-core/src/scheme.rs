@@ -1,11 +1,11 @@
-//! Per-arch maths around the chunk loop, mirroring audio-separator 0.49.1 (D6): peak normalisation, padding,
+//! Maths around the Roformer and MDX-Net chunk loop, mirroring audio-separator 0.49.1 (D6): peak normalisation, padding,
 //! the residual stem and the MDX-Net gains.
 
 use riff_stem_dsp::{ChunkPlan, ChunkScheme, Mdx, Roformer, Stft, hann_periodic};
-use riff_stem_runtime::ChunkParams;
+use riff_stem_runtime::{MdxChunk, RoformerChunk};
 
+use crate::Result;
 use crate::audio::Pcm;
-use crate::{Error, Result};
 
 /// `spec_utils.normalize` ceiling: louder audio is scaled down to it, quieter audio is left alone.
 const PEAK: f32 = 0.9;
@@ -26,30 +26,26 @@ fn to_usize(value: u32) -> usize {
 }
 
 impl Scheme {
-    pub(crate) fn new(params: &ChunkParams) -> Result<Self> {
-        Ok(match params {
-            ChunkParams::Roformer(p) => {
-                let n_fft = to_usize(p.n_fft);
-                let stft = Stft::new(n_fft, to_usize(p.hop), hann_periodic(n_fft))?;
-                Self::Roformer(
-                    Roformer::new(stft, to_usize(p.dim_t), to_usize(p.num_overlap))?.into(),
-                )
-            }
-            ChunkParams::Mdx(p) => Self::Mdx {
-                chunks: Mdx::new(
-                    to_usize(p.n_fft),
-                    to_usize(p.hop),
-                    to_usize(p.dim_f),
-                    to_usize(p.dim_t),
-                    p.overlap,
-                )?
-                .into(),
-                // numpy keeps float32 maths when a Python float multiplies a float32 array.
-                compensate: p.compensate as f32,
-            },
-            ChunkParams::Vr(_) => {
-                return Err(Error::Input("VR models are not supported yet".to_owned()));
-            }
+    pub(crate) fn roformer(p: &RoformerChunk) -> Result<Self> {
+        let n_fft = to_usize(p.n_fft);
+        let stft = Stft::new(n_fft, to_usize(p.hop), hann_periodic(n_fft))?;
+        Ok(Self::Roformer(
+            Roformer::new(stft, to_usize(p.dim_t), to_usize(p.num_overlap))?.into(),
+        ))
+    }
+
+    pub(crate) fn mdx(p: &MdxChunk) -> Result<Self> {
+        Ok(Self::Mdx {
+            chunks: Mdx::new(
+                to_usize(p.n_fft),
+                to_usize(p.hop),
+                to_usize(p.dim_f),
+                to_usize(p.dim_t),
+                p.overlap,
+            )?
+            .into(),
+            // numpy keeps float32 maths when a Python float multiplies a float32 array.
+            compensate: p.compensate as f32,
         })
     }
 
@@ -117,7 +113,8 @@ fn peak(pcm: &Pcm) -> f32 {
         .fold(0.0, |m, x| m.max(x.abs()))
 }
 
-fn normalise(pcm: &mut Pcm) {
+/// Scales audio louder than [`PEAK`] down to it.
+pub(crate) fn normalise(pcm: &mut Pcm) {
     let peak = peak(pcm);
     if peak > PEAK {
         let gain = PEAK / peak;

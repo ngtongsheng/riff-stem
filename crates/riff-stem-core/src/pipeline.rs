@@ -13,7 +13,9 @@ use riff_stem_runtime::{EngineError, Loaded};
 
 use crate::{CancellationToken, Error, Result};
 
-/// The model call: one batch of spectrograms in, the same shape out. [`Loaded`] implements it; tests and other
+/// The model call: one batch of spectrograms in, the same shape out. A VR model takes magnitudes
+/// `[batch, channel, row, window]` and returns a mask with a shorter last axis: `window` minus the context it drops on
+/// both sides (128 frames each for v5, 64 for v5.1). [`Loaded`] implements it; tests and other
 /// backends can bring their own. Return [`EngineError::OutOfMemory`] to have the batch split and retried.
 pub trait Network {
     fn run(&mut self, batch: &SpecChunk) -> std::result::Result<SpecChunk, EngineError>;
@@ -129,10 +131,7 @@ fn run_model(
                     }
                 }
                 Err(EngineError::OutOfMemory { message }) => {
-                    if spec.batch() == 1 {
-                        return Err(Error::OutOfMemory(message));
-                    }
-                    let half = spec.batch().div_ceil(2);
+                    let half = halved(spec.batch(), message)?;
                     size.store(half, Ordering::Relaxed);
                     for piece in split(chunks, spec, half)?.into_iter().rev() {
                         queue.push_front(piece);
@@ -143,6 +142,14 @@ fn run_model(
         }
     }
     Ok(())
+}
+
+/// The size to retry with after `batch` chunks ran out of memory; an error when one chunk already did (D8).
+pub(crate) fn halved(batch: usize, message: String) -> Result<usize> {
+    if batch <= 1 {
+        return Err(Error::OutOfMemory(message));
+    }
+    Ok(batch.div_ceil(2))
 }
 
 /// `spec` cut into batches of at most `size` chunks, in order.

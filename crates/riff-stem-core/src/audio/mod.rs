@@ -35,6 +35,11 @@ impl Pcm {
     }
 }
 
+/// Stereo audio at `rate` brought to [`SAMPLE_RATE`].
+pub(crate) fn at_core_rate(channels: [Vec<f32>; 2], rate: u32) -> Result<Pcm> {
+    resample::to_core_rate(decode::Raw { rate, channels })
+}
+
 /// Decodes a file to [`Pcm`]. Falls back to ffmpeg on PATH when symphonia cannot read the format.
 pub fn load_path(path: &Path) -> Result<Pcm> {
     let raw = match decode::decode_path(path)? {

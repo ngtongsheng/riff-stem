@@ -27,6 +27,30 @@ pub struct Loaded {
     pub batch: usize,
     pub fallbacks: Vec<Fallback>,
     pub lock: DeviceLock,
+    /// What `batch` was planned from; `None` off CUDA, where it is always 1.
+    budget: Option<Budget>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Budget {
+    free_mib: u64,
+    max_memory_mib: Option<u64>,
+    vram_per_chunk_mib: u32,
+}
+
+impl Budget {
+    fn batch(self, vram_per_chunk_mib: u32) -> usize {
+        plan::batch_size(self.free_mib, self.max_memory_mib, vram_per_chunk_mib)
+    }
+}
+
+impl Loaded {
+    /// Plans `batch` again for a VR model that runs on windows of `window` frames (D9).
+    pub fn plan_for_window(&mut self, window: u32) {
+        if let Some(budget) = self.budget {
+            self.batch = budget.batch(plan::window_vram_mib(budget.vram_per_chunk_mib, window));
+        }
+    }
 }
 
 /// What `doctor` shows (L4).
@@ -209,13 +233,12 @@ impl Host {
         };
         let engine = Engine::load(&path, device, &engine_options)
             .map_err(|source| Stop::Device(Error::Engine { device, source }))?;
-        let batch = free_mib.map_or(1, |free| {
-            plan::batch_size(
-                free,
-                want.max_memory_mib,
-                model.files[&precision].vram_per_chunk_mib,
-            )
+        let budget = free_mib.map(|free_mib| Budget {
+            free_mib,
+            max_memory_mib: want.max_memory_mib,
+            vram_per_chunk_mib: model.files[&precision].vram_per_chunk_mib,
         });
+        let batch = budget.map_or(1, |budget| budget.batch(budget.vram_per_chunk_mib));
         Ok(Loaded {
             engine,
             device,
@@ -223,6 +246,7 @@ impl Host {
             batch,
             fallbacks: Vec::new(),
             lock,
+            budget,
         })
     }
 }

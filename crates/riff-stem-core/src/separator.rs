@@ -11,6 +11,7 @@ use crate::audio::{self, Format, Pcm};
 use crate::denoise::Denoise;
 use crate::pipeline::{self, ModelStage, Network};
 use crate::scheme::Scheme;
+use crate::vr::{self, Vr};
 use crate::{CancellationToken, Error, Result};
 
 /// What to separate with and how to write it.
@@ -29,6 +30,14 @@ pub struct Options {
     pub overlap: Option<f64>,
     /// Average the network over the spectrogram and its negation, at twice the model time; MDX-Net models only.
     pub denoise: bool,
+    /// Frames the network sees at once: 320 (`None`), 512 or 1024. Smaller is slower and can be better; VR models only.
+    pub window: Option<u32>,
+    /// How strongly the model's own stem is extracted, from -100 to 100 (`None`: 5); VR models only.
+    pub aggression: Option<i32>,
+    /// Average the mask with a second pass over shifted windows, at twice the model time; VR models only.
+    pub tta: bool,
+    /// Give long passages that belong wholly to the model's own stem to it without leftovers; VR models only.
+    pub post_process: bool,
     pub format: Format,
     /// `None`: `Cache::from_env()`.
     pub cache: Option<Cache>,
@@ -44,6 +53,10 @@ impl Default for Options {
             stems: None,
             overlap: None,
             denoise: false,
+            window: None,
+            aggression: None,
+            tta: false,
+            post_process: false,
             format: Format::Wav,
             cache: None,
         }
@@ -51,16 +64,8 @@ impl Default for Options {
 }
 
 impl Options {
-    /// Whether `model` can run with these stems, overlap and denoise; a mismatch is an Input error.
+    /// Whether `model` can run with these stems and method options; a mismatch is an Input error.
     pub fn check(&self, model: &ModelEntry) -> Result<()> {
-        // The registry lists VR models before anything can run them; stop before their files download.
-        if let ChunkParams::Vr(_) = model.chunk {
-            return Err(riff_stem_runtime::Error::UnsupportedModel {
-                id: model.id.clone(),
-                arch: "VR".to_owned(),
-            }
-            .into());
-        }
         stem_names(&model.stems)?;
         keep(&model.stems, self.stems.as_deref())?;
         tuned(&model.chunk, self)?;
@@ -86,10 +91,27 @@ pub enum StemAudio {
 /// The kept stems, in the model's order.
 pub type Stems = Vec<Stem>;
 
-/// A loaded model plus its chunk scheme. Holds the device lock until dropped.
+/// The maths around the network.
+enum Method {
+    Chunks(Scheme),
+    Vr(Vr),
+}
+
+impl Method {
+    fn split(&self, input: &Pcm, stage: ModelStage) -> Result<[Pcm; 2]> {
+        match self {
+            Self::Chunks(scheme) => {
+                scheme.split(input, |plan, audio| pipeline::demix(plan, audio, stage))
+            }
+            Self::Vr(vr) => vr.split(input, stage),
+        }
+    }
+}
+
+/// A loaded model plus the maths around it. Holds the device lock until dropped.
 pub struct Separator {
     network: Box<dyn Network>,
-    scheme: Scheme,
+    method: Method,
     /// Model stem names: the network's stem, then the residual.
     names: [String; 2],
     keep: [bool; 2],
@@ -114,7 +136,7 @@ impl Separator {
             Some(cache) => cache.clone(),
             None => Cache::from_env()?,
         };
-        let loaded = host.load(
+        let mut loaded = host.load(
             &cache,
             &model.id,
             options.precision,
@@ -122,6 +144,9 @@ impl Separator {
             options.max_memory_mib,
             events,
         )?;
+        if let ChunkParams::Vr(_) = model.chunk {
+            loaded.plan_for_window(options.window.unwrap_or(vr::DEFAULT_WINDOW));
+        }
         let batch = loaded.batch;
         let placement = Some((loaded.device, loaded.precision));
         let separator =
@@ -133,7 +158,7 @@ impl Separator {
     }
 
     /// A separator around any [`Network`]; `stems` are the model's two stem names, network stem first. Uses
-    /// `options.stems`, `options.overlap`, `options.denoise` and `options.format` only.
+    /// `options.stems`, `options.format` and the method options only.
     pub fn with_network(
         network: Box<dyn Network>,
         chunk: &ChunkParams,
@@ -147,10 +172,16 @@ impl Separator {
         } else {
             network
         };
+        let names = stem_names(stems)?;
+        let method = match &chunk {
+            ChunkParams::Roformer(chunk) => Method::Chunks(Scheme::roformer(chunk)?),
+            ChunkParams::Mdx(chunk) => Method::Chunks(Scheme::mdx(chunk)?),
+            ChunkParams::Vr(chunk) => Method::Vr(Vr::new(chunk, &names[0], options)?),
+        };
         Ok(Self {
             network,
-            scheme: Scheme::new(&chunk)?,
-            names: stem_names(stems)?,
+            method,
+            names,
             keep: keep(stems, options.stems.as_deref())?,
             batch: batch.max(1),
             format: options.format,
@@ -198,19 +229,17 @@ impl Separator {
         }
         let Self {
             network,
-            scheme,
+            method,
             batch,
             ..
         } = self;
-        let separated = scheme.split(pcm, |plan, audio| {
-            let stage = ModelStage {
-                network: network.as_mut(),
-                batch,
-                progress: &mut *progress,
-                cancel,
-            };
-            pipeline::demix(plan, audio, stage)
-        })?;
+        let stage = ModelStage {
+            network: network.as_mut(),
+            batch,
+            progress: &mut *progress,
+            cancel,
+        };
+        let separated = method.split(pcm, stage)?;
         progress(1.0);
         Ok(separated
             .into_iter()
@@ -281,25 +310,30 @@ fn load_checked(options: &Options, cancel: &CancellationToken) -> Result<Separat
     Separator::load(options, &mut |_| {})
 }
 
-/// The model's chunk parameters with the MDX-Net options applied; on any other model those options are an Input
-/// error.
+/// The model's chunk parameters with the overlap applied. A method option that is out of range or belongs to another
+/// method is an Input error (D8).
 fn tuned(chunk: &ChunkParams, options: &Options) -> Result<ChunkParams> {
+    let mdx_options = options.overlap.is_some() || options.denoise;
+    let vr_options = options.window.is_some()
+        || options.aggression.is_some()
+        || options.tta
+        || options.post_process;
+    if mdx_options && !matches!(chunk, ChunkParams::Mdx(_)) {
+        return Err(Error::Input(
+            "overlap and denoise apply to MDX-Net models only".to_owned(),
+        ));
+    }
+    if vr_options && !matches!(chunk, ChunkParams::Vr(_)) {
+        return Err(Error::Input(
+            "window, aggression, tta and post-process apply to VR models only".to_owned(),
+        ));
+    }
+    options.window.map_or(Ok(()), vr::check_window)?;
+    options.aggression.map_or(Ok(()), vr::check_aggression)?;
     let mut chunk = chunk.clone();
-    match &mut chunk {
-        ChunkParams::Mdx(mdx) => {
-            if let Some(overlap) = options.overlap {
-                check_overlap(overlap)?;
-                mdx.overlap = overlap;
-            }
-        }
-        ChunkParams::Roformer(_) | ChunkParams::Vr(_)
-            if options.overlap.is_some() || options.denoise =>
-        {
-            return Err(Error::Input(
-                "overlap and denoise apply to MDX-Net models only".to_owned(),
-            ));
-        }
-        ChunkParams::Roformer(_) | ChunkParams::Vr(_) => {}
+    if let (ChunkParams::Mdx(mdx), Some(overlap)) = (&mut chunk, options.overlap) {
+        check_overlap(overlap)?;
+        mdx.overlap = overlap;
     }
     Ok(chunk)
 }

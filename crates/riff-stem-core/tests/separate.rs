@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 use riff_stem_core::audio::{Format, Pcm, load_path, write};
 use riff_stem_core::{
     Cache, CancellationToken, ChunkParams, Device, DeviceRequest, EngineError, ErrorKind, Host,
-    MdxChunk, Network, Options, Precision, RoformerChunk, Separator, SpecChunk, StemAudio,
+    MdxChunk, Network, Options, Precision, RoformerChunk, Separator, SpecChunk, StemAudio, VrBand,
+    VrChunk, VrLayout,
 };
 use riff_stem_dsp::{ChunkScheme, Chunker, Mdx, Roformer, Stft, hann_periodic};
 use riff_stem_runtime::Registry;
@@ -353,6 +354,385 @@ fn mdx_options_are_rejected_on_other_models_and_outside_their_range() {
             .unwrap();
         assert_eq!(error.kind(), ErrorKind::Input, "{error}");
         assert!(error.to_string().contains("MDX-Net"), "{error}");
+    }
+}
+
+// --- VR Architecture ---
+
+/// 251 frames, so 4 windows of 320 frames and 5 more in the shifted pass.
+const VR_LEN: usize = 4_000;
+const VR_HOP: usize = 16;
+
+/// One band over the whole spectrum, v5: the network drops 128 frames on each side of a window.
+fn vr_params() -> ChunkParams {
+    vr_params_at(44_100)
+}
+
+fn vr_params_at(sr: u32) -> ChunkParams {
+    ChunkParams::Vr(VrChunk {
+        layout: VrLayout {
+            name: "test".to_owned(),
+            bins: 32,
+            sr,
+            pre_filter_start: 31,
+            pre_filter_stop: 32,
+            mid_side: false,
+            mid_side_b2: false,
+            bands: vec![VrBand {
+                sr,
+                hl: VR_HOP as u32,
+                n_fft: 64,
+                crop_start: 0,
+                crop_stop: 32,
+                hpf_start: None,
+                hpf_stop: None,
+                lpf_start: None,
+                lpf_stop: None,
+                convert_channels: None,
+            }],
+        },
+        arch_size: 123_821,
+        nout: None,
+        nout_lstm: None,
+        v5_1: false,
+    })
+}
+
+/// Masks each value by `bias + scale * magnitude`, records batch sizes, out of memory above `limit` windows, cancels
+/// `token` on call `cancel_on`.
+#[derive(Default)]
+struct VrFake {
+    bias: f32,
+    scale: f32,
+    sizes: Arc<Mutex<Vec<usize>>>,
+    limit: Option<usize>,
+    cancel_on: Option<(usize, CancellationToken)>,
+}
+
+impl Network for VrFake {
+    fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
+        const DROPPED: usize = 128;
+        let mut sizes = self.sizes.lock().unwrap();
+        sizes.push(batch.batch());
+        if let Some((call, token)) = &self.cancel_on
+            && sizes.len() == *call
+        {
+            token.cancel();
+        }
+        if self.limit.is_some_and(|limit| batch.batch() > limit) {
+            return Err(EngineError::OutOfMemory {
+                message: "Failed to allocate memory".to_owned(),
+            });
+        }
+        assert!(batch.as_slice().iter().all(|x| (0.0..=1.0).contains(x)));
+        let [items, channels, rows, window] = batch.shape();
+        let mask = batch
+            .as_slice()
+            .chunks_exact(window)
+            .flat_map(|row| &row[DROPPED..window - DROPPED])
+            .map(|x| self.bias + self.scale * x)
+            .collect();
+        Ok(SpecChunk::from_vec([items, channels, rows, window - 2 * DROPPED], mask).unwrap())
+    }
+}
+
+fn varied() -> VrFake {
+    VrFake {
+        bias: 0.3,
+        scale: 0.5,
+        ..VrFake::default()
+    }
+}
+
+fn constant(mask: f32) -> VrFake {
+    VrFake {
+        bias: mask,
+        ..VrFake::default()
+    }
+}
+
+/// The stems of `input` with the network's stem named `primary`.
+fn vr_stems(
+    network: VrFake,
+    primary: &str,
+    batch: usize,
+    options: &Options,
+    input: &Pcm,
+) -> Vec<Pcm> {
+    let stems = [primary.to_owned(), "rest".to_owned()];
+    let mut separator =
+        Separator::with_network(Box::new(network), &vr_params(), &stems, batch, options).unwrap();
+    pcm_stems(
+        separator
+            .separate_pcm(input, &mut |_| {}, &CancellationToken::new())
+            .unwrap(),
+    )
+}
+
+/// SNR of `got` against `input` times `gain`, away from the edges, where the last hop is missing.
+fn scaled_snr_db(input: &Pcm, gain: f32, got: &Pcm) -> f64 {
+    let middle = 200..VR_LEN - 200;
+    let cut = |pcm: &Pcm, gain: f32| Pcm {
+        channels: pcm
+            .channels
+            .each_ref()
+            .map(|c| c[middle.clone()].iter().map(|x| x * gain).collect()),
+    };
+    snr_db(&cut(input, gain), &cut(got, 1.0))
+}
+
+#[test]
+fn vr_constant_mask_scales_the_mix_by_the_aggression_of_the_stem() {
+    let input = signal(VR_LEN);
+    let with = |aggression| Options {
+        aggression,
+        ..Options::default()
+    };
+    // Every row lies below the split row, which takes a third of the exponent's change: 2 * aggression / 100 for an
+    // accompaniment, 1 minus that for other stems.
+    let default_accompaniment = 0.25f32.powf(1.0 + 0.1 / 3.0);
+    let default_vocals = 0.25f32.powf(1.0 + 0.9 / 3.0);
+    for (primary, aggression, gain) in [
+        ("instrumental", Some(0), 0.25),
+        ("vocals", Some(0), 0.25),
+        ("instrumental", None, default_accompaniment),
+        ("vocals", None, default_vocals),
+        ("vocals", Some(5), default_vocals),
+    ] {
+        let stems = vr_stems(constant(0.25), primary, 2, &with(aggression), &input);
+        for (stem, gain) in stems.iter().zip([gain, 1.0 - gain]) {
+            let db = scaled_snr_db(&input, gain, stem);
+            assert!(db >= 50.0, "{primary} {aggression:?}: {db:.1} dB");
+        }
+    }
+}
+
+#[test]
+fn vr_batch_size_and_out_of_memory_do_not_change_the_output() {
+    let input = signal(VR_LEN);
+    for tta in [false, true] {
+        let options = Options {
+            tta,
+            ..Options::default()
+        };
+        let want = vr_stems(varied(), "vocals", 1, &options, &input);
+        assert_eq!(vr_stems(varied(), "vocals", 3, &options, &input), want);
+
+        let sizes = Arc::new(Mutex::new(Vec::new()));
+        let fake = VrFake {
+            sizes: Arc::clone(&sizes),
+            limit: Some(1),
+            ..varied()
+        };
+        let mut separator =
+            Separator::with_network(Box::new(fake), &vr_params(), &names(), 4, &options).unwrap();
+        let stems = separator
+            .separate_pcm(&input, &mut |_| {}, &CancellationToken::new())
+            .unwrap();
+        assert_eq!(pcm_stems(stems), want);
+        assert_eq!(separator.batch(), 1, "later inputs keep the smaller batch");
+        let windows = if tta { 4 + 5 } else { 4 };
+        let mut expected = vec![4, 2];
+        expected.resize(2 + windows, 1);
+        assert_eq!(*sizes.lock().unwrap(), expected);
+    }
+
+    let fake = VrFake {
+        limit: Some(0),
+        ..varied()
+    };
+    let error = separator_of(fake, &Options::default())
+        .separate_pcm(&input, &mut |_| {}, &CancellationToken::new())
+        .unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::OutOfMemory, "{error}");
+}
+
+fn separator_of(network: impl Network + 'static, options: &Options) -> Separator {
+    Separator::with_network(Box::new(network), &vr_params(), &names(), 2, options).unwrap()
+}
+
+#[test]
+fn vr_shifted_pass_lines_up_with_the_first() {
+    // The mask depends on the frame alone, so both passes agree and their average changes nothing.
+    let input = signal(VR_LEN);
+    let tta = Options {
+        tta: true,
+        ..Options::default()
+    };
+    let plain = vr_stems(varied(), "vocals", 2, &Options::default(), &input);
+    assert_eq!(vr_stems(varied(), "vocals", 2, &tta, &input), plain);
+}
+
+#[test]
+fn vr_post_process_gives_long_passages_to_the_primary_stem() {
+    let input = signal(VR_LEN);
+    let options = Options {
+        post_process: true,
+        ..Options::default()
+    };
+    let stems = vr_stems(constant(0.5), "instrumental", 2, &options, &input);
+    // The last 32 frames fade.
+    let end = VR_LEN - 40 * VR_HOP;
+    let cut = |pcm: &Pcm| Pcm {
+        channels: pcm.channels.each_ref().map(|c| c[200..end].to_vec()),
+    };
+    let db = snr_db(&cut(&input), &cut(&stems[0]));
+    assert!(db >= 50.0, "{db:.1} dB");
+    assert!(peak(&cut(&stems[1])) < 1e-3);
+}
+
+#[test]
+fn vr_stems_are_as_long_as_the_input_and_finite() {
+    for window in [320, 512, 1024] {
+        let options = Options {
+            window: Some(window),
+            ..Options::default()
+        };
+        // Shorter than a hop, shorter than an STFT window, not a multiple of the hop, and silence.
+        let inputs = [
+            signal(1),
+            signal(50),
+            signal(VR_LEN + 7),
+            Pcm {
+                channels: [vec![0.0; 1_000], vec![0.0; 1_000]],
+            },
+        ];
+        for input in inputs {
+            for stem in vr_stems(varied(), "vocals", 2, &options, &input) {
+                assert_eq!(stem.frames(), input.frames());
+                assert!(stem.channels.iter().flatten().all(|x| x.is_finite()));
+                if peak(&input) == 0.0 {
+                    assert_eq!(peak(&stem), 0.0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn vr_models_at_other_rates_return_to_44100_hz_in_place() {
+    let input = signal(VR_LEN);
+    let options = Options {
+        aggression: Some(0),
+        ..Options::default()
+    };
+    for rate in [32_000, 33_075] {
+        let network = Box::new(constant(0.25));
+        let stems = Separator::with_network(network, &vr_params_at(rate), &names(), 2, &options)
+            .unwrap()
+            .separate_pcm(&input, &mut |_| {}, &CancellationToken::new())
+            .unwrap();
+        for (stem, gain) in pcm_stems(stems).iter().zip([0.25, 0.75]) {
+            assert_eq!(stem.frames(), VR_LEN);
+            let db = scaled_snr_db(&input, gain, stem);
+            assert!(db >= 40.0, "{rate} Hz: {db:.1} dB");
+        }
+    }
+}
+
+#[test]
+fn vr_loud_stems_are_scaled_down_to_the_ceiling() {
+    let mut input = signal(VR_LEN);
+    input.channels.iter_mut().flatten().for_each(|x| *x *= 1.9);
+    assert!(peak(&input) > 0.9);
+    let options = Options {
+        aggression: Some(0),
+        ..Options::default()
+    };
+    let stems = vr_stems(constant(1.0), "vocals", 2, &options, &input);
+    assert!((peak(&stems[0]) - 0.9).abs() < 1e-6, "{}", peak(&stems[0]));
+}
+
+#[test]
+fn vr_progress_covers_both_passes_and_cancel_stops_between_batches() {
+    let input = signal(VR_LEN);
+    let options = Options {
+        tta: true,
+        ..Options::default()
+    };
+    let mut seen = Vec::new();
+    Separator::with_network(Box::new(varied()), &vr_params(), &names(), 1, &options)
+        .unwrap()
+        .separate_pcm(&input, &mut |p| seen.push(p), &CancellationToken::new())
+        .unwrap();
+    let expected: Vec<f64> = (1..=9).map(|done| f64::from(done) / 9.0).collect();
+    assert_eq!(seen, expected);
+
+    let token = CancellationToken::new();
+    let sizes = Arc::new(Mutex::new(Vec::new()));
+    let fake = VrFake {
+        sizes: Arc::clone(&sizes),
+        cancel_on: Some((2, token.clone())),
+        ..varied()
+    };
+    let error = Separator::with_network(Box::new(fake), &vr_params(), &names(), 1, &options)
+        .unwrap()
+        .separate_pcm(&input, &mut |_| {}, &token)
+        .unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::Cancelled, "{error}");
+    assert_eq!(sizes.lock().unwrap().len(), 2, "no batch after the cancel");
+}
+
+#[test]
+fn vr_options_are_rejected_on_other_models_and_outside_their_range() {
+    let default = Options::default;
+    let vr_only = [
+        Options {
+            window: Some(512),
+            ..default()
+        },
+        Options {
+            aggression: Some(0),
+            ..default()
+        },
+        Options {
+            tta: true,
+            ..default()
+        },
+        Options {
+            post_process: true,
+            ..default()
+        },
+    ];
+    let out_of_range = [
+        Options {
+            window: Some(321),
+            ..default()
+        },
+        Options {
+            aggression: Some(101),
+            ..default()
+        },
+        Options {
+            aggression: Some(-101),
+            ..default()
+        },
+    ];
+    let mdx_only = [
+        Options {
+            overlap: Some(0.5),
+            ..default()
+        },
+        Options {
+            denoise: true,
+            ..default()
+        },
+    ];
+    // As `Separator::load` checks them, before any download.
+    let registry = Registry::embedded().unwrap();
+    let check = |model: &str, options: &Options| options.check(registry.find(model).unwrap());
+    const VR: &str = "6_HP-Karaoke-UVR";
+    for options in &vr_only {
+        check(VR, options).unwrap();
+        for other in ["best", "fast"] {
+            let error = check(other, options).unwrap_err();
+            assert_eq!(error.kind(), ErrorKind::Input, "{options:?}: {error}");
+            assert!(error.to_string().contains("VR models only"), "{error}");
+        }
+    }
+    for options in out_of_range.iter().chain(&mdx_only) {
+        let error = check(VR, options).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::Input, "{options:?}: {error}");
     }
 }
 

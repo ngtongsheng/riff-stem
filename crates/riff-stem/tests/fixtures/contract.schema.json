@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "command": "describe",
   "status": "ok",
   "schema": {
@@ -561,14 +561,19 @@
           "licence": {
             "type": "string"
           },
+          "name": {
+            "description": "Display name; the id when the model has none.",
+            "type": "string"
+          },
           "preset": {
+            "description": "Empty when no preset points at the model.",
             "type": "string"
           },
           "source": {
             "type": "string"
           },
           "status": {
-            "description": "How far the model has been checked: `downloaded` up to `quality_evaluated`.",
+            "description": "How far the model has been checked: `downloaded` up to `quality_evaluated`, or `unsupported`.",
             "type": "string"
           },
           "stems": {
@@ -576,16 +581,22 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "supported": {
+            "description": "False for a model this version cannot run; it then has no stems and no files.",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
+          "name",
           "preset",
           "arch",
           "stems",
           "licence",
           "source",
           "status",
+          "supported",
           "files"
         ],
         "type": "object"
@@ -599,7 +610,7 @@
         "type": "string"
       },
       "ModelsReport": {
-        "description": "`models list|pull|rm`: `list` shows every registry model, `pull` and `rm` the one they changed.",
+        "description": "`models list|pull|rm`: `list` shows every runnable model (`--all` adds the unsupported ones), `pull` and `rm`\nthe one they changed.",
         "properties": {
           "action": {
             "$ref": "#/$defs/ModelsAction"

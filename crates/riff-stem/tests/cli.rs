@@ -22,6 +22,22 @@ fn riff_stem(cache: &Path, args: &[&str]) -> Output {
         .expect("the binary runs")
 }
 
+const UVR_ID: &str = "UVR_MDXNET_KARA_2";
+
+fn write_wav(path: &Path) {
+    let spec = hound::WavSpec {
+        channels: 2,
+        sample_rate: 44_100,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut writer = hound::WavWriter::create(path, spec).unwrap();
+    for _ in 0..1_400 {
+        writer.write_sample(0_i16).unwrap();
+    }
+    writer.finalize().unwrap();
+}
+
 /// Stdout must be exactly one JSON object.
 fn report(output: &Output) -> Value {
     let stdout = String::from_utf8(output.stdout.clone()).expect("utf-8 stdout");
@@ -153,6 +169,70 @@ fn models_list_and_rm_follow_the_cache() {
     let output = riff_stem(cache.path(), &["models", "rm", "best", "--json"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(report(&output)["removed"], 0);
+}
+
+fn list(cache: &Path, extra: &[&str]) -> Vec<Value> {
+    let output = riff_stem(cache, &[&["models", "list", "--json"], extra].concat());
+    assert_eq!(output.status.code(), Some(0));
+    report(&output)["models"].as_array().unwrap().clone()
+}
+
+#[test]
+fn models_list_shows_the_runnable_models() {
+    let cache = TempDir::new().unwrap();
+    let models = list(cache.path(), &[]);
+    assert_eq!(models.len(), 32);
+    assert!(models.iter().all(|m| m["supported"] == true));
+    let uvr = models.iter().find(|m| m["id"] == UVR_ID).unwrap();
+    assert_eq!(uvr["preset"], "");
+    assert_ne!(uvr["name"], "");
+}
+
+#[test]
+fn models_list_all_adds_the_unsupported_models() {
+    let cache = TempDir::new().unwrap();
+    let registry = Registry::embedded().unwrap();
+    let models = list(cache.path(), &["--all"]);
+    assert_eq!(models.len(), 32 + registry.unsupported().len());
+    let unsupported: Vec<_> = models.iter().filter(|m| m["supported"] == false).collect();
+    assert_eq!(unsupported.len(), registry.unsupported().len());
+    assert!(unsupported.iter().all(|m| m["preset"] == ""));
+}
+
+#[test]
+fn an_unsupported_model_is_a_json_input_failure() {
+    let dir = TempDir::new().unwrap();
+    let registry = Registry::embedded().unwrap();
+    let id = registry.unsupported()[0].id.as_str();
+    let song = dir.path().join("song.wav");
+    write_wav(&song);
+    let args = ["--json", "separate", song.to_str().unwrap(), "--model", id];
+    let out = ["--out", dir.path().to_str().unwrap()];
+    let output = riff_stem(dir.path(), &[&args[..], &out[..]].concat());
+    assert_eq!(output.status.code(), Some(2));
+    let error = report(&output)["results"][0]["error"].clone();
+    assert_eq!(error["kind"], "input");
+    assert!(error["message"].as_str().unwrap().contains("not supported"));
+
+    let output = riff_stem(dir.path(), &["models", "pull", id, "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let message = report(&output)["error"]["message"].clone();
+    assert!(message.as_str().unwrap().contains("not supported"));
+}
+
+#[test]
+fn separate_takes_a_model_or_a_preset_not_both() {
+    let cache = TempDir::new().unwrap();
+    let output = riff_stem(
+        cache.path(),
+        &[
+            "--json", "separate", "song.wav", "--model", UVR_ID, "--preset", "best",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(2));
+    let report = report(&output);
+    assert_eq!(report["command"], "error");
+    assert_eq!(report["error"]["kind"], "input");
 }
 
 #[test]

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::exit;
 
 /// Contract semver, independent of the crate version (P12). Bump it with every fixture change.
-pub const SCHEMA_VERSION: &str = "1.0.0";
+pub const SCHEMA_VERSION: &str = "1.1.0";
 
 /// The one object a run prints on stdout.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -181,7 +181,8 @@ pub enum ModelsAction {
     Rm,
 }
 
-/// `models list|pull|rm`: `list` shows every registry model, `pull` and `rm` the one they changed.
+/// `models list|pull|rm`: `list` shows every runnable model (`--all` adds the unsupported ones), `pull` and `rm`
+/// the one they changed.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ModelsReport {
     pub status: Status,
@@ -197,13 +198,18 @@ pub struct ModelsReport {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct ModelInfo {
     pub id: String,
+    /// Display name; the id when the model has none.
+    pub name: String,
+    /// Empty when no preset points at the model.
     pub preset: String,
     pub arch: String,
     pub stems: Vec<String>,
     pub licence: String,
     pub source: String,
-    /// How far the model has been checked: `downloaded` up to `quality_evaluated`.
+    /// How far the model has been checked: `downloaded` up to `quality_evaluated`, or `unsupported`.
     pub status: String,
+    /// False for a model this version cannot run; it then has no stems and no files.
+    pub supported: bool,
     pub files: Vec<ModelFileInfo>,
 }
 

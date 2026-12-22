@@ -5,7 +5,8 @@ use std::io;
 use std::path::Path;
 
 use riff_stem_runtime::{
-    Cache, Error, Event, ModelEntry, Precision, Registry, default_precision, models, probe,
+    Cache, Error, Event, ModelEntry, Precision, Registry, UnsupportedModel, default_precision,
+    models, probe,
 };
 
 use crate::cli::{ModelsCommand, PrecisionArg};
@@ -16,7 +17,7 @@ use crate::exit;
 
 pub fn run(cache: &Cache, command: ModelsCommand, events: &mut dyn FnMut(Event)) -> ModelsReport {
     let action = match command {
-        ModelsCommand::List => ModelsAction::List,
+        ModelsCommand::List { .. } => ModelsAction::List,
         ModelsCommand::Pull { .. } => ModelsAction::Pull,
         ModelsCommand::Rm { .. } => ModelsAction::Rm,
     };
@@ -25,7 +26,7 @@ pub fn run(cache: &Cache, command: ModelsCommand, events: &mut dyn FnMut(Event))
         Err(e) => return failed(action, exit::runtime_error(&e)),
     };
     let done = match command {
-        ModelsCommand::List => Ok(report(action, infos(cache, &registry, None), None)),
+        ModelsCommand::List { all } => Ok(report(action, list(cache, &registry, all), None)),
         ModelsCommand::Pull { model, precision } => {
             pull(cache, &registry, &model, precision, events)
         }
@@ -65,10 +66,7 @@ fn rm(cache: &Cache, registry: &Registry, name: &str) -> Result<ModelsReport, Er
 }
 
 fn find<'a>(registry: &'a Registry, name: &str) -> Result<&'a ModelEntry, ErrorInfo> {
-    registry
-        .get(name)
-        .or_else(|_| registry.by_preset(name))
-        .map_err(|e| exit::runtime_error(&e))
+    registry.find(name).map_err(|e| exit::runtime_error(&e))
 }
 
 /// The precision `auto` would load here: the device's default, else whatever file the model has (P7).
@@ -94,7 +92,31 @@ fn count_files(dir: &Path) -> u64 {
         .sum()
 }
 
-/// Every registry model, or only `id`, with what the cache holds of it.
+/// The runnable models, followed by the unsupported ones when `all`.
+fn list(cache: &Cache, registry: &Registry, all: bool) -> Vec<ModelInfo> {
+    let mut models = infos(cache, registry, None);
+    if all {
+        models.extend(registry.unsupported().iter().map(unsupported_info));
+    }
+    models
+}
+
+fn unsupported_info(model: &UnsupportedModel) -> ModelInfo {
+    ModelInfo {
+        id: model.id.clone(),
+        name: model.name.clone(),
+        preset: String::new(),
+        arch: model.arch.clone(),
+        stems: Vec::new(),
+        licence: "unknown".to_owned(),
+        source: String::new(),
+        status: "unsupported".to_owned(),
+        supported: false,
+        files: Vec::new(),
+    }
+}
+
+/// Every runnable model, or only `id`, with what the cache holds of it.
 fn infos(cache: &Cache, registry: &Registry, id: Option<&str>) -> Vec<ModelInfo> {
     registry
         .models()
@@ -102,6 +124,7 @@ fn infos(cache: &Cache, registry: &Registry, id: Option<&str>) -> Vec<ModelInfo>
         .zip(models::list(cache, registry))
         .filter(|(model, _)| id.is_none_or(|id| model.id == id))
         .map(|(model, listing)| ModelInfo {
+            name: listing.name.unwrap_or_else(|| listing.id.clone()),
             id: listing.id,
             preset: listing.preset.unwrap_or_default(),
             arch: model.arch.clone(),
@@ -109,6 +132,7 @@ fn infos(cache: &Cache, registry: &Registry, id: Option<&str>) -> Vec<ModelInfo>
             licence: model.licence.clone(),
             source: model.source.clone(),
             status: listing.status.as_str().replace('-', "_"),
+            supported: true,
             files: listing
                 .files
                 .into_iter()
@@ -149,29 +173,65 @@ pub fn human(report: &ModelsReport) -> String {
     if let Some(removed) = report.removed {
         lines.push(format!("removed {removed} file(s)"));
     }
-    for model in &report.models {
-        lines.push(format!(
-            "{} ({}): {}, {}, {}",
-            model.id,
-            model.preset,
-            model.stems.join("+"),
-            model.licence,
-            model.status
-        ));
-        for file in &model.files {
-            lines.push(format!(
-                "  {}  {:>5} MB  {}",
-                file.precision,
-                file.size >> 20,
-                if file.downloaded {
-                    "downloaded"
-                } else {
-                    "not downloaded"
-                }
-            ));
-        }
+    if !report.models.is_empty() {
+        lines.extend(table(&report.models));
     }
     lines.join("\n")
+}
+
+/// One aligned line per model under a header.
+fn table(models: &[ModelInfo]) -> Vec<String> {
+    let header = ["ID", "ARCH", "STEMS", "SIZE", "DOWNLOADED", "PRESET"].map(str::to_owned);
+    let rows: Vec<[String; 6]> = std::iter::once(header)
+        .chain(models.iter().map(row))
+        .collect();
+    let widths: [usize; 6] =
+        std::array::from_fn(|i| rows.iter().map(|row| row[i].len()).max().unwrap_or(0));
+    rows.iter()
+        .map(|row| {
+            let cells: Vec<String> = row
+                .iter()
+                .zip(widths)
+                .map(|(cell, width)| format!("{cell:<width$}"))
+                .collect();
+            cells.join("  ").trim_end().to_owned()
+        })
+        .collect()
+}
+
+/// Sizes and downloaded precisions follow the order of `files`.
+fn row(model: &ModelInfo) -> [String; 6] {
+    let dash = |text: String| {
+        if text.is_empty() {
+            "-".to_owned()
+        } else {
+            text
+        }
+    };
+    let sizes: Vec<String> = model
+        .files
+        .iter()
+        .map(|f| format!("{} MB", f.size >> 20))
+        .collect();
+    let downloaded: Vec<&str> = model
+        .files
+        .iter()
+        .filter(|f| f.downloaded)
+        .map(|f| f.precision.as_str())
+        .collect();
+    let downloaded = match (model.supported, downloaded.is_empty()) {
+        (false, _) => "unsupported".to_owned(),
+        (true, true) => "no".to_owned(),
+        (true, false) => downloaded.join(","),
+    };
+    [
+        model.id.clone(),
+        model.arch.clone(),
+        dash(model.stems.join("+")),
+        dash(sizes.join(" / ")),
+        downloaded,
+        dash(model.preset.clone()),
+    ]
 }
 
 #[cfg(test)]

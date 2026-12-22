@@ -23,7 +23,7 @@ use crate::{sanitize, sidecar};
 pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
     let mut batch = Batch {
         options: Options {
-            model: args.preset,
+            model: args.model.unwrap_or(args.preset),
             device: args.device.into(),
             precision: args.precision.precision(),
             max_memory_mib: args.max_memory,
@@ -319,10 +319,9 @@ fn stem_files(stems: Stems) -> Vec<StemFile> {
 
 /// The registry id behind a preset or id. An unknown name stays as it is; the load rejects it.
 fn model_id(name: &str) -> String {
-    let id = Registry::embedded().ok().and_then(|registry| {
-        let model = registry.by_preset(name).or_else(|_| registry.get(name));
-        model.ok().map(|m| m.id.clone())
-    });
+    let id = Registry::embedded()
+        .ok()
+        .and_then(|registry| registry.find(name).ok().map(|m| m.id.clone()));
     id.unwrap_or_else(|| name.to_owned())
 }
 

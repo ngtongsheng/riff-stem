@@ -44,6 +44,9 @@ pub struct SeparateArgs {
     /// Preset (`best`, `fast`) or model id.
     #[arg(long, default_value = "best")]
     pub preset: String,
+    /// Model id from `models list`, instead of a preset.
+    #[arg(long, value_name = "ID", conflicts_with = "preset")]
+    pub model: Option<String>,
     /// Stems to keep, comma-separated; all by default.
     #[arg(long, value_delimiter = ',')]
     pub stems: Option<Vec<String>>,
@@ -69,8 +72,12 @@ pub struct SeparateArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum ModelsCommand {
-    /// Every registry model and which precisions are downloaded.
-    List,
+    /// Every runnable model and which precisions are downloaded.
+    List {
+        /// Also list the models that are not supported yet.
+        #[arg(long)]
+        all: bool,
+    },
     /// Download a model (by id or preset).
     Pull {
         model: String,

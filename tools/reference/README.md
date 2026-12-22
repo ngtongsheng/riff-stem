@@ -15,6 +15,8 @@ env -u PYTHONPATH uv run --project tools/reference python tools/reference/record
 bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python tools/reference/record.py --device cuda
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/goldens.py
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/stage_hf.py
+cargo build --release -p riff-stem                     # eval_musdb.py runs this binary
+bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python tools/reference/eval_musdb.py --model mel-roformer-vocals --precision fp16
 ```
 
 | Script | Writes |
@@ -23,6 +25,7 @@ env -u PYTHONPATH uv run --project tools/reference python tools/reference/stage_
 | `record.py` | `scratch/ref/<device>/{vocals,instrumental}.wav` + `timing.json`; `scratch/ref/chunks/` (waveform model input/output of chunks 0, 1, last); `scratch/ref/cuda_vs_cpu.json` once both devices ran |
 | `goldens.py` | `fixtures/golden/dsp/` (committed, scaled parameters) and `scratch/golden/` (real parameters); each set is checked against audio-separator's own demix |
 | `metrics.py` | SNR and median per-track SDR (D4) |
+| `eval_musdb.py` | `scratch/musdb-eval/<model>/<precision>/`: per-track stems and `score.json`, then `scores.json` (vocals and instrumental median and mean SDR, wall time) over the 50 MUSDB18-HQ test tracks in `scratch/musdb18hq/test`; a rerun skips scored tracks. Research-only data, stays in scratch |
 | `stage_hf.py` | `scratch/hf-upload/`: every registry file (size + sha256 checked) and `hf-model-card.md` as `README.md`, for the owner's `hf upload` (`docs/models.md`, Publish) |
 
 Notes:

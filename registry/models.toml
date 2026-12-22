@@ -9,7 +9,14 @@ stems = ["vocals", "instrumental"]
 licence = "MIT"
 # Licence evidence: the `license: mit` tag in this model card (docs/spike.md).
 source = "https://huggingface.co/KimberleyJSN/melbandroformer"
-status = "runtime-tested"
+status = "quality-evaluated"
+
+[model.quality]
+dataset = "musdb18hq-test"
+metric = "usdr-median"
+precision = "fp16"
+vocals_db = 11.603
+instrumental_db = 16.224
 
 [model.chunk]
 n_fft = 2048
@@ -39,7 +46,14 @@ stems = ["vocals", "instrumental"]
 licence = "MIT"
 # Licence evidence and required attribution: docs/models.md. fp32 is the authors' ONNX unmodified.
 source = "https://github.com/kuielab/mdx-net-submission"
-status = "runtime-tested"
+status = "quality-evaluated"
+
+[model.quality]
+dataset = "musdb18hq-test"
+metric = "usdr-median"
+precision = "fp16"
+vocals_db = 8.883
+instrumental_db = 14.401
 
 [model.chunk]
 n_fft = 6144

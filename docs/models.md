@@ -10,8 +10,24 @@ only. It does not cover the libraries, programs, fonts, networks or models that 
 (https://github.com/Anjok07/ultimatevocalremovergui/blob/master/README.md, checked 2026-12-16).
 
 SDR figures on this page are the ones audio-separator 0.49.1 publishes (`audio-separator --list_models`), used only to
-order candidates. Our own numbers are measured on MUSDB18-HQ test with the metric of loop 05 D8 (per-track uSDR, median
-and mean over 50 tracks) and come with task #08.
+order candidates. Our own numbers are in [Quality](#quality).
+
+## Quality
+
+SDR on the 50 tracks of the MUSDB18-HQ test set, measured 2026-12-22 with the release binary on CUDA (RTX 5060 Ti
+16 GB) by `tools/reference/eval_musdb.py`. The metric is uSDR over each whole song, `10*log10(sum(ref^2) / sum((ref -
+est)^2))`, not museval/BSSEval v4. The instrumental reference is drums + bass + other. Values are median (mean) over
+tracks, in dB. The dataset is research-only and is not redistributed.
+
+| Model id (preset) | Precision | Vocals | Instrumental |
+|---|---|---|---|
+| `mel-roformer-vocals` (`best`) | fp32 | 11.605 (11.247) | 16.222 (15.753) |
+| `mel-roformer-vocals` (`best`) | fp16 | 11.603 (11.244) | 16.224 (15.751) |
+| `mdx-kuielab-a-vocals` (`fast`) | fp32 | 8.883 (8.331) | 14.400 (14.102) |
+| `mdx-kuielab-a-vocals` (`fast`) | fp16 | 8.883 (8.335) | 14.401 (14.102) |
+
+Both fp16 files stay: their median vocals loss against fp32 is under the 0.1 dB gate (P7). The registry records the fp16
+median, the precision `auto` uses on CUDA.
 
 ## Picks
 
@@ -54,7 +70,8 @@ authors' file unmodified; fp16 is `export.py --fp16` (fp32 IO). Reference: audio
 
 `kuielab_b_vocals.onnx` also passes D1 but is not picked: lower published SDR (9.0), and it was trained on the MUSDB18
 test set ("Leaderboard B uses test dataset for training", https://github.com/kuielab/mdx-net/blob/main/README.md), which
-would make the #08 numbers meaningless.
+would make the [MUSDB18-HQ numbers](#quality)
+meaningless.
 
 ## Licence evidence
 

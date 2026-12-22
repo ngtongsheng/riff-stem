@@ -305,7 +305,7 @@ mod tests {
         let registry = Registry::embedded().unwrap();
         let model = registry.get("mel-roformer-vocals").unwrap();
         assert_eq!(model.preset, "best");
-        assert_eq!(model.status, Status::RuntimeTested);
+        assert_eq!(model.status, Status::QualityEvaluated);
         let ChunkParams::Roformer(chunk) = &model.chunk else {
             panic!("expected Roformer chunk params");
         };
@@ -406,8 +406,11 @@ mod tests {
     /// The `best` entry alone, with the given status and text inserted before its files.
     fn manifest_with_quality(status: &str, quality: &str) -> String {
         let second = EMBEDDED.rfind("[[model]]").unwrap();
-        EMBEDDED[..second]
-            .replace("runtime-tested\"", &format!("{status}\""))
+        let best = &EMBEDDED[..second];
+        let start = best.find("[model.quality]").unwrap();
+        let end = best.find("[model.chunk]").unwrap();
+        format!("{}{}", &best[..start], &best[end..])
+            .replace("quality-evaluated\"", &format!("{status}\""))
             .replacen(
                 "[model.files.fp32]",
                 &format!("{quality}\n[model.files.fp32]"),

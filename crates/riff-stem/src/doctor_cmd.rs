@@ -5,11 +5,13 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use comfy_table::ColumnConstraint;
 use riff_stem_runtime::{Cache, Probe, probe};
 
 use crate::contract::{
     CacheUsage, DoctorReport, GpuDevice, GpuInfo, PendingDownload, Status, ToolsInfo,
 };
+use crate::table;
 
 pub fn run(cache: &Cache) -> riff_stem_runtime::Result<DoctorReport> {
     let Probe {
@@ -99,50 +101,96 @@ fn on_path(file: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// Terminal text.
 pub fn human(report: &DoctorReport) -> String {
-    let mut lines = Vec::new();
+    render(report, None)
+}
+
+fn render(report: &DoctorReport, width: Option<u16>) -> String {
+    let mut rows: Vec<(&str, String)> = Vec::new();
     match (&report.gpu, &report.gpu_error) {
         (Some(nvidia), _) => {
             for gpu in &nvidia.gpus {
-                lines.push(format!(
-                    "gpu: {}, {} of {} MiB free (driver {}, CUDA {})",
-                    gpu.name,
-                    gpu.memory_free_mib,
-                    gpu.memory_total_mib,
-                    nvidia.driver,
-                    nvidia.cuda_version
+                rows.push((
+                    "GPU",
+                    format!(
+                        "{}, {} free of {} (driver {}, CUDA {})",
+                        gpu.name,
+                        table::size(gpu.memory_free_mib << 20),
+                        table::size(gpu.memory_total_mib << 20),
+                        nvidia.driver,
+                        nvidia.cuda_version
+                    ),
                 ));
             }
         }
-        (None, reason) => lines.push(format!(
-            "gpu: none ({})",
-            reason.as_deref().unwrap_or("unknown reason")
+        (None, reason) => rows.push((
+            "GPU",
+            format!("none: {}", reason.as_deref().unwrap_or("unknown reason")),
         )),
     }
-    lines.push(format!("auto: {}", report.auto));
+    rows.push(("auto device", report.auto.clone()));
     if report.downloads.is_empty() {
-        lines.push("downloads: none needed".to_owned());
+        rows.push(("downloads", "nothing needs downloading".to_owned()));
     }
     for download in &report.downloads {
-        lines.push(format!(
-            "download: {} ({} MB)",
-            download.what,
-            download.bytes >> 20
+        rows.push((
+            "download",
+            format!("{} ({})", download.what, table::size(download.bytes)),
         ));
     }
-    lines.push(format!(
-        "cache: {} ({} MB)",
-        report.cache.root,
-        report.cache.bytes >> 20
-    ));
+    let mut paths = vec![report.cache.root.as_str()];
+    rows.push(("cache", report.cache.root.clone()));
+    rows.push(("cache size", table::size(report.cache.bytes)));
     for (name, path) in [
         ("yt-dlp", &report.tools.yt_dlp),
         ("deno", &report.tools.deno),
     ] {
-        lines.push(format!(
-            "{name}: {}",
-            path.as_deref().unwrap_or("not found")
-        ));
+        paths.extend(path.as_deref());
+        rows.push((name, path.clone().unwrap_or_else(|| "not found".to_owned())));
     }
-    lines.join("\n")
+
+    let mut table = table::new(width);
+    for (name, value) in &rows {
+        table.add_row([*name, value]);
+    }
+    if let Some(names) = table.column_mut(0) {
+        names.set_constraint(ColumnConstraint::ContentWidth);
+    }
+    // Wide enough for the longest path, so that no path is broken and each can be copied.
+    let longest = paths.iter().map(|path| path.chars().count()).max();
+    table::at_least(&mut table, 1, longest.unwrap_or(0));
+    table::render(table)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_says_why_there_is_no_gpu_and_keeps_paths_whole() {
+        let root = format!("C:\\{}\\cache", "long-folder-name\\".repeat(5));
+        let report = DoctorReport {
+            status: Status::Ok,
+            gpu: None,
+            gpu_error: Some("nvidia-smi was not found".to_owned()),
+            auto: "cpu".to_owned(),
+            downloads: Vec::new(),
+            cache: CacheUsage {
+                root: root.clone(),
+                bytes: 3 << 29,
+            },
+            tools: ToolsInfo {
+                yt_dlp: None,
+                deno: None,
+            },
+            error: None,
+        };
+        let text = render(&report, Some(80));
+
+        assert!(text.contains("none: nvidia-smi was not found"), "{text}");
+        assert!(text.contains("nothing needs downloading"), "{text}");
+        assert!(text.contains("1.5 GB"), "{text}");
+        assert!(text.contains(&root), "{text}");
+    }
 }

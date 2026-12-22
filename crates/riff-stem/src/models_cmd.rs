@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use comfy_table::{ColumnConstraint, Table};
 use riff_stem_runtime::{
     Cache, Error, Event, ModelEntry, Precision, Registry, UnsupportedModel, default_precision,
     models, probe,
@@ -13,7 +14,7 @@ use crate::cli::{ModelsCommand, PrecisionArg};
 use crate::contract::{
     ErrorInfo, ErrorKind, ModelFileInfo, ModelInfo, ModelsAction, ModelsReport, Status,
 };
-use crate::exit;
+use crate::{exit, table};
 
 pub fn run(cache: &Cache, command: ModelsCommand, events: &mut dyn FnMut(Event)) -> ModelsReport {
     let action = match command {
@@ -169,34 +170,86 @@ fn failed(action: ModelsAction, error: ErrorInfo) -> ModelsReport {
 
 /// Terminal text; a failure's message is printed on stderr by the caller.
 pub fn human(report: &ModelsReport) -> String {
+    render(report, None)
+}
+
+fn render(report: &ModelsReport, width: Option<u16>) -> String {
     let mut lines = Vec::new();
     if let Some(removed) = report.removed {
         lines.push(format!("removed {removed} file(s)"));
     }
     if !report.models.is_empty() {
-        lines.extend(table(&report.models));
+        lines.push(listing(&report.models, width));
+        if report.action == ModelsAction::List {
+            lines.push("\nUse a model: riff-stem separate <INPUT> --model <ID>".to_owned());
+        }
     }
     lines.join("\n")
 }
 
-/// One aligned line per model under a header.
-fn table(models: &[ModelInfo]) -> Vec<String> {
-    let header = ["ID", "ARCH", "STEMS", "SIZE", "DOWNLOADED", "PRESET"].map(str::to_owned);
-    let rows: Vec<[String; 6]> = std::iter::once(header)
-        .chain(models.iter().map(row))
-        .collect();
-    let widths: [usize; 6] =
-        std::array::from_fn(|i| rows.iter().map(|row| row[i].len()).max().unwrap_or(0));
-    rows.iter()
-        .map(|row| {
-            let cells: Vec<String> = row
-                .iter()
-                .zip(widths)
-                .map(|(cell, width)| format!("{cell:<width$}"))
-                .collect();
-            cells.join("  ").trim_end().to_owned()
-        })
-        .collect()
+/// Presets first, then by architecture, with registry order within a group. Unsupported models follow in
+/// their own table: their long ids would otherwise squeeze the columns, which are all empty for them.
+fn listing(models: &[ModelInfo], width: Option<u16>) -> String {
+    let (mut supported, unsupported): (Vec<&ModelInfo>, Vec<&ModelInfo>) =
+        models.iter().partition(|m| m.supported);
+    supported.sort_by_key(|m| {
+        let arch = if m.preset.is_empty() { &*m.arch } else { "" };
+        (m.preset.is_empty(), arch)
+    });
+    let mut tables = Vec::new();
+    if !supported.is_empty() {
+        tables.push(supported_table(&supported, width));
+    }
+    if !unsupported.is_empty() {
+        let mut table = table::new(width);
+        table.set_header(["UNSUPPORTED ID", "ARCH"]);
+        for model in unsupported {
+            table.add_row([&model.id, &model.arch]);
+        }
+        keep_ids_whole(&mut table);
+        tables.push(table::render(table));
+    }
+    tables.join("\n\n")
+}
+
+fn supported_table(models: &[&ModelInfo], width: Option<u16>) -> String {
+    const HEADER: [&str; 6] = ["ID", "ARCH", "STEMS", "SIZE", "DOWNLOADED", "PRESET"];
+    let rows: Vec<[String; 6]> = models.iter().map(|model| row(model)).collect();
+    let mut table = table::new(width);
+    table.set_header(HEADER);
+    for row in &rows {
+        table.add_row(row);
+    }
+    keep_ids_whole(&mut table);
+    // Where each column may wrap, and the room a wrapped piece needs for its separator.
+    for (column, separator, extra) in [
+        (1, '-', 0),
+        (2, ' ', 0),
+        (3, '/', 2),
+        (4, ' ', 0),
+        (5, ' ', 0),
+    ] {
+        let longest = rows
+            .iter()
+            .map(|row| row[column].as_str())
+            .chain([HEADER[column]])
+            .flat_map(|cell| cell.split(separator))
+            .map(|piece| piece.trim().len())
+            .max()
+            .unwrap_or(0);
+        table::at_least(&mut table, column, longest + extra);
+    }
+    if let Some(arch) = table.column_mut(1) {
+        arch.set_delimiter('-');
+    }
+    table::render(table)
+}
+
+/// An id broken over two lines cannot be copied.
+fn keep_ids_whole(table: &mut Table) {
+    if let Some(ids) = table.column_mut(0) {
+        ids.set_constraint(ColumnConstraint::ContentWidth);
+    }
 }
 
 /// Sizes and downloaded precisions follow the order of `files`.
@@ -208,26 +261,22 @@ fn row(model: &ModelInfo) -> [String; 6] {
             text
         }
     };
-    let sizes: Vec<String> = model
-        .files
-        .iter()
-        .map(|f| format!("{} MB", f.size >> 20))
-        .collect();
+    let sizes: Vec<String> = model.files.iter().map(|f| table::size(f.size)).collect();
     let downloaded: Vec<&str> = model
         .files
         .iter()
         .filter(|f| f.downloaded)
         .map(|f| f.precision.as_str())
         .collect();
-    let downloaded = match (model.supported, downloaded.is_empty()) {
-        (false, _) => "unsupported".to_owned(),
-        (true, true) => "no".to_owned(),
-        (true, false) => downloaded.join(","),
+    let downloaded = if downloaded.is_empty() {
+        "no".to_owned()
+    } else {
+        downloaded.join(",")
     };
     [
         model.id.clone(),
         model.arch.clone(),
-        dash(model.stems.join("+")),
+        dash(model.stems.join(" + ")),
         dash(sizes.join(" / ")),
         downloaded,
         dash(model.preset.clone()),
@@ -237,6 +286,64 @@ fn row(model: &ModelInfo) -> [String; 6] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn model(id: &str, arch: &str, preset: &str, supported: bool) -> ModelInfo {
+        ModelInfo {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            preset: preset.to_owned(),
+            arch: arch.to_owned(),
+            stems: vec!["vocals".to_owned(), "instrumental".to_owned()],
+            licence: "unknown".to_owned(),
+            source: String::new(),
+            status: "downloaded".to_owned(),
+            supported,
+            files: vec![ModelFileInfo {
+                precision: "fp32".to_owned(),
+                file: format!("{id}.onnx"),
+                size: 66 << 20,
+                downloaded: false,
+            }],
+        }
+    }
+
+    #[test]
+    fn the_list_keeps_ids_whole_and_puts_presets_first() {
+        let models = vec![
+            model(
+                "model_bs_roformer_ep_317_sdr_12.9755",
+                "bs-roformer",
+                "",
+                false,
+            ),
+            model("UVR-MDX-NET-Voc_FT", "mdx-net", "", true),
+            model("melband-roformer-kim", "mel-band-roformer", "best", true),
+            model("UVR-MDX-NET-Inst_HQ_3", "mdx-net", "fast", true),
+        ];
+        let text = render(&report(ModelsAction::List, models.clone(), None), Some(80));
+
+        let at = |id: &str| {
+            let lines: Vec<usize> = text
+                .lines()
+                .enumerate()
+                .filter(|(_, line)| line.split_whitespace().any(|word| word == id))
+                .map(|(number, _)| number)
+                .collect();
+            assert_eq!(lines.len(), 1, "{id}:\n{text}");
+            lines[0]
+        };
+        assert!(at("melband-roformer-kim") < at("UVR-MDX-NET-Inst_HQ_3"));
+        assert!(at("UVR-MDX-NET-Inst_HQ_3") < at("UVR-MDX-NET-Voc_FT"));
+        assert!(at("UVR-MDX-NET-Voc_FT") < at("model_bs_roformer_ep_317_sdr_12.9755"));
+        assert!(text.contains("--model <ID>"), "{text}");
+        for word in ["instrumental", "DOWNLOADED", "PRESET"] {
+            assert!(text.contains(word), "{word}:\n{text}");
+        }
+        assert!(
+            text.lines().all(|line| line.chars().count() <= 80),
+            "{text}"
+        );
+    }
 
     #[test]
     fn an_unreachable_url_is_a_download_failure() {

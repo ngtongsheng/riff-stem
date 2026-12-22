@@ -1,0 +1,53 @@
+# Smoke test
+
+`scripts/smoke.sh` builds the CLI in release mode and checks it end to end on this machine: `doctor`, `best` on
+`auto`, the cached rerun, `best` on the CPU, device output against CPU output (SNR >= 40 dB per stem), `fast`, FLAC,
+a YouTube link and a missing input. Every check prints `pass` or `FAIL`; the last line is a row for the table below,
+and the exit code is non-zero when a check failed. It needs git, Rust (rustup) and bash.
+
+## Run
+
+| Platform | Shell | Command | Expected `auto` |
+|---|---|---|---|
+| Windows | git-bash | `bash scripts/smoke.sh windows [song file]` | `cuda` |
+| Linux | bash | `bash scripts/smoke.sh linux <song file>` | `cuda` |
+| macOS (Apple silicon) | bash (3.2 is enough) | `bash scripts/smoke.sh macos <song file>` | `coreml` |
+
+- The song file defaults to `$RIFF_STEM_SCRATCH/eval/mix.wav` (`scratch/eval/mix.wav` when unset). Without that
+  file, pass any song.
+- Windows links the models, libraries and tools from `$RIFF_STEM_SCRATCH/cache` into a temporary cache.
+- Linux and macOS start with an empty temporary cache, so the run also tests the downloads (several GB; set `TMPDIR`
+  if the temporary directory is small). They need the models to be public on Hugging Face.
+- `RIFF_STEM_CACHE` overrides the cache on every platform and is used as it is.
+- Windows and Linux expect an NVIDIA GPU. v0.1 has no DirectML, so on Windows without NVIDIA `auto` is the CPU and
+  the GPU checks fail.
+
+## Results
+
+Add the printed row, then commit. Seconds is the wall time of a `best` run on `auto` with everything downloaded (the
+FLAC check). A `+` after the commit means the build had uncommitted changes.
+
+| Date | Platform | OS | GPU | Commit | Device | Seconds | SNR vocals / instrumental (dB) | Failures |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-22 | windows | Windows 10.0-26300 | NVIDIA GeForce RTX 5060 Ti | 23fd89e+ | cuda | 6.5 | 48.17 / 52.77 | none |
+
+## Manual checks
+
+Do these after a release is published; the script does not cover them.
+
+1. Installer one-liner, on Linux and macOS:
+
+   ```sh
+   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/riff-stem/releases/latest/download/riff-stem-installer.sh | sh
+   ```
+
+   On Windows (PowerShell):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/latest/download/riff-stem-installer.ps1 | iex"
+   ```
+
+   Then open a new shell and check `riff-stem --version`.
+2. First run on a machine without Rust (and without yt-dlp or deno): install with the one-liner, then run
+   `riff-stem doctor` and `riff-stem separate <youtube link> --out stems`. Models, GPU libraries and tools download on
+   their own, and both stems play.

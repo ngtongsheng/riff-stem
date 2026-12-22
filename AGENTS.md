@@ -17,7 +17,6 @@ Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decision
 | `crates/riff-stem-core` | `riff-stem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
 | `crates/riff-stem` | `riff-stem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
-| `tools/spike` | `riff-stem-spike` (unpublished) | Loop 1 benchmark binary |
 
 Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses `anyhow`.
 

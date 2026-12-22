@@ -4,7 +4,8 @@ Agent-first Rust CLI that splits songs into stems (vocals, instrumental, karaoke
 link or stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
 `MIT OR Apache-2.0`. Private repo `ngtongsheng/riff-stem`.
 
-Plan: `docs/programs/01-v0-1/program.md` (decisions P1-P32). Loops: `docs/loops/`. Backlog: `docs/backlog.md`.
+Plan: `~/friday/docs/8-riff-stem/programs/1-v0-1/program.md` (decisions P1-P32).
+Loops: `~/friday/docs/8-riff-stem/loops/`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decisions.md`.
 
 ## Layout (target; crates are created by the loop that first needs them)
@@ -54,6 +55,6 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
 - No Python at runtime, ever. Python exists only under `tools/reference`.
 
 ## Branches
-- Each loop works on `loop/NN-slug` in a worktree, merges into `dev`, pushes `dev`.
+- Each loop works on `<project-id>/<loop-id>` in a worktree, merges into `dev`, pushes `dev`.
 - Never push `main`; the owner fast-forwards it for releases.
 - Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; those are owner actions.

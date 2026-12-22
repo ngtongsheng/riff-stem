@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use riff_stem_runtime::{Cache, ChunkParams, Device, DeviceRequest, Event, Host, Precision};
 
 use crate::audio::{self, Format, Pcm};
+use crate::denoise::Denoise;
 use crate::pipeline::{self, ModelStage, Network};
 use crate::scheme::Scheme;
 use crate::{CancellationToken, Error, Result};
@@ -22,6 +23,10 @@ pub struct Options {
     pub max_memory_mib: Option<u64>,
     /// Stems to keep, by the model's stem names; `None` keeps all. An unknown name is an Input error.
     pub stems: Option<Vec<String>>,
+    /// Chunk overlap fraction in `0..=0.99` instead of the model's own; MDX-Net models only.
+    pub overlap: Option<f64>,
+    /// Average the network over the spectrogram and its negation, at twice the model time; MDX-Net models only.
+    pub denoise: bool,
     pub format: Format,
     /// `None`: `Cache::from_env()`.
     pub cache: Option<Cache>,
@@ -35,6 +40,8 @@ impl Default for Options {
             precision: None,
             max_memory_mib: None,
             stems: None,
+            overlap: None,
+            denoise: false,
             format: Format::Wav,
             cache: None,
         }
@@ -84,6 +91,7 @@ impl Separator {
         // Checked before anything downloads.
         stem_names(&model.stems)?;
         keep(&model.stems, options.stems.as_deref())?;
+        tuned(&model.chunk, options)?;
         let cache = match &options.cache {
             Some(cache) => cache.clone(),
             None => Cache::from_env()?,
@@ -107,7 +115,7 @@ impl Separator {
     }
 
     /// A separator around any [`Network`]; `stems` are the model's two stem names, network stem first. Uses
-    /// `options.stems` and `options.format` only.
+    /// `options.stems`, `options.overlap`, `options.denoise` and `options.format` only.
     pub fn with_network(
         network: Box<dyn Network>,
         chunk: &ChunkParams,
@@ -115,9 +123,15 @@ impl Separator {
         batch: usize,
         options: &Options,
     ) -> Result<Self> {
+        let chunk = tuned(chunk, options)?;
+        let network = if options.denoise {
+            Box::new(Denoise(network))
+        } else {
+            network
+        };
         Ok(Self {
             network,
-            scheme: Scheme::new(chunk)?,
+            scheme: Scheme::new(&chunk)?,
             names: stem_names(stems)?,
             keep: keep(stems, options.stems.as_deref())?,
             batch: batch.max(1),
@@ -247,6 +261,31 @@ fn load_checked(options: &Options, cancel: &CancellationToken) -> Result<Separat
         return Err(Error::Cancelled);
     }
     Separator::load(options, &mut |_| {})
+}
+
+/// The model's chunk parameters with the MDX-Net options applied; on any other model those options are an Input
+/// error.
+fn tuned(chunk: &ChunkParams, options: &Options) -> Result<ChunkParams> {
+    let mut chunk = chunk.clone();
+    match &mut chunk {
+        ChunkParams::Mdx(mdx) => {
+            if let Some(overlap) = options.overlap {
+                if !(0.0..=0.99).contains(&overlap) {
+                    return Err(Error::Input(format!(
+                        "overlap must be between 0 and 0.99, got {overlap}"
+                    )));
+                }
+                mdx.overlap = overlap;
+            }
+        }
+        ChunkParams::Roformer(_) if options.overlap.is_some() || options.denoise => {
+            return Err(Error::Input(
+                "overlap and denoise apply to MDX-Net models only".to_owned(),
+            ));
+        }
+        ChunkParams::Roformer(_) => {}
+    }
+    Ok(chunk)
 }
 
 fn stem_names(stems: &[String]) -> Result<[String; 2]> {

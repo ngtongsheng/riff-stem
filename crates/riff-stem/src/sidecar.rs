@@ -41,6 +41,11 @@ pub struct Key {
     precision: String,
     /// Sorted; `None` keeps every stem.
     stems: Option<Vec<String>>,
+    /// `None`: the model's own. Absent, like `denoise`, in sidecars written before the option existed.
+    #[serde(default)]
+    overlap: Option<f64>,
+    #[serde(default)]
+    denoise: bool,
     format: String,
     version: String,
 }
@@ -57,6 +62,8 @@ impl Key {
             model,
             precision: options.precision.map_or(AUTO, |p| p.as_str()).to_owned(),
             stems,
+            overlap: options.overlap,
+            denoise: options.denoise,
             format: match options.format {
                 Format::Wav => "wav",
                 Format::Flac => "flac",
@@ -185,6 +192,34 @@ mod tests {
         assert!(key(Some(Precision::Fp16)).matches(&requested));
         assert!(!key(Some(Precision::Fp32)).matches(&requested));
         assert!(!key(None).matches(&requested));
+    }
+
+    #[test]
+    fn overlap_and_denoise_are_part_of_the_key() {
+        let with = |overlap, denoise| {
+            let options = Options {
+                overlap,
+                denoise,
+                ..Options::default()
+            };
+            Key::new("hash".to_owned(), "model".to_owned(), &options)
+        };
+        let plain = with(None, false);
+        for other in [with(Some(0.5), false), with(None, true)] {
+            assert!(!plain.matches(&other));
+            assert!(!other.matches(&plain));
+        }
+        assert!(!with(Some(0.5), false).matches(&with(Some(0.75), false)));
+    }
+
+    #[test]
+    fn a_key_without_the_mdx_options_still_parses_as_the_defaults() {
+        let mut json = serde_json::to_value(key(None)).unwrap();
+        let fields = json.as_object_mut().unwrap();
+        fields.remove("overlap");
+        fields.remove("denoise");
+        let old: Key = serde_json::from_value(json).unwrap();
+        assert!(old.matches(&key(None)));
     }
 
     #[test]

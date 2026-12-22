@@ -5,6 +5,7 @@
 
 pub mod audio;
 mod cancel;
+mod denoise;
 mod error;
 mod pipeline;
 mod scheme;

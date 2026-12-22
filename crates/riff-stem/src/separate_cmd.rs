@@ -28,6 +28,8 @@ pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> S
             precision: args.precision.precision(),
             max_memory_mib: args.max_memory,
             stems: args.stems,
+            overlap: args.overlap,
+            denoise: args.denoise,
             format: args.format.into(),
             cache: None,
         },

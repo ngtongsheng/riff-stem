@@ -50,6 +50,12 @@ pub struct SeparateArgs {
     /// Stems to keep, comma-separated; all by default.
     #[arg(long, value_delimiter = ',')]
     pub stems: Option<Vec<String>>,
+    /// Chunk overlap, 0 to 0.99, instead of the model's own (MDX-Net models only).
+    #[arg(long, value_name = "FRACTION")]
+    pub overlap: Option<f64>,
+    /// Run the model on the inverted signal too and average, at twice the model time (MDX-Net models only).
+    #[arg(long)]
+    pub denoise: bool,
     /// Output directory; the current one by default.
     #[arg(long)]
     pub out: Option<PathBuf>,

@@ -312,6 +312,48 @@ fn stems_filter_keeps_only_named_stems_and_rejects_unknown_ones() {
     assert_eq!(error.kind(), ErrorKind::Input, "{error}");
 }
 
+#[test]
+fn mdx_options_are_rejected_on_other_models_and_outside_their_range() {
+    let overlap = Options {
+        overlap: Some(0.5),
+        ..Options::default()
+    };
+    let denoise = Options {
+        denoise: true,
+        ..Options::default()
+    };
+    let out_of_range = [-0.1, 1.0, f64::NAN].map(|value| {
+        let options = Options {
+            overlap: Some(value),
+            ..Options::default()
+        };
+        (mdx_params(), options)
+    });
+    let wrong_arch = [&overlap, &denoise].map(|o| (roformer_params(), o.clone()));
+    for (params, options) in wrong_arch.into_iter().chain(out_of_range) {
+        let error =
+            Separator::with_network(Box::new(Fake::default()), &params, &names(), 1, &options)
+                .err()
+                .unwrap();
+        assert_eq!(error.kind(), ErrorKind::Input, "{options:?}: {error}");
+    }
+
+    // Through load: rejected before any download or library load.
+    for options in [overlap, denoise] {
+        let temp = tempfile::tempdir().unwrap();
+        let options = Options {
+            model: "tiny".to_owned(),
+            cache: Some(Cache::new(temp.path())),
+            ..options
+        };
+        let error = Separator::load_on(&tiny_host(), &options, &mut |_| {})
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), ErrorKind::Input, "{error}");
+        assert!(error.to_string().contains("MDX-Net"), "{error}");
+    }
+}
+
 // --- MDX-Net pipeline golden (D6: peak normalisation, compensate, second stem) ---
 
 fn read_f32(name: &str, len: usize) -> Vec<f32> {

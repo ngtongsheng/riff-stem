@@ -187,6 +187,18 @@ fn a_missing_file_and_a_good_one_is_partial() {
 }
 
 #[test]
+fn mdx_flags_on_another_model_are_an_input_error() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    for flags in [&["--denoise"][..], &["--overlap", "0.5"]] {
+        let args = [flags, &[text(&a)]].concat();
+        let ran = separate(&Fake::default(), dir.path(), &[], &args);
+        assert_eq!(ran.code, 2, "{flags:?}");
+        assert_eq!(ran.report["results"][0]["error"]["kind"], "input");
+    }
+}
+
+#[test]
 fn stdin_is_named_stdin() {
     let dir = TempDir::new().unwrap();
     let ran = separate(&Fake::default(), dir.path(), &wav_bytes(), &["-"]);

@@ -1,7 +1,7 @@
 """Stage the registry's model files for the owner's `hf upload` (L5 D10).
 
-Writes `<scratch>/hf-upload/`: every `[model.files.*]` of `registry/models.toml`, checked against its size and
-sha256, plus the model card as `README.md`. Nothing is staged unless every file passes.
+Writes `<scratch>/hf-upload/`: every `[model.files.*]` of `crates/riff-stem-runtime/registry/models.toml`, checked
+against its size and sha256, plus the model card as `README.md`. Nothing is staged unless every file passes.
 """
 
 import hashlib
@@ -41,7 +41,7 @@ def locate(model_id: str, entry: dict) -> tuple[Path | None, str]:
 
 
 def main() -> None:
-    with (REPO / "registry" / "models.toml").open("rb") as f:
+    with (REPO / "crates" / "riff-stem-runtime" / "registry" / "models.toml").open("rb") as f:
         models = tomllib.load(f)["model"]
 
     found: dict[str, Path] = {}

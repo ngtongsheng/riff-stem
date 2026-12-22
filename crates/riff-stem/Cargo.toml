@@ -5,7 +5,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "../../README.md"
+keywords = ["audio", "music", "stem-separation", "vocal-remover", "onnx"]
+categories = ["command-line-utilities", "multimedia::audio"]
 
 [lints]
 workspace = true
@@ -19,8 +21,8 @@ managed-tools = ["riff-stem-runtime/managed-tools"]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 glob = "0.3.4"
-riff-stem-core = { path = "../riff-stem-core" }
-riff-stem-runtime = { path = "../riff-stem-runtime", default-features = false }
+riff-stem-core.workspace = true
+riff-stem-runtime.workspace = true
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

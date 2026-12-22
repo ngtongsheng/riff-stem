@@ -5,7 +5,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
 
 [lints]
 workspace = true
@@ -23,7 +22,7 @@ managed-tools = ["dep:pgp"]
 [dependencies]
 flate2 = "1.1.11"
 pgp = { version = "0.22.1", default-features = false, optional = true }
-riff-stem-engine = { path = "../riff-stem-engine" }
+riff-stem-engine.workspace = true
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 tar = { version = "0.4.47", default-features = false }

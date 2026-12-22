@@ -5,7 +5,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
 
 [lints]
 workspace = true
@@ -14,9 +13,8 @@ workspace = true
 flacenc = "0.5.1"
 hound = "3.5.1"
 ndarray = "0.17"
-riff-stem-dsp = { path = "../riff-stem-dsp" }
-# No default features, so the CLI's `managed-tools` switch reaches the runtime (P27).
-riff-stem-runtime = { path = "../riff-stem-runtime", default-features = false }
+riff-stem-dsp.workspace = true
+riff-stem-runtime.workspace = true
 rubato = "5.1.1"
 symphonia = { version = "0.6.1", features = ["all"] }
 thiserror = "2.0.21"

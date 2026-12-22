@@ -152,7 +152,7 @@ fn cuda_host() -> Option<Host> {
 /// per-chunk VRAM measurement needs.
 fn batch_one_host() -> Host {
     let mut host = Host::detect().unwrap();
-    let mut manifest = include_str!("../../../registry/models.toml").to_owned();
+    let mut manifest = include_str!("../../riff-stem-runtime/registry/models.toml").to_owned();
     for file in host.registry.get(FAST).unwrap().files.values() {
         manifest = manifest.replace(
             &format!("vram_per_chunk_mib = {}\n", file.vram_per_chunk_mib),

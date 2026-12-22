@@ -41,7 +41,7 @@ def link(src: str | Path, dest: str | Path) -> None:
 
 def seed_cache(model_id: str, precision: str) -> None:
     """Puts the model (checked by size and sha256) and any downloaded ORT and CUDA libraries in the eval cache."""
-    with (REPO / "registry" / "models.toml").open("rb") as f:
+    with (REPO / "crates" / "riff-stem-runtime" / "registry" / "models.toml").open("rb") as f:
         models = {m["id"]: m for m in tomllib.load(f)["model"]}
     if model_id not in models:
         sys.exit(f"unknown model {model_id}, registry has {', '.join(models)}")

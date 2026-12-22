@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::{Error, Result};
 
-const EMBEDDED: &str = include_str!("../../../registry/models.toml");
+const EMBEDDED: &str = include_str!("../registry/models.toml");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]

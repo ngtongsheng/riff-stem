@@ -1,4 +1,4 @@
-//! WAV (32-bit float) and FLAC (24-bit) writers. Each output goes to `<name>.part` and is renamed (D5).
+//! WAV (32-bit float), FLAC (24-bit) and MP3 (320 kbps CBR) writers. Each output goes to `<name>.part` and is renamed (D5).
 
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use flacenc::component::BitRepr;
 use flacenc::error::Verify;
+use mp3lame_encoder::{Bitrate, Builder, DualPcm, FlushGap, Quality, max_required_buffer_size};
 
 use super::{Pcm, SAMPLE_RATE};
 use crate::{Error, Result};
@@ -14,6 +15,7 @@ use crate::{Error, Result};
 pub enum Format {
     Wav,
     Flac,
+    Mp3,
 }
 
 impl Format {
@@ -21,6 +23,7 @@ impl Format {
         match self {
             Self::Wav => "wav",
             Self::Flac => "flac",
+            Self::Mp3 => "mp3",
         }
     }
 }
@@ -31,6 +34,7 @@ pub fn write(path: &Path, pcm: &Pcm, format: Format) -> Result<()> {
     let result = match format {
         Format::Wav => write_wav(&part, pcm),
         Format::Flac => write_flac(&part, pcm),
+        Format::Mp3 => write_mp3(&part, pcm),
     }
     .and_then(|()| fs::rename(&part, path).map_err(|e| Error::output(path, e)));
     if result.is_err() {
@@ -94,6 +98,42 @@ fn write_flac(part: &Path, pcm: &Pcm) -> Result<()> {
     let mut file = File::create(part).map_err(|e| Error::output(part, e))?;
     file.write_all(sink.as_slice())
         .map_err(|e| Error::output(part, e))
+}
+
+fn write_mp3(part: &Path, pcm: &Pcm) -> Result<()> {
+    let failed = |e: &dyn std::fmt::Display| Error::output(part, format!("MP3 encode: {e}"));
+    let mut builder = Builder::new().ok_or_else(|| failed(&"out of memory"))?;
+    builder.set_num_channels(2).map_err(|e| failed(&e))?;
+    builder
+        .set_sample_rate(SAMPLE_RATE)
+        .map_err(|e| failed(&e))?;
+    builder
+        .set_brate(Bitrate::Kbps320)
+        .map_err(|e| failed(&e))?;
+    builder
+        .set_quality(Quality::NearBest)
+        .map_err(|e| failed(&e))?;
+    let mut encoder = builder.build().map_err(|e| failed(&e))?;
+
+    // The final flush needs 7,200 bytes of its own.
+    let mut mp3 = Vec::with_capacity(max_required_buffer_size(pcm.frames()) + 7_200);
+    let input = DualPcm {
+        left: pcm.channels[0].as_slice(),
+        right: pcm.channels[1].as_slice(),
+    };
+    encoder
+        .encode_to_vec(input, &mut mp3)
+        .map_err(|e| failed(&e))?;
+    encoder
+        .flush_to_vec::<FlushGap>(&mut mp3)
+        .map_err(|e| failed(&e))?;
+    // LAME left an empty first frame for this tag; it records the encoder delay and padding for gapless playback.
+    let mut tag = Vec::with_capacity(encoder.lame_tag_size());
+    encoder.lame_tag_encode_to_vec(&mut tag);
+    if let Some(frame) = mp3.get_mut(..tag.len()) {
+        frame.copy_from_slice(&tag);
+    }
+    fs::write(part, mp3).map_err(|e| Error::output(part, e))
 }
 
 /// Scale by 2^23 like symphonia's decode, so a round trip returns exactly these values.

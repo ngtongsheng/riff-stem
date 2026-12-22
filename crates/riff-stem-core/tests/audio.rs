@@ -231,6 +231,46 @@ fn flac_round_trip_is_exact_after_24_bit_quantising() {
 }
 
 #[test]
+fn mp3_round_trip_keeps_duration_and_signal() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("out.mp3");
+    let pcm = test_pcm();
+    write(&path, &pcm, Format::Mp3).unwrap();
+
+    let decoded = load_path(&path).unwrap();
+    let tenth = SAMPLE_RATE as usize / 10;
+    assert!(
+        decoded.frames().abs_diff(pcm.frames()) <= tenth,
+        "{} frames",
+        decoded.frames()
+    );
+    let mid = decoded.frames() / 4..decoded.frames() * 3 / 4;
+    assert!(power_at(&decoded.channels[0][mid.clone()], 440.0) > 0.1);
+    assert!(power_at(&decoded.channels[1][mid], 660.0) > 0.1);
+    assert!(!dir.path().join("out.mp3.part").exists());
+}
+
+#[test]
+fn keep_middle_takes_the_centre_and_leaves_short_audio_whole() {
+    let ramp = |len: u16| {
+        let channel: Vec<f32> = (0..len).map(f32::from).collect();
+        Pcm {
+            channels: [channel.clone(), channel],
+        }
+    };
+    let kept = |len: u16, frames: usize| {
+        let mut pcm = ramp(len);
+        pcm.keep_middle(frames);
+        assert_eq!(pcm.channels[0], pcm.channels[1]);
+        pcm.channels[0].clone()
+    };
+    assert_eq!(kept(3, 4), [0.0, 1.0, 2.0]);
+    assert_eq!(kept(4, 4), [0.0, 1.0, 2.0, 3.0]);
+    assert_eq!(kept(10, 4), [3.0, 4.0, 5.0, 6.0]);
+    assert_eq!(kept(9, 4), [2.0, 3.0, 4.0, 5.0]);
+}
+
+#[test]
 fn failed_write_leaves_no_part_or_final_file() {
     let dir = tempfile::tempdir().unwrap();
     let pcm = test_pcm();
@@ -241,7 +281,7 @@ fn failed_write_leaves_no_part_or_final_file() {
     assert_eq!(err.kind(), ErrorKind::Output);
 
     // The final name is a directory: the encode succeeds, the rename fails, the .part must go.
-    for format in [Format::Wav, Format::Flac] {
+    for format in [Format::Wav, Format::Flac, Format::Mp3] {
         let blocked = dir.path().join(format!("blocked.{}", format.extension()));
         std::fs::create_dir(&blocked).unwrap();
         let err = write(&blocked, &pcm, format).unwrap_err();

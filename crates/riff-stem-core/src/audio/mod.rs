@@ -24,6 +24,15 @@ impl Pcm {
     pub fn frames(&self) -> usize {
         self.channels[0].len()
     }
+
+    /// Cuts down to the middle `frames`; audio no longer than that stays whole.
+    pub fn keep_middle(&mut self, frames: usize) {
+        let start = self.frames().saturating_sub(frames) / 2;
+        for channel in &mut self.channels {
+            channel.truncate(start + frames);
+            channel.drain(..start);
+        }
+    }
 }
 
 /// Decodes a file to [`Pcm`]. Falls back to ffmpeg on PATH when symphonia cannot read the format.

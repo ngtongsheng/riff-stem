@@ -56,6 +56,9 @@ pub struct SeparateArgs {
     /// Run the model on the inverted signal too and average, at twice the model time (MDX-Net models only).
     #[arg(long)]
     pub denoise: bool,
+    /// Process only 30 s from the middle of the track; outputs are named `<name>.sample.<stem>.<ext>`.
+    #[arg(long)]
+    pub sample: bool,
     /// Output directory; the current one by default.
     #[arg(long)]
     pub out: Option<PathBuf>,
@@ -107,6 +110,8 @@ pub enum CacheCommand {
 pub enum FormatArg {
     Wav,
     Flac,
+    /// 320 kbps CBR.
+    Mp3,
 }
 
 impl From<FormatArg> for Format {
@@ -114,6 +119,7 @@ impl From<FormatArg> for Format {
         match format {
             FormatArg::Wav => Self::Wav,
             FormatArg::Flac => Self::Flac,
+            FormatArg::Mp3 => Self::Mp3,
         }
     }
 }

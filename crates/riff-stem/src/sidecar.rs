@@ -46,12 +46,15 @@ pub struct Key {
     overlap: Option<f64>,
     #[serde(default)]
     denoise: bool,
+    /// Absent in sidecars written before `--sample` existed.
+    #[serde(default)]
+    sample: bool,
     format: String,
     version: String,
 }
 
 impl Key {
-    pub fn new(input_sha256: String, model: String, options: &Options) -> Self {
+    pub fn new(input_sha256: String, model: String, options: &Options, sample: bool) -> Self {
         let stems = options.stems.clone().map(|mut stems| {
             stems.sort();
             stems.dedup();
@@ -64,9 +67,11 @@ impl Key {
             stems,
             overlap: options.overlap,
             denoise: options.denoise,
+            sample,
             format: match options.format {
                 Format::Wav => "wav",
                 Format::Flac => "flac",
+                Format::Mp3 => "mp3",
             }
             .to_owned(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
@@ -176,7 +181,7 @@ mod tests {
             precision,
             ..Options::default()
         };
-        Key::new("hash".to_owned(), "model".to_owned(), &options)
+        Key::new("hash".to_owned(), "model".to_owned(), &options, false)
     }
 
     #[test]
@@ -202,7 +207,7 @@ mod tests {
                 denoise,
                 ..Options::default()
             };
-            Key::new("hash".to_owned(), "model".to_owned(), &options)
+            Key::new("hash".to_owned(), "model".to_owned(), &options, false)
         };
         let plain = with(None, false);
         for other in [with(Some(0.5), false), with(None, true)] {
@@ -213,11 +218,24 @@ mod tests {
     }
 
     #[test]
-    fn a_key_without_the_mdx_options_still_parses_as_the_defaults() {
+    fn sample_is_part_of_the_key() {
+        let sampled = Key::new(
+            "hash".to_owned(),
+            "model".to_owned(),
+            &Options::default(),
+            true,
+        );
+        assert!(!sampled.matches(&key(None)));
+        assert!(!key(None).matches(&sampled));
+    }
+
+    #[test]
+    fn a_key_without_the_newer_options_still_parses_as_the_defaults() {
         let mut json = serde_json::to_value(key(None)).unwrap();
         let fields = json.as_object_mut().unwrap();
         fields.remove("overlap");
         fields.remove("denoise");
+        fields.remove("sample");
         let old: Key = serde_json::from_value(json).unwrap();
         assert!(old.matches(&key(None)));
     }

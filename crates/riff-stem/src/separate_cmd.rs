@@ -20,6 +20,9 @@ use crate::output::Output;
 use crate::progress::Throttle;
 use crate::{sanitize, sidecar};
 
+/// Length of the `--sample` excerpt.
+const SAMPLE_FRAMES: usize = 30 * audio::SAMPLE_RATE as usize;
+
 pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
     let mut batch = Batch {
         options: Options {
@@ -34,6 +37,7 @@ pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> S
             cache: None,
         },
         force: args.force,
+        sample: args.sample,
         out_dir: args.out.unwrap_or_else(|| PathBuf::from(".")),
         backend,
         model: Model::Unloaded,
@@ -114,6 +118,7 @@ impl Audio<'_> {
 struct Batch<'a> {
     options: Options,
     force: bool,
+    sample: bool,
     out_dir: PathBuf,
     backend: &'a dyn Backend,
     model: Model,
@@ -151,10 +156,17 @@ impl Batch<'_> {
             }
             Source::File(path) => (self.bases.claim(&file_base(path)?), Audio::File(path)),
         };
+        // A sample run gets its own names, so it never replaces the full track's outputs.
+        let base = if self.sample {
+            format!("{base}.sample")
+        } else {
+            base
+        };
         let key = sidecar::Key::new(
             audio.sha256()?,
             model_id(&self.options.model),
             &self.options,
+            self.sample,
         );
         let sidecar = sidecar::path(&self.out_dir, &base);
         if !self.force
@@ -172,8 +184,11 @@ impl Batch<'_> {
             return Err(error.clone());
         }
         // Decoded before the load, so an unreadable input never costs a model download.
-        let pcm = audio.decode()?;
+        let mut pcm = audio.decode()?;
         drop(audio);
+        if self.sample {
+            pcm.keep_middle(SAMPLE_FRAMES);
+        }
         let separator = self.separator(out)?;
         let started = Instant::now();
         let mut throttle = Throttle::default();

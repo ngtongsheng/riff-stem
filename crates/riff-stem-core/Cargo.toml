@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 flacenc = "0.5.1"
 hound = "3.5.1"
+mp3lame-encoder = "0.3"
 ndarray = "0.17"
 riff-stem-dsp.workspace = true
 riff-stem-runtime.workspace = true

@@ -26,7 +26,7 @@ pub use lock::DeviceLock;
 pub use plan::{DeviceRequest, default_precision};
 pub use registry::{
     ChunkParams, MdxChunk, ModelEntry, ModelFile, Precision, Quality, Registry, RoformerChunk,
-    Status,
+    Status, UnsupportedModel,
 };
 pub use riff_stem_engine::{CudaDirs, Device, Engine, Error as EngineError, Options};
 pub use source::{SourceMeta, YtDlp};

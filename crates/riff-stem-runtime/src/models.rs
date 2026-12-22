@@ -16,7 +16,8 @@ pub struct FileListing {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelListing {
     pub id: String,
-    pub preset: String,
+    pub name: Option<String>,
+    pub preset: Option<String>,
     pub status: Status,
     pub files: Vec<FileListing>,
 }
@@ -28,6 +29,7 @@ pub fn list(cache: &Cache, registry: &Registry) -> Vec<ModelListing> {
         .iter()
         .map(|m| ModelListing {
             id: m.id.clone(),
+            name: m.name.clone(),
             preset: m.preset.clone(),
             status: m.status,
             files: m

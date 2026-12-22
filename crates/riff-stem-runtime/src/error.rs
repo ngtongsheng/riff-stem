@@ -29,6 +29,8 @@ pub enum Error {
     NoCacheRoot,
     #[error("unknown model or preset `{0}`")]
     UnknownModel(String),
+    #[error("model {id} ({arch}) is not supported yet")]
+    UnsupportedModel { id: String, arch: String },
     #[error("model `{id}` has no {precision} file")]
     NoPrecision { id: String, precision: String },
     #[error("invalid model registry: {0}")]
@@ -60,6 +62,7 @@ impl Error {
             Self::DeviceForced { .. } => ErrorKind::DeviceForced,
             Self::NoCacheRoot
             | Self::UnknownModel(_)
+            | Self::UnsupportedModel { .. }
             | Self::NoPrecision { .. }
             | Self::Manifest(_)
             | Self::Unsupported { .. }

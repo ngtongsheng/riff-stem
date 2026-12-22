@@ -103,7 +103,7 @@ fn infos(cache: &Cache, registry: &Registry, id: Option<&str>) -> Vec<ModelInfo>
         .filter(|(model, _)| id.is_none_or(|id| model.id == id))
         .map(|(model, listing)| ModelInfo {
             id: listing.id,
-            preset: listing.preset,
+            preset: listing.preset.unwrap_or_default(),
             arch: model.arch.clone(),
             stems: model.stems.clone(),
             licence: model.licence.clone(),

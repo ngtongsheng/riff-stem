@@ -5,7 +5,9 @@ use serde::Deserialize;
 
 use crate::{Error, Result};
 
-const EMBEDDED: &str = include_str!("../registry/models.toml");
+const MODELS: &str = include_str!("../registry/models.toml");
+const UVR_MODELS: &str = include_str!("../registry/uvr-models.toml");
+const UVR_UNSUPPORTED: &str = include_str!("../registry/uvr-unsupported.toml");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -174,8 +176,11 @@ pub struct Quality {
 #[serde(try_from = "RawEntry")]
 pub struct ModelEntry {
     pub id: String,
+    /// Display name; only UVR entries have one.
+    pub name: Option<String>,
     pub arch: String,
-    pub preset: String,
+    /// Only the preset models have one.
+    pub preset: Option<String>,
     pub stems: Vec<String>,
     pub chunk: ChunkParams,
     pub licence: String,
@@ -189,8 +194,9 @@ pub struct ModelEntry {
 #[serde(deny_unknown_fields)]
 struct RawEntry {
     id: String,
+    name: Option<String>,
     arch: String,
-    preset: String,
+    preset: Option<String>,
     stems: Vec<String>,
     chunk: RawChunk,
     licence: String,
@@ -208,6 +214,7 @@ impl TryFrom<RawEntry> for ModelEntry {
             .map_err(|reason| format!("model `{}`: {reason}", raw.id))?;
         Ok(Self {
             id: raw.id,
+            name: raw.name,
             arch: raw.arch,
             preset: raw.preset,
             stems: raw.stems,
@@ -227,22 +234,46 @@ struct Manifest {
     model: Vec<ModelEntry>,
 }
 
+/// A UVR model the catalog knows about and cannot run yet.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnsupportedModel {
+    pub id: String,
+    pub name: String,
+    pub arch: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UnsupportedManifest {
+    model: Vec<UnsupportedModel>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Registry {
     models: Vec<ModelEntry>,
+    unsupported: Vec<UnsupportedModel>,
 }
 
 impl Registry {
-    /// The manifest compiled into the binary.
+    /// The manifests compiled into the binary.
     pub fn embedded() -> Result<Self> {
-        Self::parse(EMBEDDED)
+        // Arrays of tables concatenate, so both files parse as one manifest.
+        let mut registry = Self::parse(&[MODELS, UVR_MODELS].join("\n"))?;
+        let UnsupportedManifest { model } =
+            toml::from_str(UVR_UNSUPPORTED).map_err(|e| Error::Manifest(e.to_string()))?;
+        registry.unsupported = model;
+        Ok(registry)
     }
 
     pub fn parse(manifest: &str) -> Result<Self> {
         let Manifest { model: models } =
             toml::from_str(manifest).map_err(|e| Error::Manifest(e.to_string()))?;
         validate(&models)?;
-        Ok(Self { models })
+        Ok(Self {
+            models,
+            unsupported: Vec::new(),
+        })
     }
 
     pub fn models(&self) -> &[ModelEntry] {
@@ -259,8 +290,27 @@ impl Registry {
     pub fn by_preset(&self, preset: &str) -> Result<&ModelEntry> {
         self.models
             .iter()
-            .find(|m| m.preset == preset)
+            .find(|m| m.preset.as_deref() == Some(preset))
             .ok_or_else(|| Error::UnknownModel(preset.to_owned()))
+    }
+
+    /// The runnable model a preset name or id refers to.
+    pub fn find(&self, preset_or_id: &str) -> Result<&ModelEntry> {
+        self.by_preset(preset_or_id)
+            .or_else(|_| self.get(preset_or_id))
+            .map_err(
+                |unknown| match self.unsupported.iter().find(|m| m.id == preset_or_id) {
+                    Some(m) => Error::UnsupportedModel {
+                        id: m.id.clone(),
+                        arch: m.arch.clone(),
+                    },
+                    None => unknown,
+                },
+            )
+    }
+
+    pub fn unsupported(&self) -> &[UnsupportedModel] {
+        &self.unsupported
     }
 }
 
@@ -271,8 +321,10 @@ fn validate(models: &[ModelEntry]) -> Result<()> {
         if !ids.insert(m.id.as_str()) {
             return Err(Error::Manifest(format!("duplicate model id `{}`", m.id)));
         }
-        if !presets.insert(m.preset.as_str()) {
-            return Err(Error::Manifest(format!("duplicate preset `{}`", m.preset)));
+        if let Some(preset) = &m.preset
+            && !presets.insert(preset.as_str())
+        {
+            return Err(Error::Manifest(format!("duplicate preset `{preset}`")));
         }
         if m.status == Status::QualityEvaluated && m.quality.is_none() {
             return Err(Error::Manifest(format!(
@@ -304,7 +356,7 @@ mod tests {
     fn embedded_manifest_parses_with_the_seed_model() {
         let registry = Registry::embedded().unwrap();
         let model = registry.get("mel-roformer-vocals").unwrap();
-        assert_eq!(model.preset, "best");
+        assert_eq!(model.preset.as_deref(), Some("best"));
         assert_eq!(model.status, Status::QualityEvaluated);
         let ChunkParams::Roformer(chunk) = &model.chunk else {
             panic!("expected Roformer chunk params");
@@ -315,6 +367,36 @@ mod tests {
         );
         assert_eq!(model.files[&Precision::Fp16].vram_per_chunk_mib, 6435);
         assert_eq!(registry.by_preset("best").unwrap().id, model.id);
+    }
+
+    #[test]
+    fn embedded_registry_holds_the_presets_and_the_uvr_models() {
+        let registry = Registry::embedded().unwrap();
+        let ids: HashSet<_> = registry.models().iter().map(|m| &m.id).collect();
+        assert_eq!((registry.models().len(), ids.len()), (32, 32));
+        assert!(registry.unsupported().iter().all(|m| !ids.contains(&m.id)));
+    }
+
+    #[test]
+    fn find_takes_a_preset_or_an_id() {
+        let registry = Registry::embedded().unwrap();
+        assert_eq!(registry.find("best").unwrap().id, "mel-roformer-vocals");
+        let uvr = registry.find("UVR-MDX-NET-Inst_HQ_1").unwrap();
+        assert_eq!(uvr.name.as_deref(), Some("UVR-MDX-NET Inst HQ 1"));
+        assert_eq!(uvr.preset, None);
+    }
+
+    #[test]
+    fn find_tells_an_unsupported_model_from_an_unknown_one() {
+        let registry = Registry::embedded().unwrap();
+        let unknown = registry.find("nope").unwrap_err();
+        assert!(matches!(unknown, Error::UnknownModel(_)), "{unknown}");
+        let unsupported = registry.find("1_HP-UVR").unwrap_err();
+        assert_eq!(unsupported.kind(), crate::ErrorKind::Input);
+        assert_eq!(
+            unsupported.to_string(),
+            "model 1_HP-UVR (VR) is not supported yet"
+        );
     }
 
     #[test]
@@ -337,7 +419,7 @@ mod tests {
     }
 
     fn manifest_with(arch: &str, chunk: &str) -> String {
-        EMBEDDED
+        MODELS
             .replace(
                 "arch = \"mel-band-roformer\"",
                 &format!("arch = \"{arch}\""),
@@ -405,8 +487,8 @@ mod tests {
 
     /// The `best` entry alone, with the given status and text inserted before its files.
     fn manifest_with_quality(status: &str, quality: &str) -> String {
-        let second = EMBEDDED.rfind("[[model]]").unwrap();
-        let best = &EMBEDDED[..second];
+        let second = MODELS.rfind("[[model]]").unwrap();
+        let best = &MODELS[..second];
         let start = best.find("[model.quality]").unwrap();
         let end = best.find("[model.chunk]").unwrap();
         format!("{}{}", &best[..start], &best[end..])
@@ -450,12 +532,12 @@ mod tests {
     #[test]
     fn broken_manifests_are_rejected() {
         assert!(Registry::parse("[[model]]\nid = 'x'").is_err());
-        let embedded = EMBEDDED.replace(
+        let embedded = MODELS.replace(
             "858157e686b5af462309fdd99328513c69c3402866a5672822688426ca079e66",
             "abc",
         );
         assert!(Registry::parse(&embedded).is_err());
-        let doubled = format!("{EMBEDDED}\n{EMBEDDED}");
+        let doubled = format!("{MODELS}\n{MODELS}");
         assert!(Registry::parse(&doubled).is_err());
     }
 }

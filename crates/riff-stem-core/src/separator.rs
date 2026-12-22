@@ -80,9 +80,7 @@ impl Separator {
     /// Loads with the given machine facts and registry. `events` gets downloads, queueing and device fallbacks.
     pub fn load_on(host: &Host, options: &Options, events: &mut dyn FnMut(Event)) -> Result<Self> {
         let registry = &host.registry;
-        let model = registry
-            .by_preset(&options.model)
-            .or_else(|_| registry.get(&options.model))?;
+        let model = registry.find(&options.model)?;
         // Checked before anything downloads.
         stem_names(&model.stems)?;
         keep(&model.stems, options.stems.as_deref())?;

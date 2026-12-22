@@ -43,3 +43,7 @@ Behaviour decisions made during implementation. Tags such as P7, D5 or L3 #03 na
 - 2026-12-22 · L7 · P5 · Model id is the UVR file stem. `--model <id>` conflicts with `--preset`; `--preset` still takes a preset or id. UVR entries report `preset: ""`.
 - 2026-12-22 · L7 · P9 · No `--segment-size`: the checked MDX graphs have a fixed length (128, 256 or 512 frames), and only UVR's PyTorch conversion changes it.
 - 2026-12-22 · L7 · P11 · MP3 output is 320 kbps CBR through `mp3lame-encoder` (LGPL-3.0, builds LAME from source and links it statically), with a licence notice in `README.md`.
+- 2026-12-23 · L8 · D1 · Only bare `riff-stem` prompts, and only with stdin, stdout and stderr all terminals and no `--json`; otherwise it exits 2 naming `separate <INPUTS>`. `separate` without inputs never prompts, so scripts and agents cannot hang on a question.
+- 2026-12-23 · L8 · D2 · Saved settings are one `settings.json` in `RIFF_STEM_CONFIG`, else the platform config directory, resolved like the cache root (no `dirs` crate), JSON via `serde_json`, written to a temp file and renamed. `cache clear` never touches it.
+- 2026-12-23 · L8 · D4 · Precedence: explicit flag, then `--settings`, then the default. An explicit `--model` or `--preset` drops the saved stems, overlap and denoise, which belong to the saved model. A saved denoise cannot be switched off by a flag (no `--no-denoise`).
+- 2026-12-23 · L8 · `main.rs` passes unlocked stdin, stdout and stderr: the prompts use the same streams and the stdin lock is not reentrant.

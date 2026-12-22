@@ -101,6 +101,9 @@ fn on_path(file: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// The longest row name, `auto device`, so the lines after the table align with it.
+const NAME_WIDTH: usize = 11;
+
 /// Terminal text.
 pub fn human(report: &DoctorReport) -> String {
     render(report, None)
@@ -139,16 +142,6 @@ fn render(report: &DoctorReport, width: Option<u16>) -> String {
             format!("{} ({})", download.what, table::size(download.bytes)),
         ));
     }
-    let mut paths = vec![report.cache.root.as_str()];
-    rows.push(("cache", report.cache.root.clone()));
-    rows.push(("cache size", table::size(report.cache.bytes)));
-    for (name, path) in [
-        ("yt-dlp", &report.tools.yt_dlp),
-        ("deno", &report.tools.deno),
-    ] {
-        paths.extend(path.as_deref());
-        rows.push((name, path.clone().unwrap_or_else(|| "not found".to_owned())));
-    }
 
     let mut table = table::new(width);
     for (name, value) in &rows {
@@ -157,10 +150,17 @@ fn render(report: &DoctorReport, width: Option<u16>) -> String {
     if let Some(names) = table.column_mut(0) {
         names.set_constraint(ColumnConstraint::ContentWidth);
     }
-    // Wide enough for the longest path, so that no path is broken and each can be copied.
-    let longest = paths.iter().map(|path| path.chars().count()).max();
-    table::at_least(&mut table, 1, longest.unwrap_or(0));
-    table::render(table)
+
+    // Outside the table, which would break a long path: a broken path cannot be copied.
+    let shown = |path: &Option<String>| path.clone().unwrap_or_else(|| "not found".to_owned());
+    let lines = [
+        ("cache", report.cache.root.clone()),
+        ("cache size", table::size(report.cache.bytes)),
+        ("yt-dlp", shown(&report.tools.yt_dlp)),
+        ("deno", shown(&report.tools.deno)),
+    ]
+    .map(|(name, value)| format!("{name:<NAME_WIDTH$}  {value}"));
+    format!("{}\n{}", table::render(table), lines.join("\n"))
 }
 
 #[cfg(test)]
@@ -173,7 +173,7 @@ mod tests {
         let report = DoctorReport {
             status: Status::Ok,
             gpu: None,
-            gpu_error: Some("nvidia-smi was not found".to_owned()),
+            gpu_error: Some(format!("nvidia-smi was not found{}", " on PATH".repeat(12))),
             auto: "cpu".to_owned(),
             downloads: Vec::new(),
             cache: CacheUsage {
@@ -192,5 +192,11 @@ mod tests {
         assert!(text.contains("nothing needs downloading"), "{text}");
         assert!(text.contains("1.5 GB"), "{text}");
         assert!(text.contains(&root), "{text}");
+        // Only the path may be wider than the terminal.
+        assert!(
+            text.lines()
+                .all(|line| line.contains(&root) || line.chars().count() <= 80),
+            "{text}"
+        );
     }
 }

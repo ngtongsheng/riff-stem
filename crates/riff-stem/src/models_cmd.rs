@@ -207,6 +207,10 @@ fn listing(models: &[ModelInfo], width: Option<u16>) -> String {
             table.add_row([&model.id, &model.arch]);
         }
         keep_ids_whole(&mut table);
+        // Squeezed beside long ids on a narrow terminal, it would wrap one letter to a line.
+        if let Some(arch) = table.column_mut(1) {
+            arch.set_constraint(ColumnConstraint::ContentWidth);
+        }
         tables.push(table::render(table));
     }
     tables.join("\n\n")
@@ -341,6 +345,19 @@ mod tests {
         }
         assert!(
             text.lines().all(|line| line.chars().count() <= 80),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_narrow_terminal_does_not_squeeze_the_unsupported_arch() {
+        let id = "model_bs_roformer_ep_317_sdr_12.9755";
+        let models = vec![model(id, "BS-Roformer", "", false)];
+        let text = render(&report(ModelsAction::List, models, None), Some(40));
+
+        assert!(
+            text.lines()
+                .any(|line| line.contains(id) && line.contains("BS-Roformer")),
             "{text}"
         );
     }

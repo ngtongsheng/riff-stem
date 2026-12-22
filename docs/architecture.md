@@ -21,7 +21,9 @@ Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpecte
 ## One `separate` run
 
 1. [`lib.rs`](../crates/riff-stem/src/lib.rs) parses the arguments ([`cli.rs`](../crates/riff-stem/src/cli.rs)) and picks
-   JSON or human output ([`output.rs`](../crates/riff-stem/src/output.rs)).
+   JSON or human output ([`output.rs`](../crates/riff-stem/src/output.rs)). Bare `riff-stem` gets its arguments from the
+   [guided run](#guided-run). [`run_options.rs`](../crates/riff-stem/src/run_options.rs) merges flags, saved settings and
+   defaults.
 2. [`inputs.rs`](../crates/riff-stem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
 3. For each input, [`separate_cmd.rs`](../crates/riff-stem/src/separate_cmd.rs):
    - reads a URL through [`source.rs`](../crates/riff-stem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
@@ -42,6 +44,32 @@ Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpecte
    never looks finished.
 7. The CLI prints one report with a result per input; [`exit.rs`](../crates/riff-stem/src/exit.rs) maps it to the
    exit code.
+
+## Guided run
+
+[`guided_cmd.rs`](../crates/riff-stem/src/guided_cmd.rs) prompts only when stdin, stdout and stderr are terminals and
+`--json` is absent. [`wizard/`](../crates/riff-stem/src/wizard/mod.rs) turns the answers into `separate` arguments, which
+go through the same parser and run as typed ones:
+
+- [`state.rs`](../crates/riff-stem/src/wizard/state.rs): which question comes next and which flags the answers stand for.
+  Pure, so tests answer it without a terminal.
+- [`question.rs`](../crates/riff-stem/src/wizard/question.rs): a question and the check its reply must pass.
+- [`prompts.rs`](../crates/riff-stem/src/wizard/prompts.rs): the only file that draws prompts (`cliclack`).
+- [`command.rs`](../crates/riff-stem/src/wizard/command.rs): the equivalent command, quoted for the shell.
+
+A new method adds its questions in `method_settings` and their flags in `Wizard::flags`.
+
+## Saved settings
+
+[`settings.rs`](../crates/riff-stem/src/settings.rs) owns `settings.json`: named settings and the folders of the last
+guided run. It lives in `RIFF_STEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
+temporary file and renames it.
+
+## Human output
+
+On a terminal, events draw progress bars ([`progress_bars.rs`](../crates/riff-stem/src/progress_bars.rs)), and
+`models list` and `doctor` print tables ([`table.rs`](../crates/riff-stem/src/table.rs)) fitted to its width. Neither
+appears in JSON output.
 
 ## ONNX Runtime is process-wide
 

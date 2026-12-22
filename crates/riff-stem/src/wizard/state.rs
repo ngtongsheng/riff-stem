@@ -287,9 +287,14 @@ fn model(models: &[&ModelEntry]) -> Question {
         .iter()
         .map(|model| {
             let stems = model.stems.join(" + ");
+            // The filter only searches labels, and the id is what `models list` and `--model` show.
+            let label = match &model.name {
+                Some(name) if *name != model.id => format!("{name} ({})", model.id),
+                _ => model.id.clone(),
+            };
             Choice {
                 value: model.id.clone(),
-                label: model.name.as_ref().unwrap_or(&model.id).clone(),
+                label,
                 hint: match &model.preset {
                     Some(preset) => format!("preset {preset}, {stems}"),
                     None => stems,
@@ -509,6 +514,23 @@ mod tests {
         assert_eq!(args, ["separate", URL, "--out", "last-stems"]);
         let (_, args) = guided(&[(Topic::Out, text("."))], Some(last));
         assert_eq!(args, ["separate", URL]);
+    }
+
+    #[test]
+    fn every_model_can_be_filtered_by_its_id() {
+        let (asked, _) = guided(&[(Topic::Method, choice("mdx-net"))], None);
+        let model = asked.iter().find(|q| q.topic == Topic::Model).unwrap();
+        let Kind::Choice { choices, .. } = &model.kind else {
+            panic!("{model:?}");
+        };
+        for c in choices {
+            assert!(c.label.contains(&c.value), "{}: {}", c.value, c.label);
+        }
+        let kara = choices
+            .iter()
+            .find(|c| c.value == "UVR_MDXNET_KARA_2")
+            .unwrap();
+        assert_eq!(kara.label, "UVR-MDX-NET Karaoke 2 (UVR_MDXNET_KARA_2)");
     }
 
     #[test]

@@ -7,6 +7,9 @@ description: Split a song into vocals and instrumental stems with the riff-stem 
 
 Pass `--json` on every call: stdout is then exactly one JSON object and stderr is NDJSON events.
 
+Always pass a command and flags. Bare `riff-stem` asks questions, which is for a person at a terminal; without a terminal
+or with `--json` it exits 2.
+
 ## Commands
 
 | Task | Command |
@@ -21,10 +24,15 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 | Pick a model by id | add `--model <id>` (not together with `--preset`) |
 | MDX-Net settings | add `--overlap <0 to 0.99>` (model default 0.25), `--denoise` (twice the model time) |
 | Pin the device or precision | `--device auto\|cuda\|coreml\|cpu`, `--precision auto\|fp32\|fp16` |
+| Use settings the user saved | add `--settings <NAME>`, only when the user names one (unknown name: exit code 2) |
+| Save settings for the user | add `--save-as <NAME>`, only when the user asks (replaces that name) |
 | Models: list, download, remove | `riff-stem --json models list`, `models pull best`, `models rm <id>` |
 | Also list unsupported models | `riff-stem --json models list --all` |
 | GPU, pending downloads, tools | `riff-stem --json doctor` |
 | Cache: locate, empty | `riff-stem --json cache dir`, `cache clear` (deletes models and libraries, no prompt) |
+
+With `--settings`, a flag you pass wins over the saved value, and `--model` or `--preset` also drops the saved stems,
+overlap and denoise. Without `--settings`, saved settings are never applied.
 
 `--preset` takes a preset or model id from `models list`. Both presets output `vocals` and `instrumental`:
 

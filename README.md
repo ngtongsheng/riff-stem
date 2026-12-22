@@ -8,7 +8,8 @@ sites yt-dlp supports) or stdin, and downloads the models, GPU libraries, yt-dlp
 riff-stem separate song.mp3 --out stems
 ```
 
-This writes `stems/song.vocals.wav` and `stems/song.instrumental.wav`.
+This writes `stems/song.vocals.wav` and `stems/song.instrumental.wav`. To be asked instead, type `riff-stem` alone in a
+terminal ([guided run](#guided-run)).
 
 ## Install
 
@@ -73,6 +74,36 @@ The cache is `%LOCALAPPDATA%\\riff-stem` on Windows, `~/Library/Caches/riff-stem
 (or `$XDG_CACHE_HOME/riff-stem`) on Linux. Set `RIFF_STEM_CACHE` to move it.
 
 ## Use
+
+### Guided run
+
+```sh
+riff-stem
+```
+
+With no arguments in a terminal, riff-stem asks for the input, output folder, format, method, model (type to filter by
+name or id), the method's settings, which stems to keep, whether to use the GPU, whether to run only a 30 s sample and a
+name to save the settings under. It then prints the same run as a `riff-stem separate` command and runs it, with
+progress bars. It remembers the last input and output folders: a bare file name is also looked up in the first, and the
+second is the default output folder. Esc or Ctrl-C at a question runs nothing
+and exits 130. Without a terminal, or with `--json`, bare `riff-stem` asks nothing and exits 2.
+
+### Saved settings
+
+```sh
+riff-stem separate song.mp3 --model UVR_MDXNET_KARA_2 --stems instrumental --out stems --save-as kara
+riff-stem separate other.mp3 --settings kara
+```
+
+- `--save-as <NAME>` saves the output folder, format, preset or model, stems, overlap, denoise, device and precision,
+  then runs. A name that exists is replaced. Inputs, `--sample`, `--force`, `--max-memory` and `--yt-dlp` are not saved.
+- `--settings <NAME>` applies them. A flag on the command line wins; `--model` or `--preset` also drops the saved stems,
+  overlap and denoise. A saved denoise cannot be switched off by a flag. An unknown name exits 2.
+- Saved settings and the guided run's folders are in `settings.json`, in `%APPDATA%\riff-stem` on Windows,
+  `~/Library/Application Support/riff-stem` on macOS and `~/.config/riff-stem` (or `$XDG_CONFIG_HOME/riff-stem`) on
+  Linux. Set `RIFF_STEM_CONFIG` to use another folder. Only `--save-as` and the guided run write it, and `cache clear` does not touch it.
+
+### Commands
 
 ```sh
 riff-stem separate song.mp3 --out stems

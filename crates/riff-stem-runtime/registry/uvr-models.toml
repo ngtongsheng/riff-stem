@@ -7,7 +7,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -22,7 +22,7 @@ file = "UVR-MDX-NET-Inst_HQ_1.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_1.onnx"
 size = 66759214
 sha256 = "38a045c4ded87e3bf97b609ec5be7910e8a7cecec455f507227ab12b5e29f7f9"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "UVR-MDX-NET-Inst_HQ_2"
@@ -31,7 +31,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -46,7 +46,7 @@ file = "UVR-MDX-NET-Inst_HQ_2.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_2.onnx"
 size = 66759214
 sha256 = "197f8ab296df850f961e68c595f6649acb7d9e621b5600b460f3458967299112"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2361
 
 [[model]]
 id = "UVR-MDX-NET-Inst_HQ_3"
@@ -55,7 +55,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -70,7 +70,7 @@ file = "UVR-MDX-NET-Inst_HQ_3.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_3.onnx"
 size = 66759214
 sha256 = "317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "UVR-MDX-NET-Inst_HQ_4"
@@ -79,7 +79,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 5120
@@ -94,7 +94,7 @@ file = "UVR-MDX-NET-Inst_HQ_4.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_4.onnx"
 size = 59074342
 sha256 = "3c4b5b9b05090fdf238f38ba5046813982d50e2a652e9cb3324ea79720c3c9c8"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2025
 
 [[model]]
 id = "UVR-MDX-NET-Inst_HQ_5"
@@ -103,7 +103,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 5120
@@ -118,7 +118,7 @@ file = "UVR-MDX-NET-Inst_HQ_5.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_5.onnx"
 size = 59074342
 sha256 = "811cb24095d865763752310848b7ec86aeede0626cb05749ab35350e46897000"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2027
 
 [[model]]
 id = "UVR_MDXNET_Main"
@@ -127,7 +127,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -142,7 +142,7 @@ file = "UVR_MDXNET_Main.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_Main.onnx"
 size = 66759214
 sha256 = "8289784cda38543ff431add4070662813311a8cccfc0112ca82f76d9dba2b4ca"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "UVR-MDX-NET-Inst_Main"
@@ -151,7 +151,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 5120
@@ -166,7 +166,7 @@ file = "UVR-MDX-NET-Inst_Main.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_Main.onnx"
 size = 52786726
 sha256 = "8ab401dfe4a548b87deb64f975294bd56ff946aa32903f53b4b24bb13b2cce1e"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1665
 
 [[model]]
 id = "UVR_MDXNET_1_9703"
@@ -175,7 +175,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -190,7 +190,7 @@ file = "UVR_MDXNET_1_9703.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_1_9703.onnx"
 size = 29704436
 sha256 = "229ad3bb96a037e89d8ed86732d6d3675856e6a07c3e3f02896eac01ec7ee4be"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "UVR_MDXNET_2_9682"
@@ -199,7 +199,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -214,7 +214,7 @@ file = "UVR_MDXNET_2_9682.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_2_9682.onnx"
 size = 29704436
 sha256 = "1deb7295acd3206bc9582a5d92f1b0a74bf3f41c7c1fb78a0ac0123cde4372db"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "UVR_MDXNET_3_9662"
@@ -223,7 +223,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -238,7 +238,7 @@ file = "UVR_MDXNET_3_9662.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_3_9662.onnx"
 size = 29704436
 sha256 = "e02220e80d8253f4c2209f8924298b2b686bbdf2868b788ff5500fb9bd94aadc"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "UVR-MDX-NET-Inst_1"
@@ -247,7 +247,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -262,7 +262,7 @@ file = "UVR-MDX-NET-Inst_1.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_1.onnx"
 size = 66759214
 sha256 = "6ca53f94b7a0cbb04fcfcc8f3ea5ec1ae22cd8ad044f5e673588859f83976f5e"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "UVR-MDX-NET-Inst_2"
@@ -271,7 +271,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -286,7 +286,7 @@ file = "UVR-MDX-NET-Inst_2.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_2.onnx"
 size = 66759214
 sha256 = "e3a96a664d28b52db9def0a9cae9a16dbb524d8325bfe8f0ac64ac5d231456bc"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2373
 
 [[model]]
 id = "UVR-MDX-NET-Inst_3"
@@ -295,7 +295,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -310,7 +310,7 @@ file = "UVR-MDX-NET-Inst_3.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_3.onnx"
 size = 66759214
 sha256 = "2b7834e2972158d8c9864e7376e3a7d084079c80a23f38dc31c4b0a4e901a1cb"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "UVR_MDXNET_KARA"
@@ -319,7 +319,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -334,7 +334,7 @@ file = "UVR_MDXNET_KARA.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_KARA.onnx"
 size = 29704436
 sha256 = "e3167c87333a48548413e972a286bf40bf5694001d2853861eb1435953f02d63"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "UVR_MDXNET_KARA_2"
@@ -343,7 +343,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 5120
@@ -358,7 +358,7 @@ file = "UVR_MDXNET_KARA_2.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_KARA_2.onnx"
 size = 52786726
 sha256 = "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1665
 
 [[model]]
 id = "UVR_MDXNET_9482"
@@ -367,7 +367,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -382,7 +382,7 @@ file = "UVR_MDXNET_9482.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_9482.onnx"
 size = 29704436
 sha256 = "f4f365207c56deb115bceedff3ad8fe98a751c745f9e370cecec6226b8b47184"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "UVR-MDX-NET-Voc_FT"
@@ -391,7 +391,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -406,7 +406,7 @@ file = "UVR-MDX-NET-Voc_FT.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Voc_FT.onnx"
 size = 66762490
 sha256 = "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "Kim_Vocal_1"
@@ -415,7 +415,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -430,7 +430,7 @@ file = "Kim_Vocal_1.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Vocal_1.onnx"
 size = 66759214
 sha256 = "f313140ef8fecc3041881b60ecb993d985a0281a138b2fb634aa8901aebc38cb"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "Kim_Vocal_2"
@@ -439,7 +439,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -454,7 +454,7 @@ file = "Kim_Vocal_2.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Vocal_2.onnx"
 size = 66759214
 sha256 = "ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2373
 
 [[model]]
 id = "Kim_Inst"
@@ -463,7 +463,7 @@ arch = "mdx-net"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 7680
@@ -478,7 +478,7 @@ file = "Kim_Inst.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Inst.onnx"
 size = 66759214
 sha256 = "86b1940e7122fbdd2beadc65507cbff6c352d79012a8a7e60d56db98532af5f7"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2371
 
 [[model]]
 id = "Reverb_HQ_By_FoxJoy"
@@ -487,7 +487,7 @@ arch = "mdx-net"
 stems = ["reverb", "no_reverb"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -502,7 +502,7 @@ file = "Reverb_HQ_By_FoxJoy.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Reverb_HQ_By_FoxJoy.onnx"
 size = 66780123
 sha256 = "233bb5c6aaa365e568659a0a81211746fa881f8f47f82d9e864fce1f7692db80"
-vram_per_chunk_mib = 4504
+vram_per_chunk_mib = 4395
 
 [[model]]
 id = "UVR-MDX-NET_Crowd_HQ_1"
@@ -511,7 +511,7 @@ arch = "mdx-net"
 stems = ["no_crowd", "crowd"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 5120
@@ -526,7 +526,7 @@ file = "UVR-MDX-NET_Crowd_HQ_1.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET_Crowd_HQ_1.onnx"
 size = 59074342
 sha256 = "313b7bf869c411fdafe005cf0d5a635c405cb3d0df137178a64091952d75225c"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 2025
 
 [[model]]
 id = "kuielab_a_vocals"
@@ -535,7 +535,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -550,7 +550,7 @@ file = "kuielab_a_vocals.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_vocals.onnx"
 size = 29703204
 sha256 = "daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721"
-vram_per_chunk_mib = 4504
+vram_per_chunk_mib = 2093
 
 [[model]]
 id = "kuielab_a_other"
@@ -559,7 +559,7 @@ arch = "mdx-net"
 stems = ["other", "no_other"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 8192
@@ -574,7 +574,7 @@ file = "kuielab_a_other.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_other.onnx"
 size = 29703204
 sha256 = "7b67a1dcb5f232153528c59960b4c7bf8dc736b8114de360af0e719633f53358"
-vram_per_chunk_mib = 4504
+vram_per_chunk_mib = 2093
 
 [[model]]
 id = "kuielab_a_bass"
@@ -583,7 +583,7 @@ arch = "mdx-net"
 stems = ["bass", "no_bass"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 16384
@@ -598,7 +598,7 @@ file = "kuielab_a_bass.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_bass.onnx"
 size = 29703204
 sha256 = "0c3e77b9963185b1ea6bb46a4b8924137d9370fc1ccdefec7b1b416ef550dcaa"
-vram_per_chunk_mib = 4504
+vram_per_chunk_mib = 2093
 
 [[model]]
 id = "kuielab_a_drums"
@@ -607,7 +607,7 @@ arch = "mdx-net"
 stems = ["drums", "no_drums"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 4096
@@ -622,7 +622,7 @@ file = "kuielab_a_drums.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_a_drums.onnx"
 size = 29703204
 sha256 = "40f586b7091934dd6f5563f0cba8f14bad57ce88440da1098bf388ea716c2901"
-vram_per_chunk_mib = 4504
+vram_per_chunk_mib = 2093
 
 [[model]]
 id = "kuielab_b_vocals"
@@ -631,7 +631,7 @@ arch = "mdx-net"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 6144
@@ -646,7 +646,7 @@ file = "kuielab_b_vocals.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_b_vocals.onnx"
 size = 29703204
 sha256 = "9b7dcb9d878acb0f3e64ff3fd27750faae96577013f6d50f5996875bf4250713"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "kuielab_b_other"
@@ -655,7 +655,7 @@ arch = "mdx-net"
 stems = ["other", "no_other"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 8192
@@ -670,7 +670,7 @@ file = "kuielab_b_other.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_b_other.onnx"
 size = 29703204
 sha256 = "b0d0b63950ac332333fea2d58f68c92fd3ab0aae071398c2a8beeae1ad15b655"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "kuielab_b_bass"
@@ -679,7 +679,7 @@ arch = "mdx-net"
 stems = ["bass", "no_bass"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 16384
@@ -694,7 +694,7 @@ file = "kuielab_b_bass.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_b_bass.onnx"
 size = 29703204
 sha256 = "b4b7080fe501d0bece62076c5d4eda4d6590c5207ed78ec84a57bac0740a061d"
-vram_per_chunk_mib = 2252
+vram_per_chunk_mib = 1185
 
 [[model]]
 id = "kuielab_b_drums"
@@ -703,7 +703,7 @@ arch = "mdx-net"
 stems = ["drums", "no_drums"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 n_fft = 4096
@@ -718,4 +718,4 @@ file = "kuielab_b_drums.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/kuielab_b_drums.onnx"
 size = 21930313
 sha256 = "a6fecee758059b33ed99f6dabba297439b3e7cacfac4b1097bd324aff8052208"
-vram_per_chunk_mib = 1126
+vram_per_chunk_mib = 753

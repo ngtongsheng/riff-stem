@@ -7,6 +7,9 @@ input/output for chunk 0 as chunk0_spec_in.npy / chunk0_spec_out.npy (L2 #02, D1
     uv run --project tools/reference python tools/reference/record_mdx.py
     uv run --project tools/reference python tools/reference/record_mdx.py \
         --model kuielab_a_vocals.onnx --segment-size 512 --out mdx-kuielab-a-vocals
+
+--quick separates the clip once through the file path and writes only file-pipeline/ and quick.json, which names each
+stem's file, the model's own stem first (used by tools/catalog/verify_mdx.py).
 """
 
 import argparse
@@ -26,6 +29,7 @@ args_parser = argparse.ArgumentParser()
 args_parser.add_argument("--model", default="UVR-MDX-NET-Voc_FT.onnx", help="file in scratch/models/audio-separator/")
 args_parser.add_argument("--segment-size", type=int, default=256, help="frames per chunk")
 args_parser.add_argument("--out", default="mdx-cpu", help="directory under scratch/ref/")
+args_parser.add_argument("--quick", action="store_true", help="one file run, no warm runs or chunk dumps")
 ARGS = args_parser.parse_args()
 
 MODEL_FILE = ARGS.model
@@ -84,6 +88,24 @@ def record_chunk0(inst, mix: np.ndarray) -> dict:
     return {"input_shape": list(spec_in.shape), "output_shape": list(spec_out.shape), "chunk_index": 0, "start": 0}
 
 
+def record_quick(separator: Separator) -> None:
+    """One file-path run. quick.json is written last, so its presence means the reference is complete."""
+    inst = separator.model_instance
+    files = [Path(f).name for f in separator.separate(str(EVAL_DIR / "mix.wav"))]
+    stems = {name: next(f for f in files if f"_({name})_" in f) for name in (inst.primary_stem_name, inst.secondary_stem_name)}
+    quick = {
+        "audio_separator": "0.49.1",
+        "model_sha256": sha256(MODEL_DIR / MODEL_FILE),
+        "n_fft": inst.n_fft,
+        "dim_f": inst.dim_f,
+        "dim_t": inst.dim_t,
+        "compensate": inst.compensate,
+        "stems": stems,
+    }
+    (OUT_DIR / "quick.json").write_text(json.dumps(quick, indent=2), newline="\n")
+    print(json.dumps(quick, indent=2))
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     audio, sample_rate = sf.read(EVAL_DIR / "mix.wav", dtype="float32", always_2d=True)
@@ -105,6 +127,11 @@ def main() -> None:
         raise SystemExit(f"requested cpu but audio-separator selected {inst.torch_device}")
     if inst.onnx_execution_provider != ["CPUExecutionProvider"]:
         raise SystemExit(f"expected the CPU execution provider, got {inst.onnx_execution_provider}")
+    if ARGS.quick:
+        if inst.uses_pytorch_inference:
+            raise SystemExit(f"--segment-size {ARGS.segment_size} is not the model's {inst.dim_t} frames")
+        record_quick(separator)
+        return
 
     # What separate() hands to demix: stereo (2, N), peak-normalised to 0.9 when above it.
     mix = inst.prepare_mix(audio)

@@ -25,6 +25,15 @@ pub struct Setting {
     pub stems: Option<Vec<String>>,
     pub overlap: Option<f64>,
     pub denoise: bool,
+    /// Absent, like the other VR settings, in files written before they existed.
+    #[serde(default)]
+    pub window: Option<u32>,
+    #[serde(default)]
+    pub aggression: Option<i32>,
+    #[serde(default)]
+    pub tta: bool,
+    #[serde(default)]
+    pub post_process: bool,
     pub device: DeviceArg,
     pub precision: PrecisionArg,
 }
@@ -39,6 +48,10 @@ impl Default for Setting {
             stems: None,
             overlap: None,
             denoise: false,
+            window: None,
+            aggression: None,
+            tta: false,
+            post_process: false,
             device: DeviceArg::Auto,
             precision: PrecisionArg::Auto,
         }
@@ -257,6 +270,16 @@ mod tests {
         save(&path, &settings).unwrap();
         assert_eq!(load(&path).unwrap(), settings);
         assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_setting_saved_before_the_vr_options_loads_with_their_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE);
+        let old = r#"{"version": 1, "presets": {"kara": {"out": null, "format": "wav", "model": "best",
+            "stems": null, "overlap": null, "denoise": false, "device": "auto", "precision": "auto"}}}"#;
+        fs::write(&path, old).unwrap();
+        assert_eq!(load(&path).unwrap().presets["kara"], Setting::default());
     }
 
     #[test]

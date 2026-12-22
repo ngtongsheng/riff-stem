@@ -34,6 +34,10 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
             stems: setting.stems,
             overlap: setting.overlap,
             denoise: setting.denoise,
+            window: setting.window,
+            aggression: setting.aggression,
+            tta: setting.tta,
+            post_process: setting.post_process,
             format: setting.format.into(),
             ..Options::default()
         },

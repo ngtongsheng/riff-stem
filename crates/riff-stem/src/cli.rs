@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use riff_stem_core::audio::Format;
+use riff_stem_core::{check_aggression, check_window};
 use riff_stem_runtime::{Device, DeviceRequest, Precision};
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +61,20 @@ pub struct SeparateArgs {
     /// Run the model on the inverted signal too and average, at twice the model time (MDX-Net models only).
     #[arg(long)]
     pub denoise: bool,
+    /// Frames the network sees at once: 320, 512 or 1024; smaller is slower (VR Architecture models only). Default: 320.
+    #[arg(long, value_name = "FRAMES", value_parser = parse_window)]
+    pub window: Option<u32>,
+    /// How strongly the model's own stem is extracted, -100 to 100 (VR Architecture models only). Default: 5.
+    #[arg(long, value_name = "N", value_parser = parse_aggression, allow_hyphen_values = true)]
+    pub aggression: Option<i32>,
+    /// Average with a second pass over shifted windows, at twice the model time (VR Architecture models only).
+    /// Default: off.
+    #[arg(long)]
+    pub tta: bool,
+    /// Give long passages that belong wholly to the model's own stem to it without leftovers (VR Architecture models
+    /// only). Default: off.
+    #[arg(long)]
+    pub post_process: bool,
     /// Process only 30 s from the middle of the track; outputs are named `<name>.sample.<stem>.<ext>`.
     #[arg(long)]
     pub sample: bool,
@@ -78,7 +93,7 @@ pub struct SeparateArgs {
     /// Apply the settings saved under NAME; a flag given here wins over them.
     #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
     pub settings: Option<String>,
-    /// Save this run's output folder, format, model, stems, overlap, denoise, device and precision as NAME.
+    /// Save this run's output folder, format, model and its method settings, stems, device and precision as NAME.
     #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
     pub save_as: Option<String>,
     /// Separate again even when matching outputs exist.
@@ -90,6 +105,22 @@ pub struct SeparateArgs {
     /// yt-dlp to use for URLs instead of the managed one.
     #[arg(long, value_name = "PATH")]
     pub yt_dlp: Option<PathBuf>,
+}
+
+pub fn parse_window(text: &str) -> Result<u32, String> {
+    let window = text
+        .parse()
+        .map_err(|_| format!("`{text}` is not 320, 512 or 1024"))?;
+    check_window(window).map_err(|e| e.to_string())?;
+    Ok(window)
+}
+
+pub fn parse_aggression(text: &str) -> Result<i32, String> {
+    let aggression = text
+        .parse()
+        .map_err(|_| format!("`{text}` is not a whole number, such as 5"))?;
+    check_aggression(aggression).map_err(|e| e.to_string())?;
+    Ok(aggression)
 }
 
 #[derive(Debug, Subcommand)]

@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use riff_stem::backend::UrlSource;
 use riff_stem::{Backend, Io, run};
 use riff_stem_core::{
-    ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator, SpecChunk,
+    ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator, SpecChunk, VrBand,
+    VrChunk, VrLayout,
 };
-use riff_stem_runtime::{Event, SourceMeta};
+use riff_stem_runtime::{Event, Registry, SourceMeta};
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -20,6 +21,50 @@ impl Network for Identity {
     fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
         Ok(batch.clone())
     }
+}
+
+/// A VR mask of ones: the input without the 128 frames of context on each side of a window.
+struct VrIdentity;
+
+impl Network for VrIdentity {
+    fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
+        const DROPPED: usize = 128;
+        let [items, channels, rows, window] = batch.shape();
+        let roi = window - 2 * DROPPED;
+        let mask = vec![1.0; items * channels * rows * roi];
+        Ok(SpecChunk::from_vec([items, channels, rows, roi], mask).unwrap())
+    }
+}
+
+/// One band over a tiny spectrum, so the VR maths stays cheap.
+fn tiny_vr() -> ChunkParams {
+    ChunkParams::Vr(VrChunk {
+        layout: VrLayout {
+            name: "test".to_owned(),
+            bins: 32,
+            sr: 44_100,
+            pre_filter_start: 31,
+            pre_filter_stop: 32,
+            mid_side: false,
+            mid_side_b2: false,
+            bands: vec![VrBand {
+                sr: 44_100,
+                hl: 16,
+                n_fft: 64,
+                crop_start: 0,
+                crop_stop: 32,
+                hpf_start: None,
+                hpf_stop: None,
+                lpf_start: None,
+                lpf_stop: None,
+                convert_channels: None,
+            }],
+        },
+        arch_size: 123_821,
+        nout: None,
+        nout_lstm: None,
+        v5_1: false,
+    })
 }
 
 #[derive(Default)]
@@ -62,13 +107,20 @@ impl Backend for Fake {
         if self.out_of_memory {
             return Err(Error::OutOfMemory("fake".to_owned()));
         }
+        let stems = ["vocals".to_owned(), "instrumental".to_owned()];
+        let registry = Registry::embedded().expect("the embedded registry parses");
+        let vr = registry
+            .find(&options.model)
+            .is_ok_and(|model| matches!(model.chunk, ChunkParams::Vr(_)));
+        if vr {
+            return Separator::with_network(Box::new(VrIdentity), &tiny_vr(), &stems, 1, options);
+        }
         let chunk = ChunkParams::Roformer(RoformerChunk {
             n_fft: 32,
             hop: 8,
             dim_t: 17,
             num_overlap: 4,
         });
-        let stems = ["vocals".to_owned(), "instrumental".to_owned()];
         Separator::with_network(Box::new(Identity), &chunk, &stems, 1, options)
     }
 
@@ -196,6 +248,25 @@ fn mdx_flags_on_another_model_are_an_input_error() {
         let ran = separate(&Fake::default(), dir.path(), &[], &args);
         assert_eq!(ran.code, 2, "{flags:?}");
         assert_eq!(ran.report["results"][0]["error"]["kind"], "input");
+    }
+}
+
+#[test]
+fn vr_flags_on_another_model_are_an_input_error() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    for flags in [
+        &["--window", "512"][..],
+        &["--aggression", "-5"],
+        &["--tta"],
+        &["--post-process"],
+    ] {
+        let args = [flags, &[text(&a)]].concat();
+        let ran = separate(&Fake::default(), dir.path(), &[], &args);
+        assert_eq!(ran.code, 2, "{flags:?}");
+        let error = &ran.report["results"][0]["error"];
+        assert_eq!(error["kind"], "input");
+        assert!(error["message"].as_str().unwrap().contains("VR"));
     }
 }
 
@@ -363,6 +434,20 @@ fn another_format_reruns() {
     let a = song(dir.path(), "a.wav");
     assert_separated(dir.path(), &[text(&a)]);
     assert_separated(dir.path(), &[text(&a), "--format", "flac"]);
+}
+
+#[test]
+fn another_vr_setting_reruns() {
+    let dir = TempDir::new().unwrap();
+    let a = song(dir.path(), "a.wav");
+    let run = ["--model", "UVR-DeNoise-Lite", text(&a)];
+    assert_separated(dir.path(), &run);
+    assert_cached(dir.path(), &run);
+    for flag in ["--aggression=-5", "--window=512", "--tta", "--post-process"] {
+        let changed = [&run[..], &[flag]].concat();
+        assert_separated(dir.path(), &changed);
+        assert_cached(dir.path(), &changed);
+    }
 }
 
 #[test]

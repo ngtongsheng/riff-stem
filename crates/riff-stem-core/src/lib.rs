@@ -24,4 +24,4 @@ pub use riff_stem_runtime::{
 pub use separator::{
     Options, Separator, Stem, StemAudio, Stems, check_overlap, separate, separate_pcm,
 };
-pub use vr::{check_aggression, check_window};
+pub use vr::{DEFAULT_AGGRESSION, DEFAULT_WINDOW, check_aggression, check_window};

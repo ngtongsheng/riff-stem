@@ -46,6 +46,15 @@ pub struct Key {
     overlap: Option<f64>,
     #[serde(default)]
     denoise: bool,
+    /// Absent, like the three below, in sidecars written before the VR options existed.
+    #[serde(default)]
+    window: Option<u32>,
+    #[serde(default)]
+    aggression: Option<i32>,
+    #[serde(default)]
+    tta: bool,
+    #[serde(default)]
+    post_process: bool,
     /// Absent in sidecars written before `--sample` existed.
     #[serde(default)]
     sample: bool,
@@ -67,6 +76,10 @@ impl Key {
             stems,
             overlap: options.overlap,
             denoise: options.denoise,
+            window: options.window,
+            aggression: options.aggression,
+            tta: options.tta,
+            post_process: options.post_process,
             sample,
             format: match options.format {
                 Format::Wav => "wav",
@@ -235,6 +248,10 @@ mod tests {
         let fields = json.as_object_mut().unwrap();
         fields.remove("overlap");
         fields.remove("denoise");
+        fields.remove("window");
+        fields.remove("aggression");
+        fields.remove("tta");
+        fields.remove("post_process");
         fields.remove("sample");
         let old: Key = serde_json::from_value(json).unwrap();
         assert!(old.matches(&key(None)));

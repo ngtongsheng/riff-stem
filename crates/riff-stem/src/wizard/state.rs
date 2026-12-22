@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use clap::ValueEnum;
+use riff_stem_core::{DEFAULT_AGGRESSION, DEFAULT_WINDOW};
 use riff_stem_runtime::{ChunkParams, ModelEntry, Registry};
 
 use super::question::{Check, Choice, Kind, Question, Reply, Topic};
@@ -124,6 +125,10 @@ impl<'a> Wizard<'a> {
             Topic::Format => flag("--format", value),
             Topic::Overlap => flag("--overlap", value),
             Topic::Denoise => vec!["--denoise".to_owned()],
+            Topic::Window => flag("--window", value),
+            Topic::Aggression => flag("--aggression", value),
+            Topic::Tta => vec!["--tta".to_owned()],
+            Topic::PostProcess => vec!["--post-process".to_owned()],
             Topic::Keep => flag("--stems", value),
             Topic::Gpu => flag("--device", "cpu"),
             Topic::Sample => vec!["--sample".to_owned()],
@@ -136,7 +141,8 @@ impl<'a> Wizard<'a> {
 fn method_settings(model: &ModelEntry) -> Vec<Question> {
     match &model.chunk {
         ChunkParams::Mdx(chunk) => vec![overlap(chunk.overlap), denoise()],
-        ChunkParams::Roformer(_) | ChunkParams::Vr(_) => Vec::new(),
+        ChunkParams::Roformer(_) => Vec::new(),
+        ChunkParams::Vr(_) => vec![window(), aggression(), tta(), post_process()],
     }
 }
 
@@ -250,12 +256,7 @@ fn format_value(format: FormatArg) -> String {
 fn method(registry: &Registry) -> Question {
     let mut firsts: Vec<&ModelEntry> = Vec::new();
     let default = registry.find(&Setting::default().model).ok();
-    // VR models are listed but cannot run yet.
-    let runnable = registry
-        .models()
-        .iter()
-        .filter(|model| !matches!(model.chunk, ChunkParams::Vr(_)));
-    for model in default.into_iter().chain(runnable) {
+    for model in default.into_iter().chain(registry.models()) {
         if firsts.iter().all(|first| first.arch != model.arch) {
             firsts.push(model);
         }
@@ -336,6 +337,55 @@ fn overlap(own: f64) -> Question {
 fn denoise() -> Question {
     let kind = Kind::Confirm { default: false };
     question(Topic::Denoise, "Denoise?", "takes twice the time", kind)
+}
+
+fn window() -> Question {
+    let choices = [320, 512, 1024]
+        .map(|frames: u32| Choice {
+            value: frames.to_string(),
+            label: frames.to_string(),
+            hint: String::new(),
+        })
+        .into();
+    let kind = Kind::Choice {
+        choices,
+        default: DEFAULT_WINDOW.to_string(),
+        filterable: false,
+    };
+    question(Topic::Window, "Window size", "smaller is slower", kind)
+}
+
+fn aggression() -> Question {
+    let kind = Kind::Text {
+        default: Some(DEFAULT_AGGRESSION.to_string()),
+        check: Check::Aggression,
+    };
+    question(
+        Topic::Aggression,
+        "Aggression",
+        "-100 to 100; higher extracts more of the model's own stem",
+        kind,
+    )
+}
+
+fn tta() -> Question {
+    let kind = Kind::Confirm { default: false };
+    question(
+        Topic::Tta,
+        "Test-time augmentation?",
+        "takes twice the time",
+        kind,
+    )
+}
+
+fn post_process() -> Question {
+    let kind = Kind::Confirm { default: false };
+    question(
+        Topic::PostProcess,
+        "Post-process?",
+        "removes leftovers in long passages of the model's own stem",
+        kind,
+    )
 }
 
 fn keep(model: &ModelEntry) -> Question {
@@ -469,14 +519,15 @@ mod tests {
     }
 
     #[test]
-    fn the_method_choices_leave_out_vr() {
+    fn the_method_choices_are_one_per_architecture() {
         let (asked, _) = guided(&[], None);
         let method = asked.iter().find(|q| q.topic == Topic::Method).unwrap();
         let Kind::Choice { choices, .. } = &method.kind else {
             panic!("{method:?}");
         };
         let values: Vec<&str> = choices.iter().map(|c| c.value.as_str()).collect();
-        assert_eq!(values, ["mel-band-roformer", "mdx-net"]);
+        assert_eq!(values, ["mel-band-roformer", "mdx-net", "vr"]);
+        assert_eq!(choices[2].label, "VR Architecture");
     }
 
     #[test]
@@ -516,6 +567,51 @@ mod tests {
             ..Setting::default()
         };
         assert_eq!(run.setting, expected);
+    }
+
+    const VR_SETTINGS: [Topic; 5] = [
+        Topic::Model,
+        Topic::Window,
+        Topic::Aggression,
+        Topic::Tta,
+        Topic::PostProcess,
+    ];
+
+    #[test]
+    fn a_vr_run_asks_for_the_model_and_its_settings() {
+        let script = [
+            (Topic::Method, choice("vr")),
+            (Topic::Model, choice("UVR-DeNoise-Lite")),
+            (Topic::Window, choice("512")),
+            (Topic::Aggression, text("-5")),
+            (Topic::Tta, Reply::Confirm(true)),
+            (Topic::PostProcess, Reply::Confirm(true)),
+        ];
+        let (asked, args) = guided(&script, None);
+        assert_eq!(
+            topics(&asked),
+            [&ALWAYS_FIRST[..], &VR_SETTINGS, &ALWAYS_LAST].concat()
+        );
+        let run = run_options::prepare(parsed(&args)).unwrap();
+        let expected = Setting {
+            model: "UVR-DeNoise-Lite".to_owned(),
+            window: Some(512),
+            aggression: Some(-5),
+            tta: true,
+            post_process: true,
+            ..Setting::default()
+        };
+        assert_eq!(run.setting, expected);
+    }
+
+    #[test]
+    fn the_vr_defaults_add_no_flag() {
+        let script = [
+            (Topic::Method, choice("vr")),
+            (Topic::Model, choice("UVR-DeNoise-Lite")),
+        ];
+        let (_, args) = guided(&script, None);
+        assert_eq!(args, ["separate", URL, "--model", "UVR-DeNoise-Lite"]);
     }
 
     #[test]

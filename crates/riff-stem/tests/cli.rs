@@ -248,6 +248,47 @@ fn an_unsupported_model_is_a_json_input_failure() {
 }
 
 #[test]
+fn a_flag_of_another_method_is_a_json_input_failure_before_any_download() {
+    let dir = TempDir::new().unwrap();
+    let song = dir.path().join("song.wav");
+    write_wav(&song);
+    let song = song.to_str().unwrap();
+    for (model, flags, method) in [
+        ("UVR-DeNoise-Lite", &["--overlap", "0.5"][..], "MDX-Net"),
+        ("UVR-DeNoise-Lite", &["--denoise"], "MDX-Net"),
+        (UVR_ID, &["--window", "512"], "VR"),
+        (UVR_ID, &["--aggression", "-5"], "VR"),
+    ] {
+        let args = ["--json", "separate", song, "--model", model];
+        let out = ["--out", dir.path().to_str().unwrap()];
+        let output = riff_stem(dir.path(), &[&args[..], flags, &out].concat());
+        assert_eq!(output.status.code(), Some(2), "{flags:?}");
+        let error = report(&output)["results"][0]["error"].clone();
+        assert_eq!(error["kind"], "input");
+        assert!(error["message"].as_str().unwrap().contains(method));
+        assert!(!dir.path().join("models").exists());
+    }
+}
+
+#[test]
+fn a_window_or_aggression_out_of_range_is_a_json_input_failure() {
+    let cache = TempDir::new().unwrap();
+    for (flag, reason) in [
+        ("--window=256", "320, 512 or 1024"),
+        ("--aggression=101", "-100 and 100"),
+    ] {
+        let output = riff_stem(cache.path(), &["--json", "separate", "song.wav", flag]);
+        assert_eq!(output.status.code(), Some(2), "{flag}");
+        let error = report(&output)["error"].clone();
+        assert_eq!(error["kind"], "input");
+        assert!(
+            error["message"].as_str().unwrap().contains(reason),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn separate_takes_a_model_or_a_preset_not_both() {
     let cache = TempDir::new().unwrap();
     let output = riff_stem(

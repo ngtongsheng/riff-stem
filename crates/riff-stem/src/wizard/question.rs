@@ -2,6 +2,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use crate::cli::parse_aggression;
 use crate::inputs::{self, Source};
 use crate::settings;
 
@@ -15,6 +16,10 @@ pub enum Topic {
     Model,
     Overlap,
     Denoise,
+    Window,
+    Aggression,
+    Tta,
+    PostProcess,
     Keep,
     Gpu,
     Sample,
@@ -75,6 +80,7 @@ pub enum Check {
     },
     Folder,
     Overlap,
+    Aggression,
     /// The name of a saved setting; blank means not saved.
     SettingsName,
 }
@@ -128,6 +134,7 @@ impl Check {
                 riff_stem_core::check_overlap(overlap).map_err(|e| e.to_string())?;
                 Ok(overlap.to_string())
             }
+            Self::Aggression => parse_aggression(text).map(|aggression| aggression.to_string()),
             Self::SettingsName if text.is_empty() => Ok(String::new()),
             Self::SettingsName => settings::parse_name(text),
         }
@@ -259,6 +266,14 @@ mod tests {
 
         assert!(check.apply("wizard-other.wav").is_err());
         assert!(check.apply("sub/wizard-song.wav").is_err());
+    }
+
+    #[test]
+    fn an_aggression_is_a_whole_number_in_range() {
+        assert_eq!(Check::Aggression.apply(" -05 "), Ok("-5".to_owned()));
+        for bad in ["101", "-101", "2.5", "high", ""] {
+            assert!(Check::Aggression.apply(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

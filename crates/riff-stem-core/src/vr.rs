@@ -11,8 +11,10 @@ use crate::scheme::normalise;
 use crate::{Error, Options, Result};
 
 const WINDOWS: [u32; 3] = [320, 512, 1024];
-pub(crate) const DEFAULT_WINDOW: u32 = 320;
-const DEFAULT_AGGRESSION: i32 = 5;
+/// The window of a separation whose [`Options::window`] is `None`.
+pub const DEFAULT_WINDOW: u32 = 320;
+/// The aggression of a separation whose [`Options::aggression`] is `None`.
+pub const DEFAULT_AGGRESSION: i32 = 5;
 const POST_PROCESS_THRESHOLD: f32 = 0.2;
 
 /// Primary stems that are not an accompaniment (`NON_ACCOM_STEMS`); they take the reversed aggression.

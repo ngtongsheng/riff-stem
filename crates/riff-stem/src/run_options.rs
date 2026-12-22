@@ -65,6 +65,10 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
         base.stems = None;
         base.overlap = None;
         base.denoise = false;
+        base.window = None;
+        base.aggression = None;
+        base.tta = false;
+        base.post_process = false;
     }
     RunOptions {
         inputs: args.inputs,
@@ -75,6 +79,10 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
             stems: args.stems.or(base.stems),
             overlap: args.overlap.or(base.overlap),
             denoise: args.denoise || base.denoise,
+            window: args.window.or(base.window),
+            aggression: args.aggression.or(base.aggression),
+            tta: args.tta || base.tta,
+            post_process: args.post_process || base.post_process,
             device: args.device.unwrap_or(base.device),
             precision: args.precision.unwrap_or(base.precision),
         },
@@ -96,6 +104,10 @@ fn savable(setting: &Setting) -> Result<Setting, ErrorInfo> {
         stems: setting.stems.clone(),
         overlap: setting.overlap,
         denoise: setting.denoise,
+        window: setting.window,
+        aggression: setting.aggression,
+        tta: setting.tta,
+        post_process: setting.post_process,
         ..Options::default()
     };
     options.check(model).map_err(|e| exit::core_error(&e))?;
@@ -139,6 +151,10 @@ mod tests {
             stems: Some(vec!["vocals".to_owned()]),
             overlap: Some(0.5),
             denoise: true,
+            window: Some(512),
+            aggression: Some(-5),
+            tta: true,
+            post_process: true,
             device: DeviceArg::Cpu,
             precision: PrecisionArg::Fp32,
         }
@@ -165,6 +181,10 @@ mod tests {
             "instrumental",
             "--overlap",
             "0.1",
+            "--window",
+            "1024",
+            "--aggression",
+            "-100",
             "--device",
             "auto",
             "--precision",
@@ -175,11 +195,39 @@ mod tests {
             format: FormatArg::Mp3,
             stems: Some(vec!["instrumental".to_owned()]),
             overlap: Some(0.1),
+            window: Some(1024),
+            aggression: Some(-100),
             device: DeviceArg::Auto,
             precision: PrecisionArg::Fp16,
             ..saved()
         };
         assert_eq!(merge(args(&flags), Some(saved())).setting, expected);
+    }
+
+    #[test]
+    fn the_vr_flags_are_off_without_a_value_and_turn_on_by_flag() {
+        let flags = ["--tta", "--post-process", "--aggression=-5"];
+        let expected = Setting {
+            aggression: Some(-5),
+            tta: true,
+            post_process: true,
+            ..Setting::default()
+        };
+        assert_eq!(merge(args(&flags), None).setting, expected);
+    }
+
+    #[test]
+    fn a_window_or_aggression_out_of_range_does_not_parse() {
+        for flags in [
+            ["--window", "256"],
+            ["--window", "-320"],
+            ["--aggression", "101"],
+            ["--aggression", "-101"],
+            ["--aggression", "0.5"],
+        ] {
+            let argv = [&["riff-stem", "separate", "song.wav"][..], &flags].concat();
+            assert!(Cli::try_parse_from(argv).is_err(), "{flags:?}");
+        }
     }
 
     #[test]
@@ -191,6 +239,10 @@ mod tests {
                 stems: None,
                 overlap: None,
                 denoise: false,
+                window: None,
+                aggression: None,
+                tta: false,
+                post_process: false,
                 ..saved()
             };
             assert_eq!(merged, expected, "{flag}");

@@ -1,0 +1,454 @@
+{
+  "source": "audio-separator 0.49.1 uvr_lib_v5/spec_utils.py, res_type polyphase",
+  "sample_rate": 44100,
+  "signal": {
+    "shape": [
+      2,
+      8192
+    ],
+    "stride": 1
+  },
+  "layouts": {
+    "1band_sr33075_hl384": {
+      "v5_1": false,
+      "files": {
+        "1band_sr33075_hl384_band1": {
+          "shape": [
+            2,
+            6144
+          ],
+          "stride": 13
+        },
+        "1band_sr33075_hl384_combined": {
+          "shape": [
+            2,
+            1025,
+            17,
+            2
+          ],
+          "stride": 97
+        },
+        "1band_sr33075_hl384_merged": {
+          "shape": [
+            2,
+            6144
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "2band_32000": {
+      "v5_1": false,
+      "files": {
+        "2band_32000_band2": {
+          "shape": [
+            2,
+            5945
+          ],
+          "stride": 13
+        },
+        "2band_32000_band1": {
+          "shape": [
+            2,
+            1115
+          ],
+          "stride": 13
+        },
+        "2band_32000_combined": {
+          "shape": [
+            2,
+            769,
+            17,
+            2
+          ],
+          "stride": 97
+        },
+        "2band_32000_merged": {
+          "shape": [
+            2,
+            5632
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "3band_44100_mid": {
+      "v5_1": false,
+      "files": {
+        "3band_44100_mid_band3": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        },
+        "3band_44100_mid_band2": {
+          "shape": [
+            2,
+            4096
+          ],
+          "stride": 13
+        },
+        "3band_44100_mid_band1": {
+          "shape": [
+            2,
+            2048
+          ],
+          "stride": 13
+        },
+        "3band_44100_mid_combined": {
+          "shape": [
+            2,
+            769,
+            17,
+            2
+          ],
+          "stride": 97
+        },
+        "3band_44100_mid_merged": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "3band_44100_msb2": {
+      "v5_1": false,
+      "files": {
+        "3band_44100_msb2_band3": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        },
+        "3band_44100_msb2_band2": {
+          "shape": [
+            2,
+            4096
+          ],
+          "stride": 13
+        },
+        "3band_44100_msb2_band1": {
+          "shape": [
+            2,
+            2048
+          ],
+          "stride": 13
+        },
+        "3band_44100_msb2_combined": {
+          "shape": [
+            2,
+            641,
+            19,
+            2
+          ],
+          "stride": 97
+        },
+        "3band_44100_msb2_merged": {
+          "shape": [
+            2,
+            7776
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "4band_44100": {
+      "v5_1": false,
+      "files": {
+        "4band_44100_band4": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        },
+        "4band_44100_band3": {
+          "shape": [
+            2,
+            4096
+          ],
+          "stride": 13
+        },
+        "4band_44100_band2": {
+          "shape": [
+            2,
+            2048
+          ],
+          "stride": 13
+        },
+        "4band_44100_band1": {
+          "shape": [
+            2,
+            2048
+          ],
+          "stride": 13
+        },
+        "4band_44100_combined": {
+          "shape": [
+            2,
+            769,
+            17,
+            2
+          ],
+          "stride": 97
+        },
+        "4band_44100_merged": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "4band_v3": {
+      "v5_1": true,
+      "files": {
+        "4band_v3_band4": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        },
+        "4band_v3_band3": {
+          "shape": [
+            2,
+            2731
+          ],
+          "stride": 13
+        },
+        "4band_v3_band2": {
+          "shape": [
+            2,
+            1366
+          ],
+          "stride": 13
+        },
+        "4band_v3_band1": {
+          "shape": [
+            2,
+            1366
+          ],
+          "stride": 13
+        },
+        "4band_v3_combined": {
+          "shape": [
+            2,
+            673,
+            18,
+            2
+          ],
+          "stride": 97
+        },
+        "4band_v3_merged": {
+          "shape": [
+            2,
+            8160
+          ],
+          "stride": 13
+        }
+      }
+    },
+    "4band_v3_sn": {
+      "v5_1": true,
+      "files": {
+        "4band_v3_sn_band4": {
+          "shape": [
+            2,
+            8192
+          ],
+          "stride": 13
+        },
+        "4band_v3_sn_band3": {
+          "shape": [
+            2,
+            2731
+          ],
+          "stride": 13
+        },
+        "4band_v3_sn_band2": {
+          "shape": [
+            2,
+            1366
+          ],
+          "stride": 13
+        },
+        "4band_v3_sn_band1": {
+          "shape": [
+            2,
+            1366
+          ],
+          "stride": 13
+        },
+        "4band_v3_sn_combined": {
+          "shape": [
+            2,
+            673,
+            18,
+            2
+          ],
+          "stride": 97
+        },
+        "4band_v3_sn_merged": {
+          "shape": [
+            2,
+            8160
+          ],
+          "stride": 13
+        }
+      }
+    }
+  },
+  "merge_mask": "0.5 + 0.4 g, g = sin(0.37 row + 0.11 frame + channel)",
+  "aggression": {
+    "mask": "0.5 + 0.45 g",
+    "split_row": 5,
+    "files": {
+      "aggression_30_accompaniment": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      },
+      "aggression_30_other": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      },
+      "aggression_0_accompaniment": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      },
+      "aggression_0_other": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      },
+      "aggression_-30_accompaniment": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      },
+      "aggression_-30_other": {
+        "shape": [
+          2,
+          12,
+          40
+        ],
+        "stride": 7
+      }
+    }
+  },
+  "post_process": {
+    "mask": "0.6 + 0.3 g inside the runs, 0.1 + 0.05 g outside",
+    "threshold": 0.2,
+    "runs": [
+      [
+        0,
+        90
+      ],
+      [
+        150,
+        230
+      ],
+      [
+        240,
+        330
+      ],
+      [
+        350,
+        380
+      ],
+      [
+        420,
+        500
+      ]
+    ],
+    "files": {
+      "post_process_hit": {
+        "shape": [
+          2,
+          6,
+          500
+        ],
+        "stride": 7
+      },
+      "post_process_short_run": {
+        "shape": [
+          2,
+          6,
+          500
+        ],
+        "stride": 7
+      },
+      "post_process_no_hit": {
+        "shape": [
+          2,
+          6,
+          500
+        ],
+        "stride": 7
+      }
+    }
+  },
+  "windows": {
+    "spectrogram": "g + i cos(0.23 row - 0.07 frame + 2 channel)",
+    "network": "the window's middle frames times 0.5 + 0.4 g, frame counted from the first middle frame",
+    "window": 48,
+    "offset": 8,
+    "files": {
+      "windows_100": {
+        "shape": [
+          2,
+          5,
+          100
+        ],
+        "stride": 7
+      },
+      "windows_100_tta": {
+        "shape": [
+          2,
+          5,
+          100
+        ],
+        "stride": 7
+      },
+      "windows_96": {
+        "shape": [
+          2,
+          5,
+          96
+        ],
+        "stride": 7
+      },
+      "windows_96_tta": {
+        "shape": [
+          2,
+          5,
+          96
+        ],
+        "stride": 7
+      }
+    }
+  }
+}

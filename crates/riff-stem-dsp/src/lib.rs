@@ -4,6 +4,7 @@ mod chunk;
 mod error;
 mod mdx;
 mod stft;
+pub mod vr;
 
 pub use chunk::{
     Analyser, CHANNELS, ChunkPlan, ChunkScheme, Chunker, Roformer, SpecChunk, Synthesiser,

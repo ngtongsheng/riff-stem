@@ -1,14 +1,13 @@
 # riff-stem
 
-Agent-first Rust CLI that splits songs into stems (vocals, instrumental, karaoke). Install, pass a file, a YouTube
-link or stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
-`MIT OR Apache-2.0`. Private repo `ngtongsheng/riff-stem`.
+Agent-first Rust CLI that splits songs into stems (vocals, instrumental). Install, pass a file, a YouTube link or
+stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
+`MIT OR Apache-2.0`, repository `ngtongsheng/riff-stem`.
 
-Plan: `~/friday/docs/8-riff-stem/programs/1-v0-1/program.md` (decisions P1-P32).
-Loops: `~/friday/docs/8-riff-stem/loops/`. Backlog: `docs/backlog.md`.
-Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decisions.md`.
+Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
+Shortcuts: `docs/debt.md`.
 
-## Layout (target; crates are created by the loop that first needs them)
+## Layout
 | Path | Crate | Holds |
 |---|---|---|
 | `crates/riff-stem-dsp` | `riff-stem-dsp` | STFT/iSTFT, windows, chunking and overlap-add. Pure Rust, no I/O |
@@ -18,7 +17,7 @@ Shortcuts: `docs/debt.md`. Behaviour decisions made during loops: `docs/decision
 | `crates/riff-stem` | `riff-stem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
 
-Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses `anyhow`.
+Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror`; the CLI uses `anyhow`.
 
 ## Checks
 - `bash scripts/check.sh` before every commit: `cargo fmt --all --check`,
@@ -37,13 +36,15 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
   skip note and pass when the files are absent.
 - Never hand-edit golden files; re-record them.
 
-## Development machine
-- Primary: owner's Windows desktop with an RTX 5060 Ti 16 GB (git-bash shell). Linux CUDA is checked on the same
-  machine booted into omarchy (Arch); macOS CoreML on the owner's M1 Mac.
-- The Windows desktop runs a local AI model server that holds 11-15 GB of VRAM. Every command that uses the GPU runs
-  through `bash scripts/gpu.sh <command...>`: it stops the model server, runs the command, and restarts the stack
-  with `bootstrap.bat` even when the command fails. Never call `taskkill` or `bootstrap.bat` directly. Start every
-  task with `bash scripts/gpu.sh --restore` (a killed shell skips traps). Executors never run on the local AI stack.
+## Development machines
+- Primary: Windows with an NVIDIA GPU (RTX 5060 Ti 16 GB), git-bash shell. Linux CUDA is checked on Arch, macOS CoreML
+  on an Apple silicon Mac.
+- The maintainer's Windows machine also runs a local AI model server that holds most of the VRAM. Every command that
+  uses the GPU runs through `bash scripts/gpu.sh <command...>`: it stops the model server if one is running, runs the
+  command, and restarts the stack with `bootstrap.bat` even when the command fails. Never call `taskkill` or
+  `bootstrap.bat` directly. Start every GPU task with `bash scripts/gpu.sh --restore` (a killed shell skips traps).
+  A coding agent served by that model server must not run GPU commands: `gpu.sh` would stop its own model. On other
+  platforms `gpu.sh` only runs the command.
 - Run Python from the repo root as `uv run --project tools/reference python tools/reference/<script>.py`.
 - Debugging ort linking: `cargo build -vv` (the global deny on `**/build/**` hides `target/*/build/*/output`).
 - Never spawn long-running or visible-window processes from a tool terminal. Bounded commands only.
@@ -54,6 +55,6 @@ Each layer only calls the one below it. Libraries use `thiserror`; the CLI uses 
 - No Python at runtime, ever. Python exists only under `tools/reference`.
 
 ## Branches
-- Each loop works on `<project-id>/<loop-id>` in a worktree, merges into `dev`, pushes `dev`.
-- Never push `main`; the owner fast-forwards it for releases.
-- Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; those are owner actions.
+- Work on a branch in a worktree, merge into `dev`, push `dev`.
+- Never push `main`; the maintainer fast-forwards it for releases.
+- Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; only the maintainer does that.

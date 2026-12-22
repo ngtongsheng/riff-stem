@@ -1,0 +1,136 @@
+# Architecture
+
+How riff-stem is put together. The reasons behind individual choices are in [`decisions.md`](decisions.md); the model
+licences and quality numbers are in [`models.md`](models.md).
+
+## Layers
+
+Five crates. Calls go one way, downwards.
+
+| Crate | Calls | Holds |
+|---|---|---|
+| [`riff-stem`](../crates/riff-stem/src/lib.rs) | core, runtime | the CLI: commands, JSON contract, exit codes, sidecars |
+| [`riff-stem-core`](../crates/riff-stem-core/src/lib.rs) | runtime, dsp | the library other apps import: decode, resample, chunk loop, write |
+| [`riff-stem-runtime`](../crates/riff-stem-runtime/src/lib.rs) | engine | registry, downloads, cache, managed libraries and tools, device choice, locks |
+| [`riff-stem-engine`](../crates/riff-stem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
+| [`riff-stem-dsp`](../crates/riff-stem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add; pure Rust, no I/O |
+
+Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. No Python runs at runtime:
+[`tools/reference`](../tools/reference/README.md) is development only.
+
+## One `separate` run
+
+1. [`lib.rs`](../crates/riff-stem/src/lib.rs) parses the arguments ([`cli.rs`](../crates/riff-stem/src/cli.rs)) and picks
+   JSON or human output ([`output.rs`](../crates/riff-stem/src/output.rs)).
+2. [`inputs.rs`](../crates/riff-stem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
+3. For each input, [`separate_cmd.rs`](../crates/riff-stem/src/separate_cmd.rs):
+   - reads a URL through [`source.rs`](../crates/riff-stem-runtime/src/source.rs) (yt-dlp streams the audio);
+   - hashes the audio and compares it with the [sidecar](../crates/riff-stem/src/sidecar.rs). A match returns
+     `cached` without loading a model;
+   - decodes to 44.1 kHz stereo ([`audio/`](../crates/riff-stem-core/src/audio/mod.rs): symphonia, rubato, and an
+     `ffmpeg` already on PATH for what symphonia cannot read). Decoding comes first so a bad input never costs a
+     model download.
+4. The first input that needs the model loads it through
+   [`separator.rs`](../crates/riff-stem-core/src/separator.rs) and
+   [`load.rs`](../crates/riff-stem-runtime/src/load.rs). Later inputs reuse it; a failed load fails them the same way.
+5. [`scheme.rs`](../crates/riff-stem-core/src/scheme.rs) applies the architecture's maths and
+   [`pipeline.rs`](../crates/riff-stem-core/src/pipeline.rs) runs the chunks in three stages: STFT of the next batch and
+   iSTFT of the previous one on their own threads while the model runs the current one. An out-of-memory batch is split
+   in half and retried.
+6. The model predicts one stem; the other is the mix minus that stem. Each file is written to `.part` and renamed. The
+   old sidecar is removed before the stems are written and the new one is written after them, so an interrupted run
+   never looks finished.
+7. The CLI prints one report with a result per input; [`exit.rs`](../crates/riff-stem/src/exit.rs) maps it to the
+   exit code.
+
+## ONNX Runtime is process-wide
+
+No ONNX Runtime is linked into the binary. The runtime downloads it and
+[`library.rs`](../crates/riff-stem-engine/src/library.rs) loads it by full path (`ort`'s `load-dynamic`). ONNX Runtime
+allows one library and one environment per process, so every engine shares them, and loading a second library is an
+error.
+
+Two sets exist ([`ort_lib.rs`](../crates/riff-stem-runtime/src/ort_lib.rs)):
+
+- `base`: CPU, plus CoreML on macOS.
+- `cuda`: CUDA and CPU, so a fallback from CUDA to the CPU stays in the same process. Its NVIDIA libraries
+  ([`cuda.rs`](../crates/riff-stem-runtime/src/cuda.rs)) are loaded before the first session; nothing is added to
+  `PATH`.
+
+An app that embeds `riff-stem-core` gets the same rule: it cannot also load a different ONNX Runtime.
+
+## Device chain and locks
+
+[`plan.rs`](../crates/riff-stem-runtime/src/plan.rs) holds the `auto` order: CUDA then CPU on Windows and Linux, CoreML
+then CPU on macOS. CUDA is tried only when [`gpu.rs`](../crates/riff-stem-runtime/src/gpu.rs) reads a new enough driver
+from `nvidia-smi`, so a machine without one never downloads the CUDA set. A device that fails emits a `fallback` event
+and the next one is tried. A forced `--device` fails instead. Model download, disk and lock errors stop the run: they
+are not device failures. GPUs default to fp16, the CPU to fp32.
+
+[`lock.rs`](../crates/riff-stem-runtime/src/lock.rs) holds one file lock per device, the CPU included, for as long as the
+model is loaded. Waiters queue by ticket in arrival order and receive `queued` events. The operating system releases
+the lock of a dead process. The lock covers sessions, not downloads.
+
+On CUDA the batch size comes from free GPU memory and the model's `vram_per_chunk_mib`, keeping 1024 MiB spare, and the
+ONNX Runtime arena is capped at the same limit so that running out of memory fails cleanly. Other devices use batch 1.
+
+## Cache
+
+The root is `RIFF_STEM_CACHE`, else the platform's cache directory
+([`cache.rs`](../crates/riff-stem-runtime/src/cache.rs)).
+
+```text
+models/<model id>/<file>.onnx
+ort/1.31.0-base/            ort/1.31.0-cuda/
+cuda/<cuda and cudnn versions>/
+tools/yt-dlp/               tools/deno-<version>/
+locks/<device>.lock         locks/<device>.queue/
+```
+
+## Download verification
+
+[`download.rs`](../crates/riff-stem-runtime/src/download.rs) writes to `<file>.part`, resumes with an HTTP range request,
+checks the SHA-256 and only then renames. A mismatch deletes the partial file. Where each hash comes from:
+
+- Models: [the registry](../crates/riff-stem-runtime/registry/models.toml), embedded in the binary.
+- ONNX Runtime, NVIDIA wheels and deno: constants in the runtime's source.
+- yt-dlp changes too often to pin: the release's checksum file must be signed by the yt-dlp key embedded from
+  [`keys/yt-dlp.asc`](../crates/riff-stem-runtime/keys/yt-dlp.asc) ([`tools.rs`](../crates/riff-stem-runtime/src/tools.rs)).
+
+Library archives are unpacked into a temporary directory and renamed into place, so a directory that exists is
+complete ([`archive.rs`](../crates/riff-stem-runtime/src/archive.rs)).
+
+The `managed-tools` cargo feature (on by default) is what lets riff-stem download yt-dlp and deno. Builds without it
+take both from PATH.
+
+## JSON contract
+
+Stdout carries exactly one JSON object per run, stderr NDJSON events. Every shape is a type in
+[`contract.rs`](../crates/riff-stem/src/contract.rs); nothing else builds JSON. `riff-stem describe` generates the JSON
+Schema from those types, and a test compares it with the committed
+[fixture](../crates/riff-stem/tests/fixtures/contract.schema.json). The contract has its own semver
+(`SCHEMA_VERSION`), bumped with every fixture change.
+
+## Adding a model
+
+1. Check the licence of the weights first and record the evidence in [`models.md`](models.md). Without an explicit
+   permissive grant the model does not ship.
+2. Export the ONNX files (STFT outside the graph) and record a reference with
+   [`tools/reference`](../tools/reference/README.md).
+3. Add the entry to [`registry/models.toml`](../crates/riff-stem-runtime/registry/models.toml): id, preset, `arch`,
+   the two stem names (model output first), licence, source, status, chunk parameters, and per file the URL, size,
+   SHA-256 and measured `vram_per_chunk_mib`.
+4. For a new architecture, add its `ChunkParams` variant in
+   [`registry.rs`](../crates/riff-stem-runtime/src/registry.rs), its maths in
+   [`scheme.rs`](../crates/riff-stem-core/src/scheme.rs) and any transform in
+   [`riff-stem-dsp`](../crates/riff-stem-dsp/src/lib.rs).
+5. Add parity tests to [`real_models.rs`](../crates/riff-stem-core/tests/real_models.rs), measure SDR with
+   `eval_musdb.py` and raise the registry `status`.
+6. Stage the files with `stage_hf.py` (publishing is a manual step), then update the preset tables in the README and
+   the [agent skill](../skills/riff-stem/SKILL.md).
+
+## Tests and assets
+
+`bash scripts/check.sh` runs format, lint and tests; CI runs the same script. Small synthetic goldens are committed in
+`fixtures/golden/`. Tests that need model weights or real audio are ignored by default and read `RIFF_STEM_SCRATCH`
+(default `scratch/`). `bash scripts/smoke.sh` checks a machine end to end ([`smoke-test.md`](smoke-test.md)).

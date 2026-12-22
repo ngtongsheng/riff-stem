@@ -3,8 +3,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::registry::{ModelEntry, ModelFile, Precision, Registry, Status};
-use crate::{Cache, Error, Event, Result, download};
+use crate::registry::{ChunkParams, ModelEntry, ModelFile, Precision, Registry, Status};
+use crate::{Cache, Error, Event, Result, convert, download};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileListing {
@@ -45,7 +45,8 @@ pub fn list(cache: &Cache, registry: &Registry) -> Vec<ModelListing> {
         .collect()
 }
 
-/// Downloads one precision of a model (a no-op when it is already cached and valid) and returns its path.
+/// Downloads one precision of a model (a no-op when it is already cached and valid) and returns its path. A VR model
+/// is then converted, and the path is its ONNX file (D6).
 pub fn pull(
     cache: &Cache,
     registry: &Registry,
@@ -56,14 +57,15 @@ pub fn pull(
     let model = registry.get(id)?;
     let file = model_file(model, precision)?;
     let what = format!("{id} {precision}");
-    download(
-        &file.url,
-        &file_path(cache, model, file),
-        &file.sha256,
-        file.size,
-        &what,
-        events,
-    )
+    let fetched = fetched_path(cache, model, file);
+    let ChunkParams::Vr(chunk) = &model.chunk else {
+        return download(&file.url, &fetched, &file.sha256, file.size, &what, events);
+    };
+    if is_present(cache, model, file) {
+        return Ok(file_path(cache, model, file));
+    }
+    let checkpoint = download(&file.url, &fetched, &file.sha256, file.size, &what, events)?;
+    convert::to_onnx(cache, &checkpoint, &file.sha256, chunk, &what, events)
 }
 
 /// Deletes the model's cache directory, partial downloads included. Not an error when nothing is cached.
@@ -94,11 +96,28 @@ fn model_file(model: &ModelEntry, precision: Precision) -> Result<&ModelFile> {
         })
 }
 
-fn file_path(cache: &Cache, model: &ModelEntry, file: &ModelFile) -> PathBuf {
+/// Where the download lands.
+fn fetched_path(cache: &Cache, model: &ModelEntry, file: &ModelFile) -> PathBuf {
     cache.models().join(&model.id).join(&file.file)
 }
 
-/// Size check only: files reach their final name by atomic rename after the hash is verified (P16).
+/// The file the engine loads.
+fn file_path(cache: &Cache, model: &ModelEntry, file: &ModelFile) -> PathBuf {
+    let fetched = fetched_path(cache, model, file);
+    match model.chunk {
+        ChunkParams::Vr(_) => convert::onnx_path(&fetched),
+        ChunkParams::Roformer(_) | ChunkParams::Mdx(_) => fetched,
+    }
+}
+
+/// Size check only: files reach their final name by atomic rename after the hash is verified (P16). A converted
+/// file must also match its stamp.
 fn is_present(cache: &Cache, model: &ModelEntry, file: &ModelFile) -> bool {
-    fs::metadata(file_path(cache, model, file)).is_ok_and(|m| m.is_file() && m.len() == file.size)
+    let path = file_path(cache, model, file);
+    match model.chunk {
+        ChunkParams::Vr(_) => convert::is_current(&path, &file.sha256),
+        ChunkParams::Roformer(_) | ChunkParams::Mdx(_) => {
+            fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == file.size)
+        }
+    }
 }

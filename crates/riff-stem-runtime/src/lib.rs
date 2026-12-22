@@ -2,6 +2,7 @@
 
 mod archive;
 mod cache;
+mod convert;
 pub mod cuda;
 mod download;
 mod error;
@@ -16,6 +17,7 @@ mod registry;
 mod source;
 #[cfg(feature = "managed-tools")]
 mod tools;
+mod uv;
 mod vr_layout;
 
 pub use cache::Cache;

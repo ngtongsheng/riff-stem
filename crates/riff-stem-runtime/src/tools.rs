@@ -128,30 +128,31 @@ fn listed_hash(sums: &[u8], asset: &str) -> Option<String> {
 /// Pinned deno release: a zip holding a single executable.
 const DENO_VERSION: &str = "2.9.9";
 
-struct DenoBuild {
-    archive: &'static str,
-    sha256: &'static str,
-    size: u64,
-    /// The executable inside the zip.
-    exe: &'static str,
+/// One platform's archive of a tool pinned by hash.
+pub(crate) struct PinnedBuild {
+    pub(crate) archive: &'static str,
+    pub(crate) sha256: &'static str,
+    pub(crate) size: u64,
+    /// File name of the executable inside the archive.
+    pub(crate) exe: &'static str,
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-static DENO: Option<DenoBuild> = Some(DenoBuild {
+static DENO: Option<PinnedBuild> = Some(PinnedBuild {
     archive: "deno-x86_64-pc-windows-msvc.zip",
     sha256: "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
     size: 44_360_302,
     exe: "deno.exe",
 });
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-static DENO: Option<DenoBuild> = Some(DenoBuild {
+static DENO: Option<PinnedBuild> = Some(PinnedBuild {
     archive: "deno-x86_64-unknown-linux-gnu.zip",
     sha256: "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909",
     size: 43_134_427,
     exe: "deno",
 });
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-static DENO: Option<DenoBuild> = Some(DenoBuild {
+static DENO: Option<PinnedBuild> = Some(PinnedBuild {
     archive: "deno-aarch64-apple-darwin.zip",
     sha256: "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f",
     size: 39_730_351,
@@ -162,21 +163,35 @@ static DENO: Option<DenoBuild> = Some(DenoBuild {
     all(target_os = "linux", target_arch = "x86_64"),
     all(target_os = "macos", target_arch = "aarch64")
 )))]
-static DENO: Option<DenoBuild> = None;
+static DENO: Option<PinnedBuild> = None;
 
 /// Returns the managed deno executable, downloading, verifying and unpacking the pinned release first.
 pub(crate) fn deno(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<PathBuf> {
     let build = DENO.as_ref().ok_or(Error::Unsupported {
         what: "managed deno".to_owned(),
     })?;
-    let dir = cache.tools().join(format!("deno-{DENO_VERSION}"));
+    let release = format!("https://github.com/denoland/deno/releases/download/v{DENO_VERSION}/");
+    pinned(
+        cache,
+        &format!("deno-{DENO_VERSION}"),
+        &release,
+        build,
+        events,
+    )
+}
+
+/// Returns the executable of a pinned tool from `tools/<dir>`, installing it from `release` on first use.
+pub(crate) fn pinned(
+    cache: &Cache,
+    dir: &str,
+    release: &str,
+    build: &PinnedBuild,
+    events: &mut dyn FnMut(Event),
+) -> Result<PathBuf> {
+    let dir = cache.tools().join(dir);
     if !dir.is_dir() {
-        let url = format!(
-            "https://github.com/denoland/deno/releases/download/v{DENO_VERSION}/{}",
-            build.archive
-        );
-        let zip = download(
-            &url,
+        let archive = download(
+            &format!("{release}{}", build.archive),
             &cache.tools().join("downloads").join(build.archive),
             build.sha256,
             build.size,
@@ -185,10 +200,10 @@ pub(crate) fn deno(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<PathB
         )?;
         archive::install(&dir, |temp| {
             let got = archive::extract(
-                &zip,
-                Format::Zip,
+                &archive,
+                Format::of(build.archive),
                 temp,
-                &|path| path == build.exe,
+                &|path| path.rsplit('/').next() == Some(build.exe),
                 build.archive,
             )?;
             if got != 1 {
@@ -200,7 +215,7 @@ pub(crate) fn deno(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<PathB
             make_executable(&temp.join(build.exe))
         })?;
         // The unpacked executable is what counts; the archive would only double the disk use.
-        let _ = fs::remove_file(&zip);
+        let _ = fs::remove_file(&archive);
     }
     Ok(dir.join(build.exe))
 }

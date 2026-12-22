@@ -37,6 +37,8 @@ pub enum Error {
     Manifest(String),
     #[error("cannot unpack {what}: {reason}")]
     Extract { what: String, reason: String },
+    #[error("cannot convert {what} to ONNX: {reason}")]
+    Convert { what: String, reason: String },
     #[error("no {what} for this platform")]
     Unsupported { what: String },
     #[error("cannot read the source: {reason}")]
@@ -56,8 +58,12 @@ pub enum Error {
 impl Error {
     pub fn kind(&self) -> ErrorKind {
         match self {
-            // Cache files only change inside downloads so far; a disk error there is a download failure.
-            Self::Download { .. } | Self::Io { .. } | Self::Extract { .. } => ErrorKind::Download,
+            // Cache files only change while a download is fetched, unpacked or converted; a failure there is a
+            // download failure.
+            Self::Download { .. }
+            | Self::Io { .. }
+            | Self::Extract { .. }
+            | Self::Convert { .. } => ErrorKind::Download,
             Self::Source { .. } => ErrorKind::Source,
             Self::DeviceForced { .. } => ErrorKind::DeviceForced,
             Self::NoCacheRoot

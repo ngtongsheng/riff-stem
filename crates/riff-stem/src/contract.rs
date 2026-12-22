@@ -341,6 +341,11 @@ pub enum Event {
         done: u64,
         total: u64,
     },
+    /// A downloaded model is converted to ONNX on this machine: sent once at the start and once when `done`.
+    Convert {
+        what: String,
+        done: bool,
+    },
     /// Another run holds the device; this one waits at `position`.
     Queued {
         position: usize,
@@ -369,6 +374,7 @@ impl From<riff_stem_runtime::Event> for Event {
         use riff_stem_runtime::Event as E;
         match event {
             E::Download { what, done, total } => Self::Download { what, done, total },
+            E::Convert { what, done } => Self::Convert { what, done },
             E::Queued { position } => Self::Queued { position },
             E::Fallback { from, to, reason } => Self::Fallback { from, to, reason },
         }

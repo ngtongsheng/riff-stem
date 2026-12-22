@@ -12,6 +12,7 @@ use crate::contract::{Event, InputStatus};
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Subject {
     Download(String),
+    Convert(String),
     Input(usize),
 }
 
@@ -19,7 +20,7 @@ enum Subject {
 enum Style {
     Percent,
     Bytes,
-    /// A download of unknown length.
+    /// A download of unknown length, or a step without progress.
     Spinner,
 }
 
@@ -78,6 +79,17 @@ impl Plan {
                 let percent = (fraction * 100.0).round() as u64;
                 let subject = Subject::Input(*input);
                 self.moved(subject, Style::Percent, 100, percent, message)
+            }
+            Event::Convert { what, done: true } => self.ended(format!("converted {what} to ONNX")),
+            Event::Convert { what, done: false } => {
+                let message = format!("converting {what} to ONNX");
+                self.moved(
+                    Subject::Convert(what.clone()),
+                    Style::Spinner,
+                    0,
+                    0,
+                    message,
+                )
             }
             Event::Queued { position } => {
                 self.ended(format!("waiting for the device: position {position}"))
@@ -296,6 +308,27 @@ mod tests {
         assert_eq!(
             plan.steps(&download("yt-dlp", 3 << 20, 0)),
             [moved(3 << 20, "downloading yt-dlp: 3 MB")]
+        );
+    }
+
+    #[test]
+    fn a_conversion_is_a_step_with_a_closing_line() {
+        let mut plan = plan();
+        let convert = |done| Event::Convert {
+            what: "m fp32".to_owned(),
+            done,
+        };
+        assert_eq!(
+            plan.steps(&convert(false)),
+            [
+                Step::Close,
+                opened(Style::Spinner, 0),
+                moved(0, "converting m fp32 to ONNX")
+            ]
+        );
+        assert_eq!(
+            plan.steps(&convert(true)),
+            [Step::Close, line("converted m fp32 to ONNX")]
         );
     }
 

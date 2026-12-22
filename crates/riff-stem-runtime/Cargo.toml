@@ -14,6 +14,11 @@ workspace = true
 name = "fake-yt-dlp"
 path = "tests/support/fake-yt-dlp.rs"
 
+# Test double for uv, the same way.
+[[bin]]
+name = "fake-uv"
+path = "tests/support/fake-uv.rs"
+
 [features]
 default = ["managed-tools"]
 # Off: yt-dlp and deno come only from PATH or `--yt-dlp`, never self-downloaded (P27).

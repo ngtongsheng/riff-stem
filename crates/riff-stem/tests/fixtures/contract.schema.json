@@ -273,6 +273,27 @@
             "type": "object"
           },
           {
+            "description": "A downloaded model is converted to ONNX on this machine: sent once at the start and once when `done`.",
+            "properties": {
+              "done": {
+                "type": "boolean"
+              },
+              "event": {
+                "const": "convert",
+                "type": "string"
+              },
+              "what": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "what",
+              "done"
+            ],
+            "type": "object"
+          },
+          {
             "description": "Another run holds the device; this one waits at `position`.",
             "properties": {
               "event": {

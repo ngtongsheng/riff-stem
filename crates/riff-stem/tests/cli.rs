@@ -1,5 +1,5 @@
 //! The built binary through its process interface: the agent contract on stdout and the exit codes. Every run
-//! gets its own temp `RIFF_STEM_CACHE` (P30).
+//! gets its own temp `RIFF_STEM_CACHE` (P30) and a `RIFF_STEM_CONFIG` inside it, never the user's.
 
 use std::fs;
 use std::path::Path;
@@ -14,12 +14,17 @@ use tempfile::TempDir;
 /// it for readable diffs (the test compares parsed JSON).
 const FIXTURE: &str = include_str!("fixtures/contract.schema.json");
 
-fn riff_stem(cache: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_riff-stem"))
+fn command(cache: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_riff-stem"));
+    command
         .args(args)
         .env("RIFF_STEM_CACHE", cache)
-        .output()
-        .expect("the binary runs")
+        .env("RIFF_STEM_CONFIG", cache.join("config"));
+    command
+}
+
+fn riff_stem(cache: &Path, args: &[&str]) -> Output {
+    command(cache, args).output().expect("the binary runs")
 }
 
 const UVR_ID: &str = "UVR_MDXNET_KARA_2";
@@ -256,4 +261,123 @@ fn doctor_reports_auto_gpu_and_downloads() {
     assert!(report["gpu"].is_object() || report["gpu_error"].is_string());
     assert!(report["auto"].is_string());
     assert!(report["downloads"].is_array());
+}
+
+/// A `separate` of a missing input, which needs no model: the run fails after the settings are handled.
+fn separate_missing(dir: &Path, flags: &[&str]) -> Output {
+    let args = [&["--json", "separate", "missing.wav"][..], flags].concat();
+    command(dir, &args)
+        .current_dir(dir)
+        .output()
+        .expect("the binary runs")
+}
+
+fn saved_settings(dir: &Path) -> Value {
+    let text = fs::read_to_string(dir.join("config/settings.json")).expect("settings were saved");
+    serde_json::from_str(&text).unwrap()
+}
+
+/// The message of a run that stopped before its inputs.
+fn settings_error(output: &Output, code: i32, kind: &str) -> String {
+    assert_eq!(output.status.code(), Some(code));
+    let report = report(output);
+    assert_eq!(report["command"], "error");
+    assert_eq!(report["error"]["kind"], kind);
+    report["error"]["message"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn saved_settings_apply_to_a_later_run() {
+    let dir = TempDir::new().unwrap();
+    let flags = [
+        "--model",
+        UVR_ID,
+        "--format",
+        "flac",
+        "--out",
+        "stems",
+        "--save-as",
+        "kara",
+    ];
+    let output = separate_missing(dir.path(), &flags);
+    // The input fails, and the settings are saved all the same.
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(report(&output)["command"], "separate");
+    let kara = saved_settings(dir.path())["presets"]["kara"].clone();
+    assert_eq!(kara["model"], UVR_ID);
+    assert_eq!(kara["format"], "flac");
+    let out = Path::new(kara["out"].as_str().unwrap());
+    assert!(out.is_absolute() && out.ends_with("stems"), "{out:?}");
+    assert_eq!(
+        fs::canonicalize(out.parent().unwrap()).unwrap(),
+        fs::canonicalize(dir.path()).unwrap()
+    );
+
+    let flags = ["--settings", "kara", "--device", "cpu", "--save-as", "copy"];
+    let output = separate_missing(dir.path(), &flags);
+    assert_eq!(report(&output)["command"], "separate");
+    let mut expected = kara;
+    expected["device"] = "cpu".into();
+    assert_eq!(saved_settings(dir.path())["presets"]["copy"], expected);
+}
+
+#[test]
+fn an_unknown_settings_name_lists_the_saved_ones() {
+    let dir = TempDir::new().unwrap();
+    separate_missing(dir.path(), &["--save-as", "kara"]);
+    let output = separate_missing(dir.path(), &["--settings", "nope"]);
+    let message = settings_error(&output, 2, "input");
+    assert!(
+        message.contains("nope") && message.contains("kara"),
+        "{message}"
+    );
+}
+
+#[test]
+fn save_as_of_an_unusable_setting_writes_nothing() {
+    let dir = TempDir::new().unwrap();
+    let long = "n".repeat(65);
+    let cases: [&[&str]; 3] = [
+        &["--model", "nope", "--save-as", "x"],
+        &["--model", UVR_ID, "--stems", "drums", "--save-as", "x"],
+        &["--save-as", &long],
+    ];
+    for flags in cases {
+        settings_error(&separate_missing(dir.path(), flags), 2, "input");
+        assert!(!dir.path().join("config").exists(), "{flags:?}");
+    }
+}
+
+#[test]
+fn a_malformed_settings_file_is_an_input_failure() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir(dir.path().join("config")).unwrap();
+    fs::write(dir.path().join("config/settings.json"), "{").unwrap();
+    let output = separate_missing(dir.path(), &["--settings", "kara"]);
+    let message = settings_error(&output, 2, "input");
+    assert!(message.contains("settings.json"), "{message}");
+}
+
+#[test]
+fn a_failed_settings_write_is_an_output_failure() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("config"), "not a directory").unwrap();
+    let output = separate_missing(dir.path(), &["--save-as", "kara"]);
+    settings_error(&output, 8, "output");
+}
+
+#[test]
+fn separate_help_states_the_settings_flags_and_the_defaults() {
+    let dir = TempDir::new().unwrap();
+    let output = riff_stem(dir.path(), &["separate", "--help"]);
+    let help = String::from_utf8(output.stdout).unwrap();
+    for text in [
+        "--settings <NAME>",
+        "--save-as <NAME>",
+        "Default: best",
+        "Default: wav",
+        "Default: auto",
+    ] {
+        assert!(help.contains(text), "{text} missing:\n{help}");
+    }
 }

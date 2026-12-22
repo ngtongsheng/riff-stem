@@ -11,8 +11,10 @@ mod inputs;
 mod models_cmd;
 pub mod output;
 mod progress;
+mod run_options;
 mod sanitize;
 mod separate_cmd;
+mod settings;
 mod sidecar;
 
 use std::ffi::OsString;
@@ -59,7 +61,10 @@ fn command(command: Command, backend: &dyn Backend, out: &mut Output<'_>) -> any
             }),
             Err(e) => Body::Error(ErrorReport::new(exit::runtime_error(&e))),
         },
-        Command::Separate(args) => Body::Separate(separate_cmd::run(args, backend, out)),
+        Command::Separate(args) => match run_options::prepare(*args) {
+            Ok(run) => Body::Separate(separate_cmd::run(run, backend, out)),
+            Err(e) => Body::Error(ErrorReport::new(e)),
+        },
         Command::Models(action) => match Cache::from_env() {
             Ok(cache) => Body::Models(models_cmd::run(&cache, action, &mut |event| {
                 out.emit_event(&event.into());

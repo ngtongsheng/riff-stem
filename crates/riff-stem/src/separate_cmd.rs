@@ -10,7 +10,6 @@ use riff_stem_runtime::{Registry, SourceMeta};
 
 use crate::Backend;
 use crate::backend::UrlSource;
-use crate::cli::SeparateArgs;
 use crate::contract::{
     ErrorInfo, ErrorKind, Event, InputResult, InputStatus, SeparateReport, SourceInfo, StemFile,
 };
@@ -18,34 +17,36 @@ use crate::exit;
 use crate::inputs::{self, BaseNames, Input, Source};
 use crate::output::Output;
 use crate::progress::Throttle;
+use crate::run_options::RunOptions;
 use crate::{sanitize, sidecar};
 
 /// Length of the `--sample` excerpt.
 const SAMPLE_FRAMES: usize = 30 * audio::SAMPLE_RATE as usize;
 
-pub fn run(args: SeparateArgs, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
+pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
+    let setting = run.setting;
     let mut batch = Batch {
         options: Options {
-            model: args.model.unwrap_or(args.preset),
-            device: args.device.into(),
-            precision: args.precision.precision(),
-            max_memory_mib: args.max_memory,
-            stems: args.stems,
-            overlap: args.overlap,
-            denoise: args.denoise,
-            format: args.format.into(),
+            model: setting.model,
+            device: setting.device.into(),
+            precision: setting.precision.precision(),
+            max_memory_mib: run.max_memory,
+            stems: setting.stems,
+            overlap: setting.overlap,
+            denoise: setting.denoise,
+            format: setting.format.into(),
             cache: None,
         },
-        force: args.force,
-        sample: args.sample,
-        out_dir: args.out.unwrap_or_else(|| PathBuf::from(".")),
+        force: run.force,
+        sample: run.sample,
+        out_dir: setting.out.unwrap_or_else(|| PathBuf::from(".")),
         backend,
         model: Model::Unloaded,
-        yt_dlp: args.yt_dlp,
+        yt_dlp: run.yt_dlp,
         downloader: Downloader::Unresolved,
         bases: BaseNames::default(),
     };
-    let results = inputs::expand(&args.inputs)
+    let results = inputs::expand(&run.inputs)
         .into_iter()
         .enumerate()
         .map(|(index, input)| {

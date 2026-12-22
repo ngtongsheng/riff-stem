@@ -5,6 +5,9 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use riff_stem_core::audio::Format;
 use riff_stem_runtime::{Device, DeviceRequest, Precision};
+use serde::{Deserialize, Serialize};
+
+use crate::settings;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -23,7 +26,7 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Separate files, globs, URLs or `-` (stdin) into stems.
-    Separate(SeparateArgs),
+    Separate(Box<SeparateArgs>),
     /// List, download or remove models.
     #[command(subcommand)]
     Models(ModelsCommand),
@@ -41,9 +44,9 @@ pub struct SeparateArgs {
     /// Files, globs, http(s) URLs, or `-` for stdin.
     #[arg(required = true)]
     pub inputs: Vec<String>,
-    /// Preset (`best`, `fast`) or model id.
-    #[arg(long, default_value = "best")]
-    pub preset: String,
+    /// Preset (`best`, `fast`) or model id. Default: best.
+    #[arg(long)]
+    pub preset: Option<String>,
     /// Model id from `models list`, instead of a preset.
     #[arg(long, value_name = "ID", conflicts_with = "preset")]
     pub model: Option<String>,
@@ -62,12 +65,21 @@ pub struct SeparateArgs {
     /// Output directory; the current one by default.
     #[arg(long)]
     pub out: Option<PathBuf>,
-    #[arg(long, value_enum, default_value_t = FormatArg::Wav)]
-    pub format: FormatArg,
-    #[arg(long, value_enum, default_value_t = DeviceArg::Auto)]
-    pub device: DeviceArg,
-    #[arg(long, value_enum, default_value_t = PrecisionArg::Auto)]
-    pub precision: PrecisionArg,
+    /// Output file format. Default: wav.
+    #[arg(long, value_enum)]
+    pub format: Option<FormatArg>,
+    /// Where the model runs. Default: auto.
+    #[arg(long, value_enum)]
+    pub device: Option<DeviceArg>,
+    /// Precision of the model weights. Default: auto.
+    #[arg(long, value_enum)]
+    pub precision: Option<PrecisionArg>,
+    /// Apply the settings saved under NAME; a flag given here wins over them.
+    #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
+    pub settings: Option<String>,
+    /// Save this run's output folder, format, model, stems, overlap, denoise, device and precision as NAME.
+    #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
+    pub save_as: Option<String>,
     /// Separate again even when matching outputs exist.
     #[arg(long)]
     pub force: bool,
@@ -106,7 +118,8 @@ pub enum CacheCommand {
     Clear,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum FormatArg {
     Wav,
     Flac,
@@ -124,7 +137,8 @@ impl From<FormatArg> for Format {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum DeviceArg {
     Auto,
     Cuda,
@@ -143,7 +157,8 @@ impl From<DeviceArg> for DeviceRequest {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum PrecisionArg {
     Auto,
     Fp32,

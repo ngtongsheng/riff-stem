@@ -115,7 +115,7 @@ record; the shipped attribution covers both.
 
 ## Publish
 
-Owner only (L5 #09); no agent handles the token. `tools/reference/stage_hf.py` fills `scratch/hf-upload/` with the four
+Owner only, on hold; required before any release. No agent handles the token. `tools/reference/stage_hf.py` fills `scratch/hf-upload/` with the four
 registry files (size and SHA-256 checked) and the model card as `README.md`: 1,416,899,500 bytes (1.32 GiB), staged
 2026-12-16. Before uploading, read `scratch/hf-upload/README.md`: the licence calls to accept are the KUIELab one (above)
 and `mel-roformer-vocals` resting on a model-card tag alone.

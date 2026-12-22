@@ -163,7 +163,7 @@ fn model_flag(model: &ModelEntry) -> Vec<String> {
     }
 }
 
-fn flag(name: &str, value: &str) -> Vec<String> {
+pub(super) fn flag(name: &str, value: &str) -> Vec<String> {
     // As its own argument, a value with a leading dash would read as a flag.
     if value.starts_with('-') {
         vec![format!("{name}={value}")]
@@ -441,7 +441,7 @@ mod tests {
     fn parsed(args: &[String]) -> SeparateArgs {
         let argv = std::iter::once("riff-stem").chain(args.iter().map(String::as_str));
         match Cli::try_parse_from(argv).unwrap().command {
-            Command::Separate(args) => *args,
+            Some(Command::Separate(args)) => *args,
             other => panic!("parsed {other:?}"),
         }
     }

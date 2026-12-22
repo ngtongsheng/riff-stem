@@ -7,6 +7,7 @@ use crate::contract::{Body, Event, Report};
 /// The process's streams and whether each output is a terminal.
 pub struct Io<'a> {
     pub stdin: &'a mut dyn Read,
+    pub stdin_tty: bool,
     pub stdout: &'a mut dyn Write,
     pub stdout_tty: bool,
     pub stderr: &'a mut dyn Write,

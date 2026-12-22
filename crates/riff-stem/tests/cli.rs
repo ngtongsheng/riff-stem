@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use riff_stem_runtime::Registry;
 use serde_json::Value;
@@ -65,15 +65,37 @@ fn describe_matches_the_committed_schema() {
     );
 }
 
-#[test]
-fn separate_without_inputs_is_a_json_input_failure() {
+/// Runs with every stream piped or null, as an agent does: nothing can prompt. Returns the error's message.
+fn unprompted_input_failure(args: &[&str]) -> String {
     let cache = TempDir::new().unwrap();
-    let output = riff_stem(cache.path(), &["--json", "separate"]);
-    assert_eq!(output.status.code(), Some(2));
+    let output = command(cache.path(), args)
+        .stdin(Stdio::null())
+        .output()
+        .expect("the binary runs");
+    assert_eq!(output.status.code(), Some(2), "{args:?}");
     let report = report(&output);
     assert_eq!(report["status"], "failed");
     assert_eq!(report["error"]["code"], 2);
     assert_eq!(report["error"]["kind"], "input");
+    report["error"]["message"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn a_bare_run_without_a_terminal_names_separate() {
+    for args in [&[][..], &["--json"]] {
+        let message = unprompted_input_failure(args);
+        assert!(
+            message.contains("riff-stem separate <INPUTS>..."),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn separate_without_inputs_is_a_json_input_failure() {
+    for args in [&["separate"][..], &["--json", "separate"]] {
+        unprompted_input_failure(args);
+    }
 }
 
 #[test]

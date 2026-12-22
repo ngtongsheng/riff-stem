@@ -121,6 +121,7 @@ fn separate(backend: &Fake, dir: &Path, stdin: &[u8], args: &[&str]) -> Ran {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let io = Io {
         stdin: &mut Cursor::new(stdin),
+        stdin_tty: false,
         stdout: &mut stdout,
         stdout_tty: false,
         stderr: &mut stderr,

@@ -126,7 +126,7 @@ mod tests {
     fn args(flags: &[&str]) -> SeparateArgs {
         let argv = [&["riff-stem", "separate", "song.wav"][..], flags].concat();
         match Cli::try_parse_from(argv).unwrap().command {
-            Command::Separate(args) => *args,
+            Some(Command::Separate(args)) => *args,
             other => panic!("parsed {other:?}"),
         }
     }

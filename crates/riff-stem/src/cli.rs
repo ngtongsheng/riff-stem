@@ -19,8 +19,9 @@ pub struct Cli {
     /// Print one JSON object on stdout and NDJSON events on stderr, even on a terminal.
     #[arg(long, global = true)]
     pub json: bool,
+    /// `None` is the guided run.
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
 }
 
 #[derive(Debug, Subcommand)]

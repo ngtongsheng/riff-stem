@@ -1,16 +1,19 @@
-//! The guided run: questions whose answers become `separate` arguments (P7, P8). Nothing here draws a prompt.
+//! The guided run: questions whose answers become `separate` arguments (P7, P8). Only `prompts` draws them.
 
 mod command;
+mod prompts;
 mod question;
 mod state;
 
 pub use command::{Shell, render};
-pub use question::{Check, Choice, Kind, Question, Reply, Topic};
-pub use state::{Context, Wizard};
+pub use prompts::{prompt, reuse_hint, show_command, warn};
+use question::{Question, Reply};
+pub use state::Context;
+use state::Wizard;
 
 /// Asks every question through `ask` and returns the arguments after `riff-stem`. A rejected reply asks the same
 /// question again, with the reason; an `ask` error stops the run.
-pub fn run<E>(
+fn run<E>(
     context: &Context<'_>,
     mut ask: impl FnMut(&Question, Option<&str>) -> Result<Reply, E>,
 ) -> Result<Vec<String>, E> {

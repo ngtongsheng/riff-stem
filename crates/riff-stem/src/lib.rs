@@ -7,6 +7,7 @@ pub mod cli;
 pub mod contract;
 mod doctor_cmd;
 pub mod exit;
+mod guided_cmd;
 mod inputs;
 mod models_cmd;
 pub mod output;
@@ -16,7 +17,7 @@ mod sanitize;
 mod separate_cmd;
 mod settings;
 mod sidecar;
-pub mod wizard;
+mod wizard;
 
 use std::ffi::OsString;
 
@@ -38,14 +39,33 @@ pub fn run(args: impl IntoIterator<Item = OsString>, io: Io<'_>, backend: &dyn B
         Ok(cli) => cli,
         Err(error) => return usage_error(Output::new(io, json_flag), &error),
     };
+    let interactive = guided_cmd::interactive(io.stdin_tty, io.stdout_tty, io.stderr_tty, cli.json);
     let mut out = Output::new(io, cli.json);
-    let body = command(cli.command, backend, &mut out).unwrap_or_else(|e| {
+    let (command_to_run, saving) = match cli.command {
+        Some(command) => (command, None),
+        None => match guided_cmd::ask(interactive) {
+            Ok(args) => {
+                let saving = args.save_as.clone();
+                (Command::Separate(args), saving)
+            }
+            // The prompts already printed their cancel line.
+            Err(e) if e.kind == ErrorKind::Cancelled => return exit::code(e.kind),
+            Err(e) => return finish(&mut out, Report::new(Body::Error(ErrorReport::new(e)))),
+        },
+    };
+    let body = command(command_to_run, backend, &mut out).unwrap_or_else(|e| {
         Body::Error(ErrorReport::new(ErrorInfo::new(
             ErrorKind::Internal,
             format!("{e:#}"),
         )))
     });
-    finish(&mut out, Report::new(body))
+    // A separate report means the settings were saved; an error report means the run stopped before that.
+    let saved = saving.filter(|_| matches!(body, Body::Separate(_)));
+    let code = finish(&mut out, Report::new(body));
+    if let Some(name) = saved {
+        wizard::reuse_hint(&name);
+    }
+    code
 }
 
 fn command(command: Command, backend: &dyn Backend, out: &mut Output<'_>) -> anyhow::Result<Body> {

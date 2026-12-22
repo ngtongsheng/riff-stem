@@ -16,6 +16,7 @@ mod sanitize;
 mod separate_cmd;
 mod settings;
 mod sidecar;
+pub mod wizard;
 
 use std::ffi::OsString;
 

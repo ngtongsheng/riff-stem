@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use riff_stem_runtime::{Cache, ChunkParams, Device, DeviceRequest, Event, Host, Precision};
+use riff_stem_runtime::{
+    Cache, ChunkParams, Device, DeviceRequest, Event, Host, ModelEntry, Precision,
+};
 
 use crate::audio::{self, Format, Pcm};
 use crate::denoise::Denoise;
@@ -48,6 +50,16 @@ impl Default for Options {
     }
 }
 
+impl Options {
+    /// Whether `model` can run with these stems, overlap and denoise; a mismatch is an Input error.
+    pub fn check(&self, model: &ModelEntry) -> Result<()> {
+        stem_names(&model.stems)?;
+        keep(&model.stems, self.stems.as_deref())?;
+        tuned(&model.chunk, self)?;
+        Ok(())
+    }
+}
+
 /// One separated stem.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stem {
@@ -89,9 +101,7 @@ impl Separator {
         let registry = &host.registry;
         let model = registry.find(&options.model)?;
         // Checked before anything downloads.
-        stem_names(&model.stems)?;
-        keep(&model.stems, options.stems.as_deref())?;
-        tuned(&model.chunk, options)?;
+        options.check(model)?;
         let cache = match &options.cache {
             Some(cache) => cache.clone(),
             None => Cache::from_env()?,
@@ -270,11 +280,7 @@ fn tuned(chunk: &ChunkParams, options: &Options) -> Result<ChunkParams> {
     match &mut chunk {
         ChunkParams::Mdx(mdx) => {
             if let Some(overlap) = options.overlap {
-                if !(0.0..=0.99).contains(&overlap) {
-                    return Err(Error::Input(format!(
-                        "overlap must be between 0 and 0.99, got {overlap}"
-                    )));
-                }
+                check_overlap(overlap)?;
                 mdx.overlap = overlap;
             }
         }
@@ -286,6 +292,17 @@ fn tuned(chunk: &ChunkParams, options: &Options) -> Result<ChunkParams> {
         ChunkParams::Roformer(_) => {}
     }
     Ok(chunk)
+}
+
+/// The range of [`Options::overlap`].
+pub fn check_overlap(overlap: f64) -> Result<()> {
+    if (0.0..=0.99).contains(&overlap) {
+        Ok(())
+    } else {
+        Err(Error::Input(format!(
+            "overlap must be between 0 and 0.99, got {overlap}"
+        )))
+    }
 }
 
 fn stem_names(stems: &[String]) -> Result<[String; 2]> {

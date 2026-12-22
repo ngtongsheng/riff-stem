@@ -337,8 +337,11 @@ fn an_unknown_settings_name_lists_the_saved_ones() {
 fn save_as_of_an_unusable_setting_writes_nothing() {
     let dir = TempDir::new().unwrap();
     let long = "n".repeat(65);
-    let cases: [&[&str]; 3] = [
+    let cases: [&[&str]; 6] = [
         &["--model", "nope", "--save-as", "x"],
+        &["--model", UVR_ID, "--overlap", "2", "--save-as", "x"],
+        &["--overlap", "0.5", "--save-as", "x"],
+        &["--denoise", "--save-as", "x"],
         &["--model", UVR_ID, "--stems", "drums", "--save-as", "x"],
         &["--save-as", &long],
     ];

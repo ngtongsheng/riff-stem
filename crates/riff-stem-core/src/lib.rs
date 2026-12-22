@@ -19,4 +19,6 @@ pub use riff_stem_runtime::{
     Cache, ChunkParams, Device, DeviceRequest, EngineError, Event, Host, MdxChunk, Precision,
     RoformerChunk,
 };
-pub use separator::{Options, Separator, Stem, StemAudio, Stems, separate, separate_pcm};
+pub use separator::{
+    Options, Separator, Stem, StemAudio, Stems, check_overlap, separate, separate_pcm,
+};

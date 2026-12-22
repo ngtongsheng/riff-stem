@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use riff_stem_core::Options;
 use riff_stem_runtime::Registry;
 
 use crate::cli::SeparateArgs;
@@ -84,24 +85,20 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
     }
 }
 
-/// `setting` as it is stored: a model and stems that exist, and an output folder that means the same from any
+/// `setting` as it is stored: a model that exists and can run with it, and an output folder that means the same from any
 /// directory (D3, D5).
 fn savable(setting: &Setting) -> Result<Setting, ErrorInfo> {
     let registry = Registry::embedded().map_err(|e| exit::runtime_error(&e))?;
     let model = registry
         .find(&setting.model)
         .map_err(|e| exit::runtime_error(&e))?;
-    let mut wanted = setting.stems.iter().flatten();
-    if let Some(unknown) = wanted.find(|stem| !model.stems.contains(stem)) {
-        return Err(ErrorInfo::new(
-            ErrorKind::Input,
-            format!(
-                "unknown stem `{unknown}`; `{}` has {}",
-                model.id,
-                model.stems.join(", ")
-            ),
-        ));
-    }
+    let options = Options {
+        stems: setting.stems.clone(),
+        overlap: setting.overlap,
+        denoise: setting.denoise,
+        ..Options::default()
+    };
+    options.check(model).map_err(|e| exit::core_error(&e))?;
     let out = setting
         .out
         .as_ref()

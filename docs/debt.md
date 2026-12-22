@@ -6,3 +6,4 @@
 | CUDA arena strategy is hard-coded (`kSameAsRequested`) in `riff-stem-engine`, not an `Options` field | Only one model and card measured; no second caller needs another value | L3, when the runtime manages memory per GPU size |
 | `--preset fast` on CUDA prints ONNX Runtime `[cudnn_frontend] Error: No execution plans support the graph.` lines to stderr, breaking the NDJSON-only stderr contract | Printed by the native CUDA libraries, outside riff-stem's event writer; not fixed for v0.1 | Before v0.2 |
 | `download()` takes no lock, so two first runs can share one `.part` file | sha256 verification catches the corruption and a retry recovers | When concurrent first runs show up as `download` failures |
+| Release archives ship no LGPL/GPL licence text for the statically linked LAME; only a README notice with links | Loop 7 added MP3 output; release packaging was out of scope | Before the next release with MP3 (add a third-party notices file in `dist-workspace.toml`) |

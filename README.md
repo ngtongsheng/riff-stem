@@ -64,6 +64,7 @@ SHA-256. Later runs need no network for local files.
 | ONNX Runtime without CUDA | 83 MB | 11 MB | 37 MB |
 | `best` model, GPU / CPU | 458 MB / 914 MB | 458 MB / 914 MB | 458 MB / 914 MB |
 | `fast` model, GPU / CPU | 15 MB / 30 MB | 15 MB / 30 MB | 15 MB / 30 MB |
+| a [UVR model](#uvr-models), GPU or CPU | 22 to 67 MB | 22 to 67 MB | 22 to 67 MB |
 
 A machine gets one of the two ONNX Runtime rows. The first link also downloads yt-dlp and deno. `riff-stem doctor`
 shows the GPU, the device `auto` picks and what is still to be downloaded.
@@ -79,8 +80,11 @@ riff-stem separate "album/*.flac" --out stems
 riff-stem separate "https://www.youtube.com/watch?v=jNQXAC9IVRw" --out stems
 riff-stem separate song.mp3 --preset fast --out stems
 riff-stem separate song.mp3 --stems instrumental --format flac --out stems
+riff-stem separate song.mp3 --format mp3 --out stems
+riff-stem separate song.mp3 --model UVR-MDX-NET-Voc_FT --sample --out stems
 riff-stem doctor
 riff-stem models list
+riff-stem models list --all
 riff-stem models pull fast
 riff-stem models rm mdx-kuielab-a-vocals
 riff-stem cache dir
@@ -89,7 +93,9 @@ riff-stem cache clear
 
 - Quote globs; riff-stem expands them itself and loads the model once for the whole batch.
 - `-` reads audio from stdin and names the outputs `stdin.*`.
-- Output is 44.1 kHz stereo, as 32-bit float WAV or 24-bit FLAC.
+- Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC or 320 kbps CBR MP3 (`--format`).
+- `--sample` separates only 30 s from the middle of the track, to try a model or setting quickly. Outputs are named
+  `<name>.sample.<stem>.<ext>` and do not replace the full track's.
 - A `<name>.riff-stem.json` file is written beside the stems. Running the same command again returns at once;
   `--force` separates again.
 - `--device` and `--precision` pin what `auto` would choose. A forced device never falls back.
@@ -107,6 +113,32 @@ numbers: [`docs/models.md`](docs/models.md#quality).
 
 On an RTX 5060 Ti 16 GB, `best` separated a 68 s clip in 6.5 s, model load included, with everything already
 downloaded. It used about 6.4 GB of GPU memory per chunk; `fast` used about 1.3 GB. Use `fast` on a small card.
+
+## UVR models
+
+Besides the two presets, riff-stem runs the 30 MDX-Net models in the public download list of
+[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) (UVR):
+
+```sh
+riff-stem models list
+riff-stem separate song.mp3 --model UVR-MDX-NET-Voc_FT --out stems
+riff-stem separate song.mp3 --model Reverb_HQ_By_FoxJoy --stems no_reverb --overlap 0.5 --denoise --out stems
+```
+
+- `--model` takes an id from `models list` and cannot be combined with `--preset`.
+- Each model has two stems, for example `vocals` and `instrumental`, or `drums` and `no_drums`. `models list` shows
+  them.
+- `--overlap <fraction>` (0 to 0.99, default 0.25) sets how much neighbouring chunks overlap; more is slower.
+  `--denoise` also runs the model on the inverted signal and averages, at twice the model time. Both work with MDX-Net
+  models only, so not with `best`.
+- Models are 22 to 67 MB, fp32 only, downloaded from UVR's GitHub release on first use and checked against a pinned
+  SHA-256. They use about 0.8 to 4.6 GB of GPU memory per chunk.
+- All 30 match [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) 0.49.1 to at least 40 dB SNR
+  on the test clip. That checks that riff-stem runs them correctly, not how well they separate.
+- `models list --all` also lists the other public UVR models, which riff-stem cannot run yet.
+
+riff-stem is not affiliated with or endorsed by UVR. See [licences](#model-licences-and-attribution) before you use
+these models.
 
 ## YouTube and other links
 
@@ -133,7 +165,9 @@ riff-stem describe
 
 ## Model licences and attribution
 
-Both models are MIT licensed. They are downloaded from
+### Preset models
+
+The two preset models, and only those, are MIT licensed. They are downloaded from
 [ngtongsheng/riff-stem-models](https://huggingface.co/ngtongsheng/riff-stem-models) on first use.
 
 - `mel-roformer-vocals`: Mel-Band Roformer vocal model by Kimberley Jensen,
@@ -141,8 +175,35 @@ Both models are MIT licensed. They are downloaded from
 - `mdx-kuielab-a-vocals`: KUIELab-MDX-Net by Minseok Kim, Woosung Choi, Jaehwa Chung, Daewon Lee and Soonyoung Jung,
   [kuielab/mdx-net-submission](https://github.com/kuielab/mdx-net-submission), Copyright (c) 2021 AIcrowd.
 
-The licence evidence for each is in [`docs/models.md`](docs/models.md). ONNX Runtime, the NVIDIA libraries, yt-dlp and
-deno are downloaded from their publishers and keep their own licences.
+The licence evidence for each is in [`docs/models.md`](docs/models.md).
+
+### UVR models
+
+UVR's model files have no declared licence: UVR's MIT licence covers its code, not the models. riff-stem shows them as
+`unknown`, downloads them from UVR's own release and never bundles or re-hosts them. Whether your use is allowed is for
+you to check with each model's author.
+
+Thanks to [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) and its developers,
+[Anjok07](https://github.com/Anjok07) and [aufr33](https://github.com/aufr33), and to the model authors:
+
+- `UVR-*` and `UVR_*`: the UVR developers. The Crowd HQ model is by aufr33.
+- `Kim_*`: [Kimberley Jensen](https://github.com/KimberleyJensen).
+- `Reverb_HQ_By_FoxJoy`: FoxJoy.
+- `kuielab_*`: [KUIELab](https://github.com/kuielab/mdx-net-submission) and Woosung Choi, who also developed MDX-Net.
+
+### MP3 encoder (LAME)
+
+MP3 output uses [LAME](https://lame.sourceforge.io), Copyright (c) 1999 Mark Taylor and others, licensed under the
+GNU Library General Public License, version 2 or later, through the Rust crates
+[mp3lame-encoder](https://github.com/DoumanAsh/mp3lame-encoder) and
+[mp3lame-sys](https://github.com/DoumanAsh/mp3lame-sys), both
+[LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). riff-stem binaries link LAME statically. Its source is in the
+`mp3lame-sys` crate on crates.io; to use a modified LAME, build riff-stem from source with a `[patch.crates-io]`
+entry for `mp3lame-sys`.
+
+### Other downloads
+
+ONNX Runtime, the NVIDIA libraries, yt-dlp and deno are downloaded from their publishers and keep their own licences.
 
 ## Build from source
 
@@ -155,5 +216,5 @@ target/release/riff-stem doctor
 
 ## Licence
 
-riff-stem is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your choice. Model weights carry
-their own licences, listed above.
+riff-stem is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your choice. Model weights and the
+LAME library carry their own licences, listed above.

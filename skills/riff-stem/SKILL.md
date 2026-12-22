@@ -16,9 +16,13 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 | Split a YouTube link | `riff-stem --json separate "https://..." --out stems` (page links; download a direct audio-file URL first) |
 | Split stdin | `riff-stem --json separate - --out stems < song.wav` (outputs are named `stdin.*`) |
 | One stem only | add `--stems vocals` or `--stems instrumental` |
-| FLAC instead of WAV | add `--format flac` |
+| FLAC or MP3 (320 kbps) instead of WAV | add `--format flac` or `--format mp3` |
+| Try a model or setting on 30 s | add `--sample` (middle of the track; outputs are `<name>.sample.<stem>.<ext>`) |
+| Pick a model by id | add `--model <id>` (not together with `--preset`) |
+| MDX-Net settings | add `--overlap <0 to 0.99>` (model default 0.25), `--denoise` (twice the model time) |
 | Pin the device or precision | `--device auto\|cuda\|coreml\|cpu`, `--precision auto\|fp32\|fp16` |
 | Models: list, download, remove | `riff-stem --json models list`, `models pull best`, `models rm <id>` |
+| Also list unsupported models | `riff-stem --json models list --all` |
 | GPU, pending downloads, tools | `riff-stem --json doctor` |
 | Cache: locate, empty | `riff-stem --json cache dir`, `cache clear` (deletes models and libraries, no prompt) |
 
@@ -27,8 +31,23 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 - `best` (default): Mel-Band Roformer, highest quality.
 - `fast`: MDX-Net, much smaller download and less GPU memory, lower quality.
 
-There is no lead/backing-vocal model. Model licences: `docs/models.md` in the
-riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
+## Other models
+
+Use a preset unless the user names a model or needs other stems. Otherwise list them with
+`riff-stem --json models list` and pass the `id` to `--model`.
+
+- Each entry has `id`, `arch`, `stems`, `licence`, `status` and `supported`. `--stems` takes only names from `stems`
+  (such as `no_reverb` or `drums`).
+- Besides the presets there are UVR MDX-Net models (`arch` `mdx-net`, `preset` `""`), for example
+  `UVR-MDX-NET-Voc_FT` (vocals), `Reverb_HQ_By_FoxJoy` (reverb removal) and `kuielab_a_drums`. They are fp32 only, so
+  do not pass `--precision fp16`.
+- `--overlap` and `--denoise` work with `mdx-net` models only. With `best` they fail with exit code 2.
+- `supported: false` (seen with `--all`) cannot run.
+- Neither preset splits lead from backing vocals. The `UVR_MDXNET_KARA` and `UVR_MDXNET_KARA_2` karaoke models are
+  meant to keep backing vocals in the instrumental; riff-stem has not measured how well.
+- UVR models have licence `unknown`. Tell the user before using one for anything they will publish or sell.
+
+Licence details: `docs/models.md` in the riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
 `riff-stem separate --help`.
 
 The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU libraries. Allow for it in your timeout.
@@ -36,7 +55,7 @@ The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU l
 ## Reading stdout
 
 ```json
-{"schema_version": "1.0.0", "command": "separate", "status": "partial", "results": [
+{"schema_version": "1.1.0", "command": "separate", "status": "partial", "results": [
   {"input": "a.mp3", "status": "ok", "cached": false, "model": "mel-roformer-vocals", "device": "cuda", "precision": "fp16",
    "stems": [{"name": "vocals", "path": "stems/a.vocals.wav"}, {"name": "instrumental", "path": "stems/a.instrumental.wav"}],
    "sidecar": "stems/a.riff-stem.json"},

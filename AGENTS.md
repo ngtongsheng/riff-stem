@@ -51,8 +51,10 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
 
 ## Models and licences
 - Only weights with an explicit permissive licence are published to `ngtongsheng/riff-stem-models` on Hugging Face.
-  Record licence and source per model in the registry. Unclear licence = not shipped.
-- No Python at runtime, ever. Python exists only under `tools/reference`.
+  Record licence and source per model in the registry.
+- Never bundle or re-host weights with an unclear licence. UVR catalog entries download from UVR's release and show
+  licence `unknown`.
+- No Python at runtime, ever. Python exists only under `tools/reference` and `tools/catalog`, both dev-only.
 
 ## Branches
 - Work on a branch in a worktree, merge into `dev`, push `dev`.

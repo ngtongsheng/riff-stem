@@ -1,6 +1,7 @@
 # Models
 
-Which weights riff-stem ships, and the licence evidence for each decision (L5 #01).
+Which weights riff-stem ships, and the licence evidence for each decision (L5 #01). The UVR catalog models are not
+shipped: riff-stem downloads them from UVR, see [UVR models](#uvr-models).
 
 A preset ships only when its weights pass D1: an explicit grant by the weights' author or publisher (model card
 `license:` tag, LICENSE file in the weights repo, or the author's written statement on the release page) of MIT,
@@ -72,6 +73,65 @@ authors' file unmodified; fp16 is `export.py --fp16` (fp32 IO). Reference: audio
 test set ("Leaderboard B uses test dataset for training", https://github.com/kuielab/mdx-net/blob/main/README.md), which
 would make the [MUSDB18-HQ numbers](#quality)
 meaningless.
+
+## UVR models
+
+The 30 MDX-Net models in UVR's public download list run through `separate --model <id>`; the id is the UVR file stem.
+Each file is downloaded from
+`https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/<file>`, checked against the size and
+SHA-256 pinned in the binary, never re-hosted or bundled, and listed with licence `unknown` (`docs/decisions.md`, L7
+P3). D1 above decides only what riff-stem publishes and presets, so a file that fails it can still be a UVR entry.
+`kuielab_a_vocals` is byte for byte the `fast` preset's fp32 file, but its UVR entry also says `unknown`.
+
+`models list --all` also lists the other 134 public UVR models as unsupported: 33 VR, 20 BS-Roformer, 15 Mel-Band
+Roformer, 12 Roformer, 25 Demucs, 8 SCNet, 4 MDX23C and 17 of other architectures. VIP and gated entries are left out.
+
+### Sources
+
+| What | Repository and commit | File |
+|---|---|---|
+| Full model list | `Anjok07/ultimatevocalremovergui` @ `d086c9dc388dc563a7555ce1f46a1dbefa44c3d7` | `uvr6/data/model_catalog.json` |
+| Public download lists | `TRvlvr/application_data` @ `08b5a45777dc75f03bec9f8e2c106023b3b0278c` | `filelists/download_checks.json` |
+| MDX-Net parameters | same | `mdx_model_data/model_data_new.json` |
+
+A model's parameters are the entry whose key is the MD5 of the file's last 10,240,000 bytes. The hop (1024) and the
+default overlap (0.25) are fixed in `build.py`. Graph length is 128 frames for `kuielab_b_drums`, 512 for five models and
+256 for the other 24.
+
+### Rebuild the snapshot
+
+`tools/catalog/build.py` writes `crates/riff-stem-runtime/registry/uvr-models.toml` and `uvr-unsupported.toml`, which are
+compiled into the binary. It downloads any missing model file (about 1.46 GB for all 30) to
+`<scratch>/models/uvr/`, where `<scratch>` is `RIFF_STEM_SCRATCH`, else `<repo>/scratch`.
+
+```bash
+env -u PYTHONPATH uv run tools/catalog/build.py            # rewrite the two files
+env -u PYTHONPATH uv run tools/catalog/build.py --check    # exit 1 if they are out of date
+```
+
+New UVR models need new commit pins in `build.py`, a rebuild, verification and a release. To verify, build the release
+binary and make sure the eval clip `<scratch>/eval/mix.wav` exists, then:
+
+```bash
+export RIFF_STEM_SCRATCH=<scratch> RIFF_STEM_CACHE=<scratch>/cache
+run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_mdx.py"
+$run reference                      # audio-separator on the CPU
+bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+env -u PYTHONPATH uv run tools/catalog/build.py    # put status and VRAM into the registry
+```
+
+Both steps skip models that already have a result; `--only <id>` redoes one.
+
+### Verification
+
+Measured 2026-12-22 on the 68.03 s eval clip: riff-stem on CUDA (RTX 5060 Ti 16 GB, fp32, batch 1) against
+audio-separator 0.49.1 on the CPU. A model is `runtime-tested` when both stems reach 40 dB SNR; below that it would stay
+`params-checked`, still runnable and reported as not verified.
+
+**30 of 30 are `runtime-tested`, with no failures.** The lowest stem is 61.57 dB (`crowd` of
+`UVR-MDX-NET_Crowd_HQ_1`). Per-model SNR and VRAM per chunk (753 to 4395 MiB) are in
+`tools/catalog/mdx-parity.json`. This is parity with the reference, not separation quality: no SDR was measured for the
+UVR models.
 
 ## Licence evidence
 

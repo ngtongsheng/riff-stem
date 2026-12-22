@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::Deserialize;
 
+use crate::vr_layout::VrChunk;
 use crate::{Error, Result};
 
 const MODELS: &str = include_str!("../registry/models.toml");
@@ -84,6 +85,7 @@ pub struct MdxChunk {
 pub enum ChunkParams {
     Roformer(RoformerChunk),
     Mdx(MdxChunk),
+    Vr(VrChunk),
 }
 
 /// The union of every arch's fields, as written in `[model.chunk]`; `ChunkParams::from_raw` picks the arch's set.
@@ -97,6 +99,10 @@ struct RawChunk {
     num_overlap: Option<u32>,
     overlap: Option<f64>,
     compensate: Option<f64>,
+    layout: Option<String>,
+    arch_size: Option<u32>,
+    nout: Option<u32>,
+    nout_lstm: Option<u32>,
 }
 
 impl ChunkParams {
@@ -109,7 +115,22 @@ impl ChunkParams {
             num_overlap,
             overlap,
             compensate,
+            layout,
+            arch_size,
+            nout,
+            nout_lstm,
         } = raw;
+        if arch != "vr" {
+            reject(
+                arch,
+                &[
+                    ("layout", layout.is_some()),
+                    ("arch_size", arch_size.is_some()),
+                    ("nout", nout.is_some()),
+                    ("nout_lstm", nout_lstm.is_some()),
+                ],
+            )?;
+        }
         match arch {
             "mel-band-roformer" => {
                 reject(
@@ -134,6 +155,27 @@ impl ChunkParams {
                     overlap: need(arch, "overlap", overlap)?,
                     compensate: need(arch, "compensate", compensate)?,
                 }))
+            }
+            "vr" => {
+                reject(
+                    arch,
+                    &[
+                        ("n_fft", n_fft.is_some()),
+                        ("hop", hop.is_some()),
+                        ("dim_f", dim_f.is_some()),
+                        ("dim_t", dim_t.is_some()),
+                        ("num_overlap", num_overlap.is_some()),
+                        ("overlap", overlap.is_some()),
+                        ("compensate", compensate.is_some()),
+                    ],
+                )?;
+                VrChunk::new(
+                    &need(arch, "layout", layout)?,
+                    need(arch, "arch_size", arch_size)?,
+                    nout,
+                    nout_lstm,
+                )
+                .map(Self::Vr)
             }
             other => Err(format!("unknown arch `{other}`")),
         }
@@ -351,6 +393,7 @@ fn validate(models: &[ModelEntry]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ConvertChannels;
 
     #[test]
     fn embedded_manifest_parses_with_the_seed_model() {
@@ -373,7 +416,7 @@ mod tests {
     fn embedded_registry_holds_the_presets_and_the_uvr_models() {
         let registry = Registry::embedded().unwrap();
         let ids: HashSet<_> = registry.models().iter().map(|m| &m.id).collect();
-        assert_eq!((registry.models().len(), ids.len()), (32, 32));
+        assert_eq!((registry.models().len(), ids.len()), (59, 59));
         assert!(registry.unsupported().iter().all(|m| !ids.contains(&m.id)));
     }
 
@@ -391,12 +434,51 @@ mod tests {
         let registry = Registry::embedded().unwrap();
         let unknown = registry.find("nope").unwrap_err();
         assert!(matches!(unknown, Error::UnknownModel(_)), "{unknown}");
-        let unsupported = registry.find("1_HP-UVR").unwrap_err();
+        assert_eq!(registry.find("1_HP-UVR").unwrap().arch, "vr");
+        let unsupported = registry.find("vr.vr6-bass-drypaint").unwrap_err();
         assert_eq!(unsupported.kind(), crate::ErrorKind::Input);
         assert_eq!(
             unsupported.to_string(),
-            "model 1_HP-UVR (VR) is not supported yet"
+            "model vr.vr6-bass-drypaint (VR) is not supported yet"
         );
+    }
+
+    fn vr_chunk(registry: &Registry, id: &str) -> VrChunk {
+        match &registry.get(id).unwrap().chunk {
+            ChunkParams::Vr(chunk) => chunk.clone(),
+            other => panic!("expected VR chunk params, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_v5_1_model_carries_its_network_sizes_and_layout() {
+        let registry = Registry::embedded().unwrap();
+        let chunk = vr_chunk(&registry, "UVR-BVE-4B_SN-44100-1");
+        assert_eq!(
+            (chunk.arch_size, chunk.nout, chunk.nout_lstm, chunk.v5_1),
+            (218409, Some(64), Some(128), true)
+        );
+        assert_eq!(chunk.layout.name, "4band_v3_sn");
+        assert_eq!((chunk.layout.bins, chunk.layout.bands.len()), (672, 4));
+        assert_eq!(
+            chunk.layout.bands[3].convert_channels,
+            Some(ConvertChannels::StereoN)
+        );
+        // v5.1 by network size alone.
+        assert!(vr_chunk(&registry, "17_HP-Wind_Inst-UVR").v5_1);
+    }
+
+    #[test]
+    fn a_one_band_layout_has_no_filters() {
+        let registry = Registry::embedded().unwrap();
+        let chunk = vr_chunk(&registry, "MGM_LOWEND_B_v4");
+        assert!(!chunk.v5_1);
+        assert_eq!((chunk.layout.sr, chunk.layout.bins), (33075, 1024));
+        let [band] = chunk.layout.bands.as_slice() else {
+            panic!("expected one band");
+        };
+        assert_eq!((band.hl, band.n_fft, band.crop_stop), (384, 2048, 1024));
+        assert_eq!((band.hpf_start, band.lpf_start), (None, None));
     }
 
     #[test]
@@ -465,6 +547,15 @@ mod tests {
                 "mdx-net",
                 "n_fft = 7680\nhop = 1024\ndim_t = 256".to_owned(),
             ),
+            // VR fields on another arch.
+            ("mdx-net", format!("{mdx}\nnout = 16")),
+            // A VR entry with a missing or foreign field, or an unknown layout.
+            ("vr", "arch_size = 31191".to_owned()),
+            (
+                "vr",
+                "layout = \"4band_v3\"\narch_size = 31191\nhop = 1".to_owned(),
+            ),
+            ("vr", "layout = \"nope\"\narch_size = 31191".to_owned()),
             // Field no arch knows.
             ("mel-band-roformer", format!("{roformer}\nbogus = 1")),
         ] {

@@ -136,7 +136,7 @@ impl<'a> Wizard<'a> {
 fn method_settings(model: &ModelEntry) -> Vec<Question> {
     match &model.chunk {
         ChunkParams::Mdx(chunk) => vec![overlap(chunk.overlap), denoise()],
-        ChunkParams::Roformer(_) => Vec::new(),
+        ChunkParams::Roformer(_) | ChunkParams::Vr(_) => Vec::new(),
     }
 }
 
@@ -144,6 +144,7 @@ fn method_label(model: &ModelEntry) -> &'static str {
     match &model.chunk {
         ChunkParams::Mdx(_) => "MDX-Net",
         ChunkParams::Roformer(_) => "Mel-Band RoFormer",
+        ChunkParams::Vr(_) => "VR Architecture",
     }
 }
 
@@ -249,7 +250,12 @@ fn format_value(format: FormatArg) -> String {
 fn method(registry: &Registry) -> Question {
     let mut firsts: Vec<&ModelEntry> = Vec::new();
     let default = registry.find(&Setting::default().model).ok();
-    for model in default.into_iter().chain(registry.models()) {
+    // VR models are listed but cannot run yet.
+    let runnable = registry
+        .models()
+        .iter()
+        .filter(|model| !matches!(model.chunk, ChunkParams::Vr(_)));
+    for model in default.into_iter().chain(runnable) {
         if firsts.iter().all(|first| first.arch != model.arch) {
             firsts.push(model);
         }
@@ -460,6 +466,17 @@ mod tests {
         let run = run_options::prepare(parsed(&args)).unwrap();
         assert_eq!(run.setting, Setting::default());
         assert!(!run.sample);
+    }
+
+    #[test]
+    fn the_method_choices_leave_out_vr() {
+        let (asked, _) = guided(&[], None);
+        let method = asked.iter().find(|q| q.topic == Topic::Method).unwrap();
+        let Kind::Choice { choices, .. } = &method.kind else {
+            panic!("{method:?}");
+        };
+        let values: Vec<&str> = choices.iter().map(|c| c.value.as_str()).collect();
+        assert_eq!(values, ["mel-band-roformer", "mdx-net"]);
     }
 
     #[test]

@@ -48,6 +48,7 @@ fn sequential_scheme(params: &ChunkParams) -> ChunkScheme {
                 .into()
         }
         ChunkParams::Mdx(_) => Mdx::new(256, 64, 96, 32, 0.25).unwrap().into(),
+        ChunkParams::Vr(_) => unreachable!("VR does not use the chunk loop"),
     }
 }
 
@@ -149,6 +150,7 @@ fn expected(params: &ChunkParams, input: &Pcm) -> [Pcm; 2] {
     let (scale, compensate) = match params {
         ChunkParams::Roformer(_) => (1.0, 1.0),
         ChunkParams::Mdx(p) => (peak(input), p.compensate as f32),
+        ChunkParams::Vr(_) => unreachable!("VR does not use the chunk loop"),
     };
     let first = Pcm {
         channels: [0, 1].map(|c| out[c].iter().map(|x| x * scale).collect()),

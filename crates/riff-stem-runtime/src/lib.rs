@@ -16,6 +16,7 @@ mod registry;
 mod source;
 #[cfg(feature = "managed-tools")]
 mod tools;
+mod vr_layout;
 
 pub use cache::Cache;
 pub use download::download;
@@ -30,3 +31,4 @@ pub use registry::{
 };
 pub use riff_stem_engine::{CudaDirs, Device, Engine, Error as EngineError, Options};
 pub use source::{SourceMeta, YtDlp};
+pub use vr_layout::{ConvertChannels, VrBand, VrChunk, VrLayout};

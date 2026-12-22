@@ -53,6 +53,14 @@ impl Default for Options {
 impl Options {
     /// Whether `model` can run with these stems, overlap and denoise; a mismatch is an Input error.
     pub fn check(&self, model: &ModelEntry) -> Result<()> {
+        // The registry lists VR models before anything can run them; stop before their files download.
+        if let ChunkParams::Vr(_) = model.chunk {
+            return Err(riff_stem_runtime::Error::UnsupportedModel {
+                id: model.id.clone(),
+                arch: "VR".to_owned(),
+            }
+            .into());
+        }
         stem_names(&model.stems)?;
         keep(&model.stems, self.stems.as_deref())?;
         tuned(&model.chunk, self)?;
@@ -284,12 +292,14 @@ fn tuned(chunk: &ChunkParams, options: &Options) -> Result<ChunkParams> {
                 mdx.overlap = overlap;
             }
         }
-        ChunkParams::Roformer(_) if options.overlap.is_some() || options.denoise => {
+        ChunkParams::Roformer(_) | ChunkParams::Vr(_)
+            if options.overlap.is_some() || options.denoise =>
+        {
             return Err(Error::Input(
                 "overlap and denoise apply to MDX-Net models only".to_owned(),
             ));
         }
-        ChunkParams::Roformer(_) => {}
+        ChunkParams::Roformer(_) | ChunkParams::Vr(_) => {}
     }
     Ok(chunk)
 }

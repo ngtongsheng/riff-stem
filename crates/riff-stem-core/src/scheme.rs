@@ -4,8 +4,8 @@
 use riff_stem_dsp::{ChunkPlan, ChunkScheme, Mdx, Roformer, Stft, hann_periodic};
 use riff_stem_runtime::ChunkParams;
 
-use crate::Result;
 use crate::audio::Pcm;
+use crate::{Error, Result};
 
 /// `spec_utils.normalize` ceiling: louder audio is scaled down to it, quieter audio is left alone.
 const PEAK: f32 = 0.9;
@@ -47,6 +47,9 @@ impl Scheme {
                 // numpy keeps float32 maths when a Python float multiplies a float32 array.
                 compensate: p.compensate as f32,
             },
+            ChunkParams::Vr(_) => {
+                return Err(Error::Input("VR models are not supported yet".to_owned()));
+            }
         })
     }
 

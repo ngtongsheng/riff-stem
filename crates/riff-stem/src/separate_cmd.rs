@@ -46,7 +46,9 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
         downloader: Downloader::Unresolved,
         bases: BaseNames::default(),
     };
-    let results = inputs::expand(&run.inputs)
+    let inputs = inputs::expand(&run.inputs);
+    out.name_inputs(inputs.iter().map(display_name).collect());
+    let results = inputs
         .into_iter()
         .enumerate()
         .map(|(index, input)| {
@@ -310,6 +312,19 @@ fn failed(input: String, error: ErrorInfo) -> InputResult {
         source: None,
         error: Some(error),
     }
+}
+
+/// What a person calls an input: its file name, else the argument.
+fn display_name(input: &Input) -> String {
+    let file_name = match &input.source {
+        Source::File(path) => path.file_name(),
+        Source::Stdin => return "stdin".to_owned(),
+        Source::Url | Source::Invalid(_) => None,
+    };
+    file_name.map_or_else(
+        || input.arg.clone(),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 fn file_base(path: &Path) -> Result<String, ErrorInfo> {

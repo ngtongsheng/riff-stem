@@ -3,6 +3,7 @@
 use std::io::{self, Read, Write};
 
 use crate::contract::{Body, Event, Report};
+use crate::progress_bars::Bars;
 
 /// The process's streams and whether each output is a terminal.
 pub struct Io<'a> {
@@ -18,8 +19,7 @@ pub struct Output<'a> {
     io: Io<'a>,
     json_stdout: bool,
     json_stderr: bool,
-    /// A `\r` progress line is on stderr and needs a newline before other text.
-    line_open: bool,
+    bars: Bars,
 }
 
 impl<'a> Output<'a> {
@@ -28,7 +28,7 @@ impl<'a> Output<'a> {
             json_stdout: json || !io.stdout_tty,
             json_stderr: json || !io.stderr_tty,
             io,
-            line_open: false,
+            bars: Bars::default(),
         }
     }
 
@@ -43,6 +43,11 @@ impl<'a> Output<'a> {
         self.json_stdout
     }
 
+    /// What human progress calls each input, by the index its events carry.
+    pub fn name_inputs(&mut self, names: Vec<String>) {
+        self.bars.name_inputs(names);
+    }
+
     /// Events are advisory: a closed stderr must not fail the run, which the stdout report still decides.
     pub fn emit_event(&mut self, event: &Event) {
         let _ = self.write_event(event);
@@ -53,51 +58,12 @@ impl<'a> Output<'a> {
             let line = serde_json::to_string(event).map_err(io::Error::other)?;
             return writeln!(self.io.stderr, "{line}");
         }
-        match event {
-            Event::Download { what, done, total } => self.progress_line(&format!(
-                "downloading {what}: {} / {} MB",
-                done >> 20,
-                total >> 20
-            )),
-            Event::Progress {
-                input,
-                fraction,
-                eta_seconds,
-            } => {
-                let eta = eta_seconds.map_or(String::new(), |s| format!(", {s:.0} s left"));
-                self.progress_line(&format!("input {input}: {:.0}%{eta}", fraction * 100.0))
-            }
-            Event::Queued { position } => {
-                self.line(&format!("waiting for the device: position {position}"))
-            }
-            Event::Fallback { from, to, reason } => {
-                self.line(&format!("{from} failed ({reason}); using {to}"))
-            }
-            Event::Done { input, status } => self.line(&format!("input {input}: {status:?}")),
-        }
-    }
-
-    fn progress_line(&mut self, text: &str) -> io::Result<()> {
-        self.line_open = true;
-        write!(self.io.stderr, "\r{text}\x1b[K")?;
-        self.io.stderr.flush()
-    }
-
-    fn line(&mut self, text: &str) -> io::Result<()> {
-        self.close_line()?;
-        writeln!(self.io.stderr, "{text}")
-    }
-
-    fn close_line(&mut self) -> io::Result<()> {
-        if std::mem::take(&mut self.line_open) {
-            writeln!(self.io.stderr)?;
-        }
-        Ok(())
+        self.bars.show(event, self.io.stderr)
     }
 
     /// Prints the run's one stdout object, or its human text with any failure on stderr.
     pub fn finish(&mut self, report: &Report) -> io::Result<()> {
-        self.close_line()?;
+        self.bars.end();
         if self.json_stdout {
             let text = serde_json::to_string(report).map_err(io::Error::other)?;
             writeln!(self.io.stdout, "{text}")?;
@@ -121,7 +87,7 @@ impl<'a> Output<'a> {
 
     /// Text for a terminal user, such as clap's own rendering of a flag error.
     pub fn human_error(&mut self, text: &str) -> io::Result<()> {
-        self.close_line()?;
+        self.bars.end();
         write!(self.io.stderr, "{text}")
     }
 }

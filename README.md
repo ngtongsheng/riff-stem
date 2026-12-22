@@ -39,8 +39,9 @@ The installers put `riff-stem` in `~/.cargo/bin`. Open a new shell afterwards.
   <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 - **NVIDIA GPU (Windows, Linux):** a driver that reports CUDA 13.2 or newer (`nvidia-smi` shows the version). No CUDA
   toolkit is needed. With an older driver, riff-stem runs on the CPU.
-- **ffmpeg on PATH, for links and Opus files:** YouTube serves its best audio as Opus, which riff-stem cannot decode
-  by itself. MP3, FLAC, WAV, Ogg Vorbis and M4A files do not need ffmpeg.
+- **ffmpeg on PATH, only for Opus:** riff-stem cannot decode Opus by itself. Links are fetched as AAC (M4A) or MP3
+  when the site offers either, which YouTube does, so only Opus files and links with no such format need ffmpeg. MP3,
+  FLAC, WAV, Ogg Vorbis and M4A files do not need it.
 
 ## Platforms
 

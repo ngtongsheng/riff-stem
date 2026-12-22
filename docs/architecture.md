@@ -24,7 +24,7 @@ Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpecte
    JSON or human output ([`output.rs`](../crates/riff-stem/src/output.rs)).
 2. [`inputs.rs`](../crates/riff-stem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
 3. For each input, [`separate_cmd.rs`](../crates/riff-stem/src/separate_cmd.rs):
-   - reads a URL through [`source.rs`](../crates/riff-stem-runtime/src/source.rs) (yt-dlp streams the audio);
+   - reads a URL through [`source.rs`](../crates/riff-stem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
    - hashes the audio and compares it with the [sidecar](../crates/riff-stem/src/sidecar.rs). A match returns
      `cached` without loading a model;
    - decodes to 44.1 kHz stereo ([`audio/`](../crates/riff-stem-core/src/audio/mod.rs): symphonia, rubato, and an

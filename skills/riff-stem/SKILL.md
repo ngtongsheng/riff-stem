@@ -1,6 +1,6 @@
 ---
 name: riff-stem
-description: Split a song into vocals and instrumental stems with the riff-stem CLI. Use when asked to separate, isolate or remove vocals, or to make a backing or karaoke track, from an audio file or a YouTube link.
+description: Split a song into vocals and instrumental stems with the riff-stem CLI. Use when asked to separate, isolate or remove vocals, or to make a backing track or instrumental, from an audio file or a YouTube link.
 ---
 
 # riff-stem
@@ -27,8 +27,8 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 - `best` (default): Mel-Band Roformer, highest quality.
 - `fast`: MDX-Net, much smaller download and less GPU memory, lower quality.
 
-There is no lead/backing-vocal (karaoke) model; for a karaoke track use the `instrumental` stem. Model licences:
-`docs/models.md` in the riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
+There is no lead/backing-vocal model. Model licences: `docs/models.md` in the
+riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
 `riff-stem separate --help`.
 
 The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU libraries. Allow for it in your timeout.

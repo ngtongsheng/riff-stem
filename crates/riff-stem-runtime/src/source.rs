@@ -10,6 +10,8 @@ use crate::{Cache, Error, Event, Result};
 /// Audio the first read waits for, so a failure that only shows once the media URL is fetched (HTTP 403) can
 /// still be retried before the caller sees a stream.
 const FIRST_READ: usize = 16 * 1024;
+/// AAC and MP3 first: riff-stem decodes them itself, while YouTube's best audio is Opus, which needs ffmpeg.
+const FORMAT: &str = "bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio";
 /// Most of yt-dlp's stderr kept; only its last `ERROR` line is reported.
 const STDERR_LIMIT: u64 = 1 << 20;
 
@@ -76,7 +78,7 @@ impl YtDlp {
         Ok(Self::unmanaged("yt-dlp"))
     }
 
-    /// Reads `url`'s metadata, then starts streaming its best audio. An extraction failure or HTTP 403 updates
+    /// Reads `url`'s metadata, then starts streaming its audio (see `FORMAT`). An extraction failure or HTTP 403 updates
     /// the managed yt-dlp once and retries once; any other failure, or a second one, is a `Source` error.
     pub fn open(
         &self,
@@ -145,15 +147,7 @@ impl YtDlp {
     fn stream(&self, url: &str) -> std::result::Result<AudioStream, Failure> {
         let mut child = self
             .command()
-            .args([
-                "--quiet",
-                "--no-progress",
-                "-f",
-                "bestaudio",
-                "-o",
-                "-",
-                "--",
-            ])
+            .args(["--quiet", "--no-progress", "-f", FORMAT, "-o", "-", "--"])
             .arg(url)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

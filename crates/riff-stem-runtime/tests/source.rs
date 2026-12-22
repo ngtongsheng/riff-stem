@@ -55,7 +55,10 @@ fn reads_metadata_then_streams_every_byte() {
     let calls: Vec<&str> = log.lines().collect();
     assert_eq!(calls.len(), 2, "one metadata call, one stream call: {log}");
     assert!(calls[0].contains("--print"));
-    assert!(calls[1].contains("-f bestaudio -o -"));
+    assert!(
+        calls[1].contains("-f bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio -o -"),
+        "AAC or MP3 decodes without ffmpeg; anything else only as a fallback: {log}"
+    );
     assert!(
         calls.iter().all(|c| c.ends_with(&format!("-- {URL}"))),
         "the URL goes after `--` so it cannot be read as an option: {log}"

@@ -208,7 +208,7 @@ fn list(cache: &Path, extra: &[&str]) -> Vec<Value> {
 fn models_list_shows_the_runnable_models() {
     let cache = TempDir::new().unwrap();
     let models = list(cache.path(), &[]);
-    assert_eq!(models.len(), 59);
+    assert_eq!(models.len(), 58);
     assert!(models.iter().all(|m| m["supported"] == true));
     let uvr = models.iter().find(|m| m["id"] == UVR_ID).unwrap();
     assert_eq!(uvr["preset"], "");
@@ -220,7 +220,7 @@ fn models_list_all_adds_the_unsupported_models() {
     let cache = TempDir::new().unwrap();
     let registry = Registry::embedded().unwrap();
     let models = list(cache.path(), &["--all"]);
-    assert_eq!(models.len(), 59 + registry.unsupported().len());
+    assert_eq!(models.len(), 58 + registry.unsupported().len());
     let unsupported: Vec<_> = models.iter().filter(|m| m["supported"] == false).collect();
     assert_eq!(unsupported.len(), registry.unsupported().len());
     assert!(unsupported.iter().all(|m| m["preset"] == ""));

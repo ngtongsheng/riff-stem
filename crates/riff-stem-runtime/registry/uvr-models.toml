@@ -1191,26 +1191,6 @@ sha256 = "56165bdfa0dd5df7930ff76652200dc287e1bfef622bba5c812c736dc22067fe"
 vram_per_chunk_mib = 4700
 
 [[model]]
-id = "MGM_HIGHEND_v4"
-name = "MGM_HIGHEND_v4"
-arch = "vr"
-stems = ["instrumental", "vocals"]
-licence = "unknown"
-source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
-
-[model.chunk]
-layout = "1band_sr44100_hl1024"
-arch_size = 31191
-
-[model.files.fp32]
-file = "MGM_HIGHEND_v4.pth"
-url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/MGM_HIGHEND_v4.pth"
-size = 31861529
-sha256 = "67bf5241072ae938ae0e6bec44d2d8307d9db81a5299382a5cfe12188131f9ce"
-vram_per_chunk_mib = 1264
-
-[[model]]
 id = "MGM_LOWEND_A_v4"
 name = "MGM_LOWEND_A_v4"
 arch = "vr"

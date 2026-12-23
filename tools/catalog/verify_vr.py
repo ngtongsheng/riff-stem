@@ -11,9 +11,6 @@ Steps in order, all but the last resumable; --only <id> redoes one model. Build 
 Then run tools/catalog/build.py to put status and VRAM into the registry. After another release build,
 `bash scripts/gpu.sh $run scaling` prints, for one model per network size, what the planned batch does at window 320 and
 what one chunk takes at window 1024 against the estimate batch planning uses.
-
-MGM_HIGHEND_v4 has no result: its checkpoint predates PyTorch's zipfile format, which the converter's torch refuses to
-load with weights_only=True, so riff-stem cannot convert it.
 """
 
 import subprocess

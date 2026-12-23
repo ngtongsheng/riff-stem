@@ -416,7 +416,7 @@ mod tests {
     fn embedded_registry_holds_the_presets_and_the_uvr_models() {
         let registry = Registry::embedded().unwrap();
         let ids: HashSet<_> = registry.models().iter().map(|m| &m.id).collect();
-        assert_eq!((registry.models().len(), ids.len()), (59, 59));
+        assert_eq!((registry.models().len(), ids.len()), (58, 58));
         assert!(registry.unsupported().iter().all(|m| !ids.contains(&m.id)));
     }
 

@@ -1,0 +1,210 @@
+{
+  "1_HP-UVR": {
+    "sha256": "d9c654305888fe09668078ade76962b32d3782848f158192da7403a650e935a6",
+    "snr_db": {
+      "instrumental": 75.6,
+      "vocals": 70.53
+    },
+    "vram_per_chunk_mib": 9155
+  },
+  "2_HP-UVR": {
+    "sha256": "26d6400d2d2e90811ba2381828c8c3519196097375af524c3d0edd969acf5356",
+    "snr_db": {
+      "instrumental": 75.6,
+      "vocals": 70.49
+    },
+    "vram_per_chunk_mib": 9119
+  },
+  "3_HP-Vocal-UVR": {
+    "sha256": "7d3f9be265b2f2c3d684f23a9905674627c2552e0f6b5f36325cef8dc1f0ff6b",
+    "snr_db": {
+      "vocals": 70.85,
+      "instrumental": 75.62
+    },
+    "vram_per_chunk_mib": 9155
+  },
+  "4_HP-Vocal-UVR": {
+    "sha256": "295d1e1e3a52c17a040a4a6fe390214ad8ca0797f091b7c6d8db97d247a27271",
+    "snr_db": {
+      "vocals": 70.98,
+      "instrumental": 75.54
+    },
+    "vram_per_chunk_mib": 9155
+  },
+  "5_HP-Karaoke-UVR": {
+    "sha256": "fe00891defbb61f4261500af22f7624f1a3df8dc75fa3998d1aece02e6be4537",
+    "snr_db": {
+      "instrumental": 75.85,
+      "vocals": 68.47
+    },
+    "vram_per_chunk_mib": 9119
+  },
+  "6_HP-Karaoke-UVR": {
+    "sha256": "4ce7eaaa9e56f09366b788aebf6d3a72aec8145692c56f1e090e4e7e2d7ce65f",
+    "snr_db": {
+      "instrumental": 75.42,
+      "vocals": 68.94
+    },
+    "vram_per_chunk_mib": 6245
+  },
+  "7_HP2-UVR": {
+    "sha256": "545ee733b704a263bf6f75328c5ed14f0fb439dcda7a6e8f53c8cecb92877afe",
+    "snr_db": {
+      "instrumental": 75.57,
+      "vocals": 70.58
+    },
+    "vram_per_chunk_mib": 6177
+  },
+  "8_HP2-UVR": {
+    "sha256": "e072299a87cf3fcdd36da6adc6d2837bed0c07a208775a7678c3d5deeea58f79",
+    "snr_db": {
+      "instrumental": 75.59,
+      "vocals": 70.35
+    },
+    "vram_per_chunk_mib": 3941
+  },
+  "9_HP2-UVR": {
+    "sha256": "a99d032ed8c9d59077a8a41f0ceccb279d59ec10c87102167a283151d25ad9a2",
+    "snr_db": {
+      "instrumental": 75.62,
+      "vocals": 70.37
+    },
+    "vram_per_chunk_mib": 3941
+  },
+  "10_SP-UVR-2B-32000-1": {
+    "sha256": "a178d8a8bc2c992bc5e5a045ef5ab8706d55c375d1bfe34700c1946d6c2d28b6",
+    "snr_db": {
+      "instrumental": 49.47,
+      "vocals": 52.19
+    },
+    "vram_per_chunk_mib": 9093
+  },
+  "11_SP-UVR-2B-32000-2": {
+    "sha256": "9e80e69ecd2244496710fa77e7d2c785bad93e2a87a7def65c38272cc9fd1613",
+    "snr_db": {
+      "instrumental": 49.49,
+      "vocals": 52.1
+    },
+    "vram_per_chunk_mib": 9095
+  },
+  "12_SP-UVR-3B-44100": {
+    "sha256": "5b826e6a44dbe007bde36c720bb2afeed008348cef1b61e35898fee5282d3918",
+    "snr_db": {
+      "instrumental": 75.62,
+      "vocals": 70.4
+    },
+    "vram_per_chunk_mib": 9093
+  },
+  "13_SP-UVR-4B-44100-1": {
+    "sha256": "afb84b3d1da4a7e24033e5a0e85dbde2ac5f5e4b1e839788748735ac3bcc5046",
+    "snr_db": {
+      "instrumental": 75.64,
+      "vocals": 70.3
+    },
+    "vram_per_chunk_mib": 9095
+  },
+  "14_SP-UVR-4B-44100-2": {
+    "sha256": "78404d85d6e4e11a3d2362f6577fc398f77406b7881fbac402e0c6191d6efca1",
+    "snr_db": {
+      "instrumental": 75.61,
+      "vocals": 70.37
+    },
+    "vram_per_chunk_mib": 9095
+  },
+  "15_SP-UVR-MID-44100-1": {
+    "sha256": "bd03d4061ce34569e8df9e0a13a235af7ff0d3c0c3def491db4439f9ff344dd0",
+    "snr_db": {
+      "instrumental": 75.67,
+      "vocals": 70.29
+    },
+    "vram_per_chunk_mib": 9093
+  },
+  "16_SP-UVR-MID-44100-2": {
+    "sha256": "f0e5025987670f963a339db861b078d8526bf912f0ce2e00f732a7f0a3e846cc",
+    "snr_db": {
+      "instrumental": 75.68,
+      "vocals": 70.28
+    },
+    "vram_per_chunk_mib": 9095
+  },
+  "17_HP-Wind_Inst-UVR": {
+    "sha256": "acc6d472b4b478da9c9ab5af45b167749e05a7f65b30c7d5988b3700a513aeee",
+    "snr_db": {
+      "no_woodwinds": 76.13,
+      "woodwinds": 46.77
+    },
+    "vram_per_chunk_mib": 4699
+  },
+  "UVR-De-Echo-Aggressive": {
+    "sha256": "1bd1d79d9c5d1b17d20f96f8a9f8aff1b55a83014f70712446bf420c0188e0a0",
+    "snr_db": {
+      "no_echo": 75.13,
+      "echo": 68.8
+    },
+    "vram_per_chunk_mib": 2889
+  },
+  "UVR-De-Echo-Normal": {
+    "sha256": "b849dd575643b075c257fb7a96c2ef5a79d7a5e7df74a2b319ad47118f1ee769",
+    "snr_db": {
+      "no_echo": 75.8,
+      "echo": 65.6
+    },
+    "vram_per_chunk_mib": 2889
+  },
+  "UVR-DeEcho-DeReverb": {
+    "sha256": "e644028ec82865dc0fe082bc6fea85a43f7c71cfe375caee2da2d154aa661ee7",
+    "snr_db": {
+      "no_reverb": 76.2,
+      "reverb": 62.75
+    },
+    "vram_per_chunk_mib": 4701
+  },
+  "UVR-DeNoise-Lite": {
+    "sha256": "0023492fe98c406817b5253965de19ede65d1c147db015a3a428f07602e99571",
+    "snr_db": {
+      "noise": 56.29,
+      "no_noise": 76.04
+    },
+    "vram_per_chunk_mib": 1061
+  },
+  "UVR-DeNoise": {
+    "sha256": "5addf43ece5bddd18da9f575a02d7ffdb32342414e6ad7ac8d1dd7a04138a628",
+    "snr_db": {
+      "noise": 61.55,
+      "no_noise": 75.97
+    },
+    "vram_per_chunk_mib": 2889
+  },
+  "UVR-BVE-4B_SN-44100-1": {
+    "sha256": "56165bdfa0dd5df7930ff76652200dc287e1bfef622bba5c812c736dc22067fe",
+    "snr_db": {
+      "vocals": 68.91,
+      "instrumental": 75.51
+    },
+    "vram_per_chunk_mib": 4700
+  },
+  "MGM_LOWEND_A_v4": {
+    "sha256": "c5def7a35afecde33a77db214b3e9eeff0e47e8329ff5522d33332bc02b4b0e3",
+    "snr_db": {
+      "instrumental": 49.03,
+      "vocals": 52.49
+    },
+    "vram_per_chunk_mib": 2366
+  },
+  "MGM_LOWEND_B_v4": {
+    "sha256": "93d6a08abf6357e5f37d4eb6892267520f5bb9e90f45486b08a0857d5fcb2ec8",
+    "snr_db": {
+      "instrumental": 49.44,
+      "vocals": 53.77
+    },
+    "vram_per_chunk_mib": 2366
+  },
+  "MGM_MAIN_v4": {
+    "sha256": "0e6f0c0592333a3b215f61ac1e01f6c24c059f903f0789cf634e92daffae1dce",
+    "snr_db": {
+      "instrumental": 75.63,
+      "vocals": 69.98
+    },
+    "vram_per_chunk_mib": 2366
+  }
+}

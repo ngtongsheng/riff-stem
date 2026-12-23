@@ -727,7 +727,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -738,7 +738,7 @@ file = "1_HP-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/1_HP-UVR.pth"
 size = 126792647
 sha256 = "d9c654305888fe09668078ade76962b32d3782848f158192da7403a650e935a6"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 9155
 
 [[model]]
 id = "2_HP-UVR"
@@ -747,7 +747,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v2"
@@ -758,7 +758,7 @@ file = "2_HP-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/2_HP-UVR.pth"
 size = 126782699
 sha256 = "26d6400d2d2e90811ba2381828c8c3519196097375af524c3d0edd969acf5356"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 9119
 
 [[model]]
 id = "3_HP-Vocal-UVR"
@@ -767,7 +767,7 @@ arch = "vr"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -778,7 +778,7 @@ file = "3_HP-Vocal-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/3_HP-Vocal-UVR.pth"
 size = 126792647
 sha256 = "7d3f9be265b2f2c3d684f23a9905674627c2552e0f6b5f36325cef8dc1f0ff6b"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 9155
 
 [[model]]
 id = "4_HP-Vocal-UVR"
@@ -787,7 +787,7 @@ arch = "vr"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -798,7 +798,7 @@ file = "4_HP-Vocal-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/4_HP-Vocal-UVR.pth"
 size = 126792647
 sha256 = "295d1e1e3a52c17a040a4a6fe390214ad8ca0797f091b7c6d8db97d247a27271"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 9155
 
 [[model]]
 id = "5_HP-Karaoke-UVR"
@@ -807,7 +807,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v2_sn"
@@ -818,7 +818,7 @@ file = "5_HP-Karaoke-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/5_HP-Karaoke-UVR.pth"
 size = 126782699
 sha256 = "fe00891defbb61f4261500af22f7624f1a3df8dc75fa3998d1aece02e6be4537"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 9119
 
 [[model]]
 id = "6_HP-Karaoke-UVR"
@@ -827,7 +827,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "3band_44100_msb2"
@@ -838,7 +838,7 @@ file = "6_HP-Karaoke-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/6_HP-Karaoke-UVR.pth"
 size = 126782699
 sha256 = "4ce7eaaa9e56f09366b788aebf6d3a72aec8145692c56f1e090e4e7e2d7ce65f"
-vram_per_chunk_mib = 1984
+vram_per_chunk_mib = 6245
 
 [[model]]
 id = "7_HP2-UVR"
@@ -847,7 +847,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "3band_44100_msb2"
@@ -858,7 +858,7 @@ file = "7_HP2-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/7_HP2-UVR.pth"
 size = 550120123
 sha256 = "545ee733b704a263bf6f75328c5ed14f0fb439dcda7a6e8f53c8cecb92877afe"
-vram_per_chunk_mib = 5216
+vram_per_chunk_mib = 6177
 
 [[model]]
 id = "8_HP2-UVR"
@@ -867,7 +867,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -878,7 +878,7 @@ file = "8_HP2-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/8_HP2-UVR.pth"
 size = 550131079
 sha256 = "e072299a87cf3fcdd36da6adc6d2837bed0c07a208775a7678c3d5deeea58f79"
-vram_per_chunk_mib = 5216
+vram_per_chunk_mib = 3941
 
 [[model]]
 id = "9_HP2-UVR"
@@ -887,7 +887,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -898,7 +898,7 @@ file = "9_HP2-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/9_HP2-UVR.pth"
 size = 550131079
 sha256 = "a99d032ed8c9d59077a8a41f0ceccb279d59ec10c87102167a283151d25ad9a2"
-vram_per_chunk_mib = 5216
+vram_per_chunk_mib = 3941
 
 [[model]]
 id = "10_SP-UVR-2B-32000-1"
@@ -907,7 +907,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "2band_32000"
@@ -918,7 +918,7 @@ file = "10_SP-UVR-2B-32000-1.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/10_SP-UVR-2B-32000-1.pth"
 size = 31938951
 sha256 = "a178d8a8bc2c992bc5e5a045ef5ab8706d55c375d1bfe34700c1946d6c2d28b6"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9093
 
 [[model]]
 id = "11_SP-UVR-2B-32000-2"
@@ -927,7 +927,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "2band_32000"
@@ -938,7 +938,7 @@ file = "11_SP-UVR-2B-32000-2.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/11_SP-UVR-2B-32000-2.pth"
 size = 31938951
 sha256 = "9e80e69ecd2244496710fa77e7d2c785bad93e2a87a7def65c38272cc9fd1613"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9095
 
 [[model]]
 id = "12_SP-UVR-3B-44100"
@@ -947,7 +947,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "3band_44100"
@@ -958,7 +958,7 @@ file = "12_SP-UVR-3B-44100.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/12_SP-UVR-3B-44100.pth"
 size = 31938951
 sha256 = "5b826e6a44dbe007bde36c720bb2afeed008348cef1b61e35898fee5282d3918"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9093
 
 [[model]]
 id = "13_SP-UVR-4B-44100-1"
@@ -967,7 +967,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -978,7 +978,7 @@ file = "13_SP-UVR-4B-44100-1.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/13_SP-UVR-4B-44100-1.pth"
 size = 31938951
 sha256 = "afb84b3d1da4a7e24033e5a0e85dbde2ac5f5e4b1e839788748735ac3bcc5046"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9095
 
 [[model]]
 id = "14_SP-UVR-4B-44100-2"
@@ -987,7 +987,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_44100"
@@ -998,7 +998,7 @@ file = "14_SP-UVR-4B-44100-2.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/14_SP-UVR-4B-44100-2.pth"
 size = 31938951
 sha256 = "78404d85d6e4e11a3d2362f6577fc398f77406b7881fbac402e0c6191d6efca1"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9095
 
 [[model]]
 id = "15_SP-UVR-MID-44100-1"
@@ -1007,7 +1007,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "3band_44100_mid"
@@ -1018,7 +1018,7 @@ file = "15_SP-UVR-MID-44100-1.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/15_SP-UVR-MID-44100-1.pth"
 size = 31938951
 sha256 = "bd03d4061ce34569e8df9e0a13a235af7ff0d3c0c3def491db4439f9ff344dd0"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9093
 
 [[model]]
 id = "16_SP-UVR-MID-44100-2"
@@ -1027,7 +1027,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "3band_44100_mid"
@@ -1038,7 +1038,7 @@ file = "16_SP-UVR-MID-44100-2.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/16_SP-UVR-MID-44100-2.pth"
 size = 31938951
 sha256 = "f0e5025987670f963a339db861b078d8526bf912f0ce2e00f732a7f0a3e846cc"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 9095
 
 [[model]]
 id = "17_HP-Wind_Inst-UVR"
@@ -1047,7 +1047,7 @@ arch = "vr"
 stems = ["no_woodwinds", "woodwinds"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3"
@@ -1058,7 +1058,7 @@ file = "17_HP-Wind_Inst-UVR.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/17_HP-Wind_Inst-UVR.pth"
 size = 223661285
 sha256 = "acc6d472b4b478da9c9ab5af45b167749e05a7f65b30c7d5988b3700a513aeee"
-vram_per_chunk_mib = 2728
+vram_per_chunk_mib = 4699
 
 [[model]]
 id = "UVR-De-Echo-Aggressive"
@@ -1067,7 +1067,7 @@ arch = "vr"
 stems = ["no_echo", "echo"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3"
@@ -1080,7 +1080,7 @@ file = "UVR-De-Echo-Aggressive.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-De-Echo-Aggressive.pth"
 size = 127139365
 sha256 = "1bd1d79d9c5d1b17d20f96f8a9f8aff1b55a83014f70712446bf420c0188e0a0"
-vram_per_chunk_mib = 1992
+vram_per_chunk_mib = 2889
 
 [[model]]
 id = "UVR-De-Echo-Normal"
@@ -1089,7 +1089,7 @@ arch = "vr"
 stems = ["no_echo", "echo"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3"
@@ -1102,7 +1102,7 @@ file = "UVR-De-Echo-Normal.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-De-Echo-Normal.pth"
 size = 127139365
 sha256 = "b849dd575643b075c257fb7a96c2ef5a79d7a5e7df74a2b319ad47118f1ee769"
-vram_per_chunk_mib = 1992
+vram_per_chunk_mib = 2889
 
 [[model]]
 id = "UVR-DeEcho-DeReverb"
@@ -1111,7 +1111,7 @@ arch = "vr"
 stems = ["no_reverb", "reverb"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3"
@@ -1122,7 +1122,7 @@ file = "UVR-DeEcho-DeReverb.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-DeEcho-DeReverb.pth"
 size = 223650277
 sha256 = "e644028ec82865dc0fe082bc6fea85a43f7c71cfe375caee2da2d154aa661ee7"
-vram_per_chunk_mib = 2728
+vram_per_chunk_mib = 4701
 
 [[model]]
 id = "UVR-DeNoise-Lite"
@@ -1131,7 +1131,7 @@ arch = "vr"
 stems = ["noise", "no_noise"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "1band_sr44100_hl1024"
@@ -1144,7 +1144,7 @@ file = "UVR-DeNoise-Lite.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-DeNoise-Lite.pth"
 size = 17922277
 sha256 = "0023492fe98c406817b5253965de19ede65d1c147db015a3a428f07602e99571"
-vram_per_chunk_mib = 1160
+vram_per_chunk_mib = 1061
 
 [[model]]
 id = "UVR-DeNoise"
@@ -1153,7 +1153,7 @@ arch = "vr"
 stems = ["noise", "no_noise"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3"
@@ -1166,7 +1166,7 @@ file = "UVR-DeNoise.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-DeNoise.pth"
 size = 127139365
 sha256 = "5addf43ece5bddd18da9f575a02d7ffdb32342414e6ad7ac8d1dd7a04138a628"
-vram_per_chunk_mib = 1992
+vram_per_chunk_mib = 2889
 
 [[model]]
 id = "UVR-BVE-4B_SN-44100-1"
@@ -1175,7 +1175,7 @@ arch = "vr"
 stems = ["vocals", "instrumental"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "4band_v3_sn"
@@ -1188,7 +1188,7 @@ file = "UVR-BVE-4B_SN-44100-1.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-BVE-4B_SN-44100-1.pth"
 size = 223650277
 sha256 = "56165bdfa0dd5df7930ff76652200dc287e1bfef622bba5c812c736dc22067fe"
-vram_per_chunk_mib = 2728
+vram_per_chunk_mib = 4700
 
 [[model]]
 id = "MGM_HIGHEND_v4"
@@ -1217,7 +1217,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "1band_sr32000_hl512"
@@ -1228,7 +1228,7 @@ file = "MGM_LOWEND_A_v4.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/MGM_LOWEND_A_v4.pth"
 size = 31938951
 sha256 = "c5def7a35afecde33a77db214b3e9eeff0e47e8329ff5522d33332bc02b4b0e3"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 2366
 
 [[model]]
 id = "MGM_LOWEND_B_v4"
@@ -1237,7 +1237,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "1band_sr33075_hl384"
@@ -1248,7 +1248,7 @@ file = "MGM_LOWEND_B_v4.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/MGM_LOWEND_B_v4.pth"
 size = 31938951
 sha256 = "93d6a08abf6357e5f37d4eb6892267520f5bb9e90f45486b08a0857d5fcb2ec8"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 2366
 
 [[model]]
 id = "MGM_MAIN_v4"
@@ -1257,7 +1257,7 @@ arch = "vr"
 stems = ["instrumental", "vocals"]
 licence = "unknown"
 source = "https://github.com/Anjok07/ultimatevocalremovergui"
-status = "params-checked"
+status = "runtime-tested"
 
 [model.chunk]
 layout = "1band_sr44100_hl512"
@@ -1268,4 +1268,4 @@ file = "MGM_MAIN_v4.pth"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/MGM_MAIN_v4.pth"
 size = 31938951
 sha256 = "0e6f0c0592333a3b215f61ac1e01f6c24c059f903f0789cf634e92daffae1dce"
-vram_per_chunk_mib = 1264
+vram_per_chunk_mib = 2366

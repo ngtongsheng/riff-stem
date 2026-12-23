@@ -5,11 +5,11 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 
 ## Match UVR
 1. 4-stem and 6-stem separation (htdemucs via sevagh/demucs.onnx-style export, BS-Roformer 4-stem)
-2. Vocal clean-up chain: de-reverb, de-echo, denoise models as presets
+2. Vocal clean-up chain: de-reverb, de-echo, denoise models as presets (they run by `--model` today)
 3. Ensemble: average, min or max of several models' spectrograms (UVR ensemble modes)
 4. Chained passes in one call: vocals, then karaoke, then de-reverb
-5. Model zoo breadth: MDX23C, SCNet, more VR-arch and MDX-Net models (UVR model_repo) where licences allow
-6. Tuning flags: overlap, segment size, test-time augmentation, aggressiveness, post-process threshold
+5. Model zoo breadth: MDX23C, SCNet, VR6 (UVR model_repo) where licences allow
+6. Tuning flags: segment size (needs UVR's PyTorch conversion of MDX-Net graphs) and post-process threshold
 7. Custom model import: user `.onnx` plus a params file (and a separate converter for `.ckpt`/`.pth`)
 8. MP3 output and loudness normalisation
 9. Align tool: subtract an official instrumental from the mix to get clean vocals (UVR "Align")

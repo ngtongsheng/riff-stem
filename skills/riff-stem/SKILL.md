@@ -23,6 +23,7 @@ or with `--json` it exits 2.
 | Try a model or setting on 30 s | add `--sample` (middle of the track; outputs are `<name>.sample.<stem>.<ext>`) |
 | Pick a model by id | add `--model <id>` (not together with `--preset`) |
 | MDX-Net settings | add `--overlap <0 to 0.99>` (model default 0.25), `--denoise` (twice the model time) |
+| VR settings | add `--window <320\|512\|1024>` (320), `--aggression <-100 to 100>` (5), `--tta` (twice the model time), `--post-process` |
 | Pin the device or precision | `--device auto\|cuda\|coreml\|cpu`, `--precision auto\|fp32\|fp16` |
 | Use settings the user saved | add `--settings <NAME>`, only when the user names one (unknown name: exit code 2) |
 | Save settings for the user | add `--save-as <NAME>`, only when the user asks (replaces that name) |
@@ -31,8 +32,8 @@ or with `--json` it exits 2.
 | GPU, pending downloads, tools | `riff-stem --json doctor` |
 | Cache: locate, empty | `riff-stem --json cache dir`, `cache clear` (deletes models and libraries, no prompt) |
 
-With `--settings`, a flag you pass wins over the saved value, and `--model` or `--preset` also drops the saved stems,
-overlap and denoise. Without `--settings`, saved settings are never applied.
+With `--settings`, a flag you pass wins over the saved value, and `--model` or `--preset` also drops the saved stems
+and method settings. Without `--settings`, saved settings are never applied.
 
 `--preset` takes a preset or model id from `models list`. Both presets output `vocals` and `instrumental`:
 
@@ -46,13 +47,30 @@ Use a preset unless the user names a model or needs other stems. Otherwise list 
 
 - Each entry has `id`, `arch`, `stems`, `licence`, `status` and `supported`. `--stems` takes only names from `stems`
   (such as `no_reverb` or `drums`).
-- Besides the presets there are UVR MDX-Net models (`arch` `mdx-net`, `preset` `""`), for example
-  `UVR-MDX-NET-Voc_FT` (vocals), `Reverb_HQ_By_FoxJoy` (reverb removal) and `kuielab_a_drums`. They are fp32 only, so
-  do not pass `--precision fp16`.
-- `--overlap` and `--denoise` work with `mdx-net` models only. With `best` they fail with exit code 2.
+- Besides the presets there are UVR models (`preset` `""`): MDX-Net (`arch` `mdx-net`), for example
+  `UVR-MDX-NET-Voc_FT` (vocals), `Reverb_HQ_By_FoxJoy` (reverb removal) and `kuielab_a_drums`, and VR Architecture
+  (`arch` `vr`). They are fp32 only, so do not pass `--precision fp16`.
+- `--overlap` and `--denoise` work with `mdx-net` models only; `--window`, `--aggression`, `--tta` and `--post-process`
+  with `vr` models only. On any other model they fail with exit code 2.
 - `supported: false` (seen with `--all`) cannot run.
 - Neither preset splits lead from backing vocals. The `UVR_MDXNET_KARA` and `UVR_MDXNET_KARA_2` karaoke models are
   meant to keep backing vocals in the instrumental; riff-stem has not measured how well.
+
+### When to pick a VR model
+
+| The user wants | `--model` | Keep with `--stems` |
+|---|---|---|
+| Karaoke that may keep backing vocals | `6_HP-Karaoke-UVR` or `5_HP-Karaoke-UVR` | `instrumental` |
+| Echo removed | `UVR-De-Echo-Normal`; `UVR-De-Echo-Aggressive` for strong echo | `no_echo` |
+| Echo and reverb removed | `UVR-DeEcho-DeReverb` | `no_reverb` |
+| Noise removed | `UVR-DeNoise`; `UVR-DeNoise-Lite` is smaller and faster | `no_noise` |
+
+riff-stem has not measured how well these separate; offer `--sample` first. Start with the default settings and change them
+only when the user asks or the result is not good enough.
+
+The first run of a VR model converts it on this machine: the first time it also fetches uv, Python and PyTorch (about
+210 MB, 850 MB on disk), then the model (18 to 550 MB). Allow several minutes in your timeout. Later runs skip this.
+
 - UVR models have licence `unknown`. Tell the user before using one for anything they will publish or sell.
 
 Licence details: `docs/models.md` in the riff-stem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
@@ -83,6 +101,7 @@ The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU l
 One object per line, keyed by `event`. `input` is an index into `results`.
 
 - `{"event":"download","what":...,"done":bytes,"total":bytes}`
+- `{"event":"convert","what":...,"done":false}`, then `done: true`: a VR model is being converted to ONNX; keep waiting.
 - `{"event":"queued","position":n}`: another run holds the device; keep waiting.
 - `{"event":"fallback","from":...,"to":...,"reason":...}`: a device failed and the next one is tried; CPU is much slower.
 - `{"event":"progress","input":0,"fraction":0.42,"eta_seconds":12.5}`
@@ -95,7 +114,7 @@ One object per line, keyed by `event`. `input` is an index into `results`.
 | 0 | success | read the stems |
 | 1 | internal error, or a cache file held by another run | `in_use`: wait, retry. `internal`: report the message |
 | 2 | bad input or flags | fix the call; the same call fails again |
-| 3 | download failed | retry the same call |
+| 3 | download or VR model conversion failed | retry the same call once; then report the message |
 | 4 | the forced `--device` cannot be used | retry with `--device auto` |
 | 5 | out of memory | retry with a lower `--max-memory`, or `--device cpu` |
 | 6 | the URL source failed | check the link is public and playable, then retry once |

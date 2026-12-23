@@ -2,7 +2,7 @@
 
 Split a song into vocals and instrumental with one command. riff-stem is a command-line tool written in Rust, built to
 be called by scripts and coding agents as much as by people. It takes audio files, globs, links (YouTube and other
-sites yt-dlp supports) or stdin, and downloads the models, GPU libraries, yt-dlp and deno it needs on first use.
+sites yt-dlp supports) or stdin, and downloads the models, GPU libraries, yt-dlp, deno and uv it needs on first use.
 
 ```sh
 riff-stem separate song.mp3 --out stems
@@ -65,7 +65,9 @@ SHA-256. Later runs need no network for local files.
 | ONNX Runtime without CUDA | 83 MB | 11 MB | 37 MB |
 | `best` model, GPU / CPU | 458 MB / 914 MB | 458 MB / 914 MB | 458 MB / 914 MB |
 | `fast` model, GPU / CPU | 15 MB / 30 MB | 15 MB / 30 MB | 15 MB / 30 MB |
-| a [UVR model](#uvr-models), GPU or CPU | 22 to 67 MB | 22 to 67 MB | 22 to 67 MB |
+| a [UVR MDX-Net model](#uvr-models), GPU or CPU | 22 to 67 MB | 22 to 67 MB | 22 to 67 MB |
+| a [UVR VR model](#vr-architecture-models), GPU or CPU | 18 to 550 MB | 18 to 550 MB | 18 to 550 MB |
+| [VR converter](#first-use-conversion), once for all VR models | about 210 MB | not measured | not measured |
 
 A machine gets one of the two ONNX Runtime rows. The first link also downloads yt-dlp and deno. `riff-stem doctor`
 shows the GPU, the device `auto` picks and what is still to be downloaded.
@@ -95,10 +97,11 @@ riff-stem separate song.mp3 --model UVR_MDXNET_KARA_2 --stems instrumental --out
 riff-stem separate other.mp3 --settings kara
 ```
 
-- `--save-as <NAME>` saves the output folder, format, preset or model, stems, overlap, denoise, device and precision,
-  then runs. A name that exists is replaced. Inputs, `--sample`, `--force`, `--max-memory` and `--yt-dlp` are not saved.
-- `--settings <NAME>` applies them. A flag on the command line wins; `--model` or `--preset` also drops the saved stems,
-  overlap and denoise. A saved denoise cannot be switched off by a flag. An unknown name exits 2.
+- `--save-as <NAME>` saves the output folder, format, preset or model, stems, overlap, denoise, window, aggression,
+  tta, post-process, device and precision, then runs. A name that exists is replaced. Inputs, `--sample`, `--force`, `--max-memory` and `--yt-dlp` are not saved.
+- `--settings <NAME>` applies them. A flag on the command line wins; `--model` or `--preset` also drops the saved stems
+  and method settings (overlap, denoise, window, aggression, tta, post-process). A saved denoise, tta or post-process
+  cannot be switched off by a flag. An unknown name exits 2.
 - Saved settings and the guided run's folders are in `settings.json`, in `%APPDATA%\riff-stem` on Windows,
   `~/Library/Application Support/riff-stem` on macOS and `~/.config/riff-stem` (or `$XDG_CONFIG_HOME/riff-stem`) on
   Linux. Set `RIFF_STEM_CONFIG` to use another folder. Only `--save-as` and the guided run write it, and `cache clear` does not touch it.
@@ -113,6 +116,7 @@ riff-stem separate song.mp3 --preset fast --out stems
 riff-stem separate song.mp3 --stems instrumental --format flac --out stems
 riff-stem separate song.mp3 --format mp3 --out stems
 riff-stem separate song.mp3 --model UVR-MDX-NET-Voc_FT --sample --out stems
+riff-stem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
 riff-stem doctor
 riff-stem models list
 riff-stem models list --all
@@ -132,6 +136,31 @@ riff-stem cache clear
 - `--device` and `--precision` pin what `auto` would choose. A forced device never falls back.
 - `cache clear` deletes everything downloaded, without asking.
 
+### `separate` flags
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--preset <PRESET>` | `best` | preset (`best`, `fast`) or model id |
+| `--model <ID>` | | model id from `models list`, instead of a preset |
+| `--stems <STEMS>` | all | stems to keep, comma-separated |
+| `--overlap <FRACTION>` | the model's own | 0 to 0.99; MDX-Net models only |
+| `--denoise` | off | MDX-Net models only |
+| `--window <FRAMES>` | 320 | 320, 512 or 1024; [VR models](#vr-architecture-models) only |
+| `--aggression <N>` | 5 | -100 to 100; VR models only |
+| `--tta` | off | VR models only |
+| `--post-process` | off | VR models only |
+| `--sample` | off | 30 s from the middle of the track |
+| `--out <OUT>` | current directory | output directory |
+| `--format <FORMAT>` | `wav` | `wav`, `flac` or `mp3` |
+| `--device <DEVICE>` | `auto` | `auto`, `cuda`, `coreml` or `cpu` |
+| `--precision <PRECISION>` | `auto` | `auto`, `fp32` or `fp16` |
+| `--settings <NAME>` | | apply [saved settings](#saved-settings) |
+| `--save-as <NAME>` | | save this run's settings |
+| `--force` | off | separate again even when matching outputs exist |
+| `--max-memory <MIB>` | free GPU memory | cap on GPU memory to plan batches for |
+| `--yt-dlp <PATH>` | the managed one | yt-dlp to use for URLs |
+| `--json` | off on a terminal, on otherwise | one JSON object on stdout, NDJSON events on stderr |
+
 ## Presets
 
 | Preset | Model | Vocals SDR | Instrumental SDR | Model download (GPU) |
@@ -147,8 +176,9 @@ downloaded. It used about 6.4 GB of GPU memory per chunk; `fast` used about 1.3 
 
 ## UVR models
 
-Besides the two presets, riff-stem runs the 30 MDX-Net models in the public download list of
-[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) (UVR):
+Besides the two presets, riff-stem runs 56 models from the public download list of
+[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) (UVR): 30 MDX-Net and 26
+[VR Architecture](#vr-architecture-models).
 
 ```sh
 riff-stem models list
@@ -158,18 +188,68 @@ riff-stem separate song.mp3 --model Reverb_HQ_By_FoxJoy --stems no_reverb --over
 
 - `--model` takes an id from `models list` and cannot be combined with `--preset`.
 - Each model has two stems, for example `vocals` and `instrumental`, or `drums` and `no_drums`. `models list` shows
-  them.
+  them. The first is the model's own stem; the other is what is left of the mix.
 - `--overlap <fraction>` (0 to 0.99, default 0.25) sets how much neighbouring chunks overlap; more is slower.
   `--denoise` also runs the model on the inverted signal and averages, at twice the model time. Both work with MDX-Net
   models only, so not with `best`.
-- Models are 22 to 67 MB, fp32 only, downloaded from UVR's GitHub release on first use and checked against a pinned
-  SHA-256. They use about 0.8 to 4.6 GB of GPU memory per chunk.
-- All 30 match [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) 0.49.1 to at least 40 dB SNR
+- Models are fp32 only, downloaded from UVR's GitHub release on first use and checked against a pinned SHA-256.
+  MDX-Net models are 22 to 67 MB and use about 0.8 to 4.6 GB of GPU memory per chunk.
+- All 56 match [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) 0.49.1 to at least 40 dB SNR
   on the test clip. That checks that riff-stem runs them correctly, not how well they separate.
-- `models list --all` also lists the other public UVR models, which riff-stem cannot run yet.
+- `models list --all` also lists the other public UVR models, which riff-stem cannot run yet. `MGM_HIGHEND_v4` is one:
+  its checkpoint is in a pre-1.6 PyTorch format that cannot be loaded safely.
 
 riff-stem is not affiliated with or endorsed by UVR. See [licences](#model-licences-and-attribution) before you use
 these models.
+
+### VR Architecture models
+
+```sh
+riff-stem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
+riff-stem separate song.mp3 --model UVR-DeNoise-Lite --stems no_noise --window 512 --out stems
+riff-stem separate song.mp3 --model UVR-De-Echo-Normal --stems no_echo --aggression 10 --tta --post-process --sample --out stems
+```
+
+| For | Model ids | Stems |
+|---|---|---|
+| Vocals and instrumental | `1_HP-UVR` to `4_HP-Vocal-UVR`, `7_HP2-UVR` to `16_SP-UVR-MID-44100-2`, `MGM_*` | `vocals`, `instrumental` |
+| Karaoke | `5_HP-Karaoke-UVR`, `6_HP-Karaoke-UVR` | `instrumental`, `vocals` |
+| Echo and reverb removal | `UVR-De-Echo-Normal`, `UVR-De-Echo-Aggressive`, `UVR-DeEcho-DeReverb` | `no_echo` or `no_reverb`, and the removed part |
+| Noise removal | `UVR-DeNoise`, `UVR-DeNoise-Lite` | `no_noise`, `noise` |
+| Woodwinds | `17_HP-Wind_Inst-UVR` | `woodwinds`, `no_woodwinds` |
+| Backing vocals | `UVR-BVE-4B_SN-44100-1` | `vocals`, `instrumental` |
+
+These flags work with VR models only; with another model they exit 2.
+
+| Flag | Values | Default | What it does |
+|---|---|---|---|
+| `--window <FRAMES>` | 320, 512, 1024 | 320 | frames the network sees at once; smaller is slower |
+| `--aggression <N>` | -100 to 100 | 5 | how strongly the model's own stem is extracted |
+| `--tta` | on or off | off | averages with a second pass over shifted windows, at twice the model time |
+| `--post-process` | on or off | off | gives long passages that belong wholly to the model's own stem to it without leftovers |
+
+VR checkpoints are 18 to 550 MB and use about 1.1 to 9.2 GB of GPU memory per chunk at window 320; larger windows use
+more. riff-stem sizes its batches from free GPU memory.
+
+#### First-use conversion
+
+UVR publishes VR models as PyTorch `.pth` files, and riff-stem runs ONNX. So the first `separate` or `models pull` of a
+VR model converts it on your machine:
+
+1. Once for all VR models, riff-stem downloads [uv](https://github.com/astral-sh/uv) (pinned and checked against its
+   SHA-256), which fetches Python 3.12, CPU [PyTorch](https://pytorch.org) and ONNX into the cache, with the packages
+   checked against a committed lock file. About 210 MB to download and 850 MB on disk (measured on Windows). Your own
+   Python, if any, is not used or changed.
+2. It downloads the `.pth`, checks its SHA-256, converts it on the CPU (loading with `weights_only=True`) and deletes
+   the `.pth`. The ONNX file is about the same size.
+
+On the Windows desktop used for verification, the first pull of `UVR-DeNoise-Lite` into an empty cache took 40 to 60 s,
+downloads included; yours depends on the connection and the model. Later runs use the ONNX file and need no Python. An
+update of riff-stem that changes the converter downloads and converts a model again. The conversion has been run on
+Windows only.
+
+`riff-stem models rm <id>` removes one converted model. `riff-stem cache clear` removes everything, converter included.
+A build without the `managed-tools` feature takes `uv` from PATH.
 
 ## YouTube and other links
 
@@ -217,10 +297,23 @@ you to check with each model's author.
 Thanks to [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) and its developers,
 [Anjok07](https://github.com/Anjok07) and [aufr33](https://github.com/aufr33), and to the model authors:
 
-- `UVR-*` and `UVR_*`: the UVR developers. The Crowd HQ model is by aufr33.
+- `UVR-*` and `UVR_*` MDX-Net models: the UVR developers. The Crowd HQ model is by aufr33.
 - `Kim_*`: [Kimberley Jensen](https://github.com/KimberleyJensen).
 - `Reverb_HQ_By_FoxJoy`: FoxJoy.
 - `kuielab_*`: [KUIELab](https://github.com/kuielab/mdx-net-submission) and Woosung Choi, who also developed MDX-Net.
+- `UVR-De-Echo-*`, `UVR-DeEcho-DeReverb` and `UVR-DeNoise*`: FoxJoy, as UVR's download list names them.
+- The other VR Architecture models: the UVR developers and their contributors. UVR's lists name no author per model.
+
+### VR network, audio-separator, uv and PyTorch
+
+- The VR network is [vocal-remover](https://github.com/tsurumeso/vocal-remover) by tsurumeso (MIT), as adapted in UVR
+  (MIT). The converter carries unmodified copies of UVR's network files with both licence texts in
+  [`converter/NOTICES`](crates/riff-stem-runtime/converter/NOTICES).
+- The VR signal processing is a Rust port of the maths in
+  [audio-separator](https://github.com/nomadkaraoke/python-audio-separator), Copyright (c) 2023 karaokenerds, MIT:
+  [`riff-stem-dsp/NOTICES`](crates/riff-stem-dsp/NOTICES).
+- [uv](https://github.com/astral-sh/uv) by Astral and [PyTorch](https://pytorch.org) run the conversion. riff-stem
+  downloads them and does not redistribute them.
 
 ### MP3 encoder (LAME)
 
@@ -234,7 +327,8 @@ entry for `mp3lame-sys`.
 
 ### Other downloads
 
-ONNX Runtime, the NVIDIA libraries, yt-dlp and deno are downloaded from their publishers and keep their own licences.
+ONNX Runtime, the NVIDIA libraries, yt-dlp, deno, uv, Python, PyTorch and ONNX are downloaded from their publishers and
+keep their own licences.
 
 ## Build from source
 

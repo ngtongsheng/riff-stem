@@ -10,12 +10,13 @@ Shortcuts: `docs/debt.md`.
 ## Layout
 | Path | Crate | Holds |
 |---|---|---|
-| `crates/riff-stem-dsp` | `riff-stem-dsp` | STFT/iSTFT, windows, chunking and overlap-add. Pure Rust, no I/O |
+| `crates/riff-stem-dsp` | `riff-stem-dsp` | STFT/iSTFT, windows, chunking and overlap-add, VR band split and merge. Pure Rust, no I/O |
 | `crates/riff-stem-engine` | `riff-stem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
-| `crates/riff-stem-runtime` | `riff-stem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp + deno, GPU lock |
+| `crates/riff-stem-runtime` | `riff-stem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp, deno and uv, VR converter (`converter/`), GPU lock |
 | `crates/riff-stem-core` | `riff-stem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
 | `crates/riff-stem` | `riff-stem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
+| `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |
 
 Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror`; the CLI uses `anyhow`.
 
@@ -54,7 +55,9 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
   Record licence and source per model in the registry.
 - Never bundle or re-host weights with an unclear licence. UVR catalog entries download from UVR's release and show
   licence `unknown`.
-- No Python at runtime, ever. Python exists only under `tools/reference` and `tools/catalog`, both dev-only.
+- Python runs on a user's machine only to convert a VR checkpoint to ONNX, once per model: the locked converter in
+  `crates/riff-stem-runtime/converter/` under a pinned uv, inside the cache (L9 P12). Separation itself is Rust and ONNX.
+  All other Python (`tools/reference`, `tools/catalog`) is dev-only.
 
 ## Branches
 - Work on a branch in a worktree, merge into `dev`, push `dev`.

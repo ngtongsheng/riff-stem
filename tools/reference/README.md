@@ -1,6 +1,7 @@
 # tools/reference
 
-Dev-only Python (uv). PyTorch reference, eval clip, golden recorder and ONNX export for riff-stem. Never shipped (P4).
+Dev-only Python (uv). PyTorch reference, eval clip, golden recorder and ONNX export for riff-stem. Never shipped (P4). The
+only Python that runs on a user's machine is the VR converter in `crates/riff-stem-runtime/converter/`.
 Windows x64 and Linux x64 only (D1); the Mac row moves to L6.
 
 Scripts read and write scratch under `RIFF_STEM_SCRATCH` (default `<repo>/scratch`).
@@ -26,6 +27,7 @@ bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python to
 | `goldens.py` | `fixtures/golden/dsp/` (committed, scaled parameters) and `scratch/golden/` (real parameters); each set is checked against audio-separator's own demix |
 | `goldens_vr.py` | `fixtures/golden/vr/` (committed): band split and merge, aggression, post-process and TTA from audio-separator's `spec_utils`, on synthetic data; needs no model |
 | `record_vr.py` | `scratch/ref/uvr-<model>/file-pipeline/` + `quick.json` for one VR model on the CPU, with polyphase band resampling; `--window`, `--aggression`, `--tta`, `--post-process` and `--out` for other settings. Read by `tests/real_vr.rs` |
+| `verify_vr_onnx.py` | `scratch/ref/vr-onnx/`: VR checkpoints converted by the shipped converter, ONNX Runtime against PyTorch on the CPU |
 | `metrics.py` | SNR and median per-track SDR (D4) |
 | `eval_musdb.py` | `scratch/musdb-eval/<model>/<precision>/`: per-track stems and `score.json`, then `scores.json` (vocals and instrumental median and mean SDR, wall time) over the 50 MUSDB18-HQ test tracks in `scratch/musdb18hq/test`; a rerun skips scored tracks. Research-only data, stays in scratch |
 | `stage_hf.py` | `scratch/hf-upload/`: every registry file (size + sha256 checked) and `hf-model-card.md` as `README.md`, for the owner's `hf upload` (`docs/models.md`, Publish) |

@@ -83,8 +83,13 @@ SHA-256 pinned in the binary, never re-hosted or bundled, and listed with licenc
 P3). D1 above decides only what riff-stem publishes and presets, so a file that fails it can still be a UVR entry.
 `kuielab_a_vocals` is byte for byte the `fast` preset's fp32 file, but its UVR entry also says `unknown`.
 
-`models list --all` also lists the other 134 public UVR models as unsupported: 33 VR, 20 BS-Roformer, 15 Mel-Band
-Roformer, 12 Roformer, 25 Demucs, 8 SCNet, 4 MDX23C and 17 of other architectures. VIP and gated entries are left out.
+26 VR Architecture models (v5 and v4) run the same way, after a one-time [conversion](architecture.md#vr-converter) on the
+user's machine.
+
+`models list --all` also lists the other 108 public UVR models as unsupported: 7 VR, 20 BS-Roformer, 15 Mel-Band
+Roformer, 12 Roformer, 25 Demucs, 8 SCNet, 4 MDX23C and 17 of other architectures. VIP and gated entries are left out. The
+7 VR ones are six VR6 models and `MGM_HIGHEND_v4`, whose pre-1.6 checkpoint torch refuses to load with
+`weights_only=True`.
 
 ### Sources
 
@@ -93,15 +98,18 @@ Roformer, 12 Roformer, 25 Demucs, 8 SCNet, 4 MDX23C and 17 of other architecture
 | Full model list | `Anjok07/ultimatevocalremovergui` @ `d086c9dc388dc563a7555ce1f46a1dbefa44c3d7` | `uvr6/data/model_catalog.json` |
 | Public download lists | `TRvlvr/application_data` @ `08b5a45777dc75f03bec9f8e2c106023b3b0278c` | `filelists/download_checks.json` |
 | MDX-Net parameters | same | `mdx_model_data/model_data_new.json` |
+| VR parameters | same | `vr_model_data/model_data_new.json` |
+| VR band layouts | `Anjok07/ultimatevocalremovergui`, same commit | `uvr6/archs/vr_network/modelparams` |
 
-A model's parameters are the entry whose key is the MD5 of the file's last 10,240,000 bytes. The hop (1024) and the
-default overlap (0.25) are fixed in `build.py`. Graph length is 128 frames for `kuielab_b_drums`, 512 for five models and
+A model's parameters are the entry whose key is the MD5 of the file's last 10,240,000 bytes. For MDX-Net the hop (1024) and
+the default overlap (0.25) are fixed in `build.py`. Graph length is 128 frames for `kuielab_b_drums`, 512 for five models and
 256 for the other 24.
 
 ### Rebuild the snapshot
 
-`tools/catalog/build.py` writes `crates/riff-stem-runtime/registry/uvr-models.toml` and `uvr-unsupported.toml`, which are
-compiled into the binary. It downloads any missing model file (about 1.46 GB for all 30) to
+`tools/catalog/build.py` writes `uvr-models.toml`, `uvr-unsupported.toml` and `vr-layouts.toml` under
+`crates/riff-stem-runtime/registry/`, which are compiled into the binary. It downloads any missing model file (about
+1.46 GB for the MDX-Net models and 3.8 GB for the VR ones) to
 `<scratch>/models/uvr/`, where `<scratch>` is `RIFF_STEM_SCRATCH`, else `<repo>/scratch`.
 
 ```bash
@@ -122,7 +130,30 @@ env -u PYTHONPATH uv run tools/catalog/build.py    # put status and VRAM into th
 
 Both steps skip models that already have a result; `--only <id>` redoes one.
 
-### Verification
+VR models use `verify_vr.py`, with the same environment:
+
+```bash
+run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_vr.py"
+$run reference                      # audio-separator on the CPU, window 320, aggression 5
+$run convert                        # .pth to ONNX on the CPU
+bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+env -u PYTHONPATH uv run tools/catalog/build.py
+bash scripts/gpu.sh $run scaling    # optional, after another release build: batch and window 1024 VRAM
+```
+
+`scaling` only prints; it writes no file.
+
+### Rebuild the converter lock file
+
+After changing a dependency in the header of `converter/convert.py`:
+
+```bash
+env -u PYTHONPATH uv lock --script crates/riff-stem-runtime/converter/convert.py
+```
+
+Any change to a converter file changes its revision, so users download and convert their VR models again.
+
+### MDX-Net verification
 
 Measured 2026-12-22 on the 68.03 s eval clip: riff-stem on CUDA (RTX 5060 Ti 16 GB, fp32, batch 1) against
 audio-separator 0.49.1 on the CPU. A model is `runtime-tested` when both stems reach 40 dB SNR; below that it would stay
@@ -132,6 +163,30 @@ audio-separator 0.49.1 on the CPU. A model is `runtime-tested` when both stems r
 `UVR-MDX-NET_Crowd_HQ_1`). Per-model SNR and VRAM per chunk (753 to 4395 MiB) are in
 `tools/catalog/mdx-parity.json`. This is parity with the reference, not separation quality: no SDR was measured for the
 UVR models.
+
+### VR verification
+
+Measured 2026-12-23 on the same clip at window 320 and aggression 5: riff-stem on CUDA (fp32, batch 1) against
+audio-separator 0.49.1 on the CPU with all band resampling forced to polyphase, as audio-separator does on Apple silicon.
+
+**26 of 26 are `runtime-tested`.** The lowest stem is 46.77 dB (`woodwinds` of `17_HP-Wind_Inst-UVR`). Per-model SNR and
+VRAM per chunk (1061 to 9155 MiB) are in `tools/catalog/vr-parity.json`. CPU tests
+([`real_vr.rs`](../crates/riff-stem-core/tests/real_vr.rs)) also compare `--window 512`, `--aggression 0`, `--tta` and
+`--post-process` with the reference. No SDR was measured.
+
+Speed on the 68 s clip, RTX 5060 Ti 16 GB, model load included, as multiples of real time:
+
+| Model | Speed |
+|---|---|
+| `UVR-DeNoise-Lite` | 36.3x |
+| `UVR-De-Echo-Normal` | 15.5x |
+| `UVR-DeEcho-DeReverb` | 11.8x |
+| `13_SP-UVR-4B-44100-1` | 7.8x |
+| `1_HP-UVR` | 5.3x |
+| `8_HP2-UVR` | 2.6x |
+
+The estimate batch planning uses at window 1024 (VRAM at 320 x 3.2) is higher than what these runs took, which is the safe
+side.
 
 ## Licence evidence
 

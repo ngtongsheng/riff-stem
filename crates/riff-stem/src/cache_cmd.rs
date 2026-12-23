@@ -70,10 +70,13 @@ impl Sweep {
             // symlink_metadata: a link is deleted, never followed.
             match fs::symlink_metadata(&path) {
                 Ok(meta) if meta.is_dir() => self.remove_dir(&path),
-                Ok(meta) => match fs::remove_file(&path) {
-                    Ok(()) => self.freed += meta.len(),
-                    Err(_) => self.failed.push(path),
-                },
+                // Windows removes a directory link, such as uv's Python junction, only as a directory.
+                Ok(meta) => {
+                    match fs::remove_file(&path).or_else(|e| fs::remove_dir(&path).map_err(|_| e)) {
+                        Ok(()) => self.freed += meta.len(),
+                        Err(_) => self.failed.push(path),
+                    }
+                }
                 Err(_) => self.failed.push(path),
             }
         }
@@ -95,4 +98,44 @@ impl Sweep {
 
 fn display(path: &Path) -> String {
     path.to_string_lossy().into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(windows)]
+    use std::process::Command;
+
+    use super::*;
+
+    /// uv links its managed Python with a junction on Windows and a symlink elsewhere.
+    fn link_dir(target: &Path, link: &Path) {
+        #[cfg(windows)]
+        let made = Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([link, target])
+            .output()
+            .unwrap()
+            .status
+            .success();
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(target, link).is_ok();
+        assert!(made, "cannot link {}", link.display());
+    }
+
+    #[test]
+    fn clear_removes_directory_links_without_following_them() {
+        let temp = tempfile::tempdir().unwrap();
+        let outside = temp.path().join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("kept"), "x").unwrap();
+        let root = temp.path().join("cache");
+        fs::create_dir(&root).unwrap();
+        link_dir(&outside, &root.join("link"));
+
+        let report = clear(&Cache::new(&root));
+
+        assert_eq!(report.failed_paths, Vec::<String>::new());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+        assert!(outside.join("kept").is_file());
+    }
 }

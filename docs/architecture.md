@@ -15,8 +15,9 @@ Five crates. Calls go one way, downwards.
 | [`riff-stem-engine`](../crates/riff-stem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
 | [`riff-stem-dsp`](../crates/riff-stem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add; pure Rust, no I/O |
 
-Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. No Python runs at runtime:
-[`tools/reference`](../tools/reference/README.md) is development only.
+Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. Python runs on a user's machine
+only to [convert a VR checkpoint](#vr-converter), once per model; separation is Rust and ONNX Runtime.
+[`tools/reference`](../tools/reference/README.md) and `tools/catalog` are development only.
 
 ## One `separate` run
 
@@ -44,6 +45,40 @@ Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpecte
    never looks finished.
 7. The CLI prints one report with a result per input; [`exit.rs`](../crates/riff-stem/src/exit.rs) maps it to the
    exit code.
+
+Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take another path.
+
+## VR flow
+
+[`vr.rs`](../crates/riff-stem-core/src/vr.rs) mirrors audio-separator's `VRSeparator`, with the band maths in
+[`riff-stem-dsp/src/vr`](../crates/riff-stem-dsp/src/vr/mod.rs):
+
+1. Split the 44.1 kHz input into the model's frequency bands (`vr-layouts.toml`) and join them into one spectrogram of the
+   whole song.
+2. The network predicts a mask over windows of `--window` frames; `--tta` adds a second pass with shifted windows and
+   averages. Batches follow free GPU memory: the VRAM measured at window 320, scaled by window / 320. An out-of-memory
+   batch is split in half and retried.
+3. `--aggression` sharpens the mask and `--post-process` merges leftover artefacts (threshold 0.2).
+4. The model's stem is the masked spectrogram and the other stem is the rest. Each is inverted band by band, returned to
+   44.1 kHz with rubato when the model runs at 32000 or 33075 Hz, and peak-normalised.
+
+## VR converter
+
+[`convert.rs`](../crates/riff-stem-runtime/src/convert.rs) turns a `.pth` into ONNX when the model is pulled or first
+loaded. The files in [`converter/`](../crates/riff-stem-runtime/converter/) (`convert.py`, its `uv` lock file with
+hashes, UVR's network modules and their notices) are embedded in the binary and written into the cache.
+
+1. The `.pth` is downloaded and its SHA-256 checked first: a checkpoint is a pickle, and it is loaded with
+   `weights_only=True`.
+2. [`uv.rs`](../crates/riff-stem-runtime/src/uv.rs) gets the pinned uv 0.14.0 (SHA-256 checked; `uv` from PATH without
+   the `managed-tools` feature) and runs `uv run --locked --python 3.12`. Python, packages and uv's caches stay under
+   the cache's `tools/`, and the user's `PYTHON*`, `UV_*` and virtualenv variables are removed.
+3. `convert.py` exports the network's mask prediction with dynamic batch and window axes, so one file serves all windows.
+4. A stamp beside the ONNX file records the checkpoint's SHA-256, the converter revision (a hash of the embedded files)
+   and the ONNX size. A model counts as downloaded only when they match. The `.pth` is then deleted.
+
+A `convert` event (`what`, `done`) goes out at the start and the end. A failed conversion reports kind `download` (exit
+3), keeps the `.pth` for a retry and leaves no ONNX file.
 
 ## Guided run
 
@@ -112,8 +147,12 @@ models/<model id>/<file>.onnx
 ort/1.31.0-base/            ort/1.31.0-cuda/
 cuda/<cuda and cudnn versions>/
 tools/yt-dlp/               tools/deno-<version>/
+tools/uv-<version>/         tools/uv/                  uv's Python, packages and caches
+tools/vr-converter-<revision>/
 locks/<device>.lock         locks/<device>.queue/
 ```
+
+A converted VR model is `models/<id>/<id>.onnx` with its stamp `<id>.onnx.toml`.
 
 ## Download verification
 
@@ -121,15 +160,17 @@ locks/<device>.lock         locks/<device>.queue/
 checks the SHA-256 and only then renames. A mismatch deletes the partial file. Where each hash comes from:
 
 - Models: [the registry](../crates/riff-stem-runtime/registry/models.toml), embedded in the binary.
-- ONNX Runtime, NVIDIA wheels and deno: constants in the runtime's source.
+- ONNX Runtime, NVIDIA wheels, deno and uv: constants in the runtime's source.
+- The converter's Python packages: hashes in
+  [`convert.py.lock`](../crates/riff-stem-runtime/converter/convert.py.lock). uv checks the Python build it downloads.
 - yt-dlp changes too often to pin: the release's checksum file must be signed by the yt-dlp key embedded from
   [`keys/yt-dlp.asc`](../crates/riff-stem-runtime/keys/yt-dlp.asc) ([`tools.rs`](../crates/riff-stem-runtime/src/tools.rs)).
 
 Library archives are unpacked into a temporary directory and renamed into place, so a directory that exists is
 complete ([`archive.rs`](../crates/riff-stem-runtime/src/archive.rs)).
 
-The `managed-tools` cargo feature (on by default) is what lets riff-stem download yt-dlp and deno. Builds without it
-take both from PATH.
+The `managed-tools` cargo feature (on by default) is what lets riff-stem download yt-dlp, deno and uv. Builds without it
+take them from PATH.
 
 ## JSON contract
 

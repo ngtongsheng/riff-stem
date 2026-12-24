@@ -36,6 +36,9 @@
   outline: none;
 }
 
+.ui-segment input:disabled {
+  cursor: default;
+}
 .ui-segment span {
   display: flex;
   flex: 1;
@@ -57,4 +60,8 @@
 .ui-segment input:focus-visible + span {
   outline: var(--focus-ring);
   outline-offset: 2px;
+}
+
+.ui-segment input:disabled + span {
+  color: var(--ink-disabled);
 }

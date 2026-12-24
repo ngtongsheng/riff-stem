@@ -1,0 +1,54 @@
+.ui-memory {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap-wide);
+  min-height: 0;
+}
+
+/* Eight to a row; the rows share the height. */
+.ui-memory-grid {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--gap-wide);
+  min-height: 0;
+}
+
+.ui-memory-block {
+  border-radius: var(--radius-control);
+}
+
+.ui-memory-used {
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+
+.ui-memory-stem {
+  border: 2px solid var(--surface);
+  background: var(--surface);
+}
+
+.ui-memory-off {
+  border: 2px dashed var(--ink);
+}
+
+.ui-memory-legend {
+  display: flex;
+  gap: var(--gap-wide);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.ui-memory-legend > span {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-wide);
+}
+
+.ui-memory-key {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-bar);
+}

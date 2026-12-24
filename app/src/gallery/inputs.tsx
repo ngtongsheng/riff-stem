@@ -1,5 +1,6 @@
 // What the "Add songs" window holds, where files go, and the one-line warning.
 
+import { Card } from "../design/card.tsx";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
 import { Notice } from "../design/notice.tsx";
@@ -69,6 +70,16 @@ export function PathFieldStates() {
       </State>
       <State name="long path" width={344}>
         <PathField text="D:\Projects\Rehearsal recordings\Stems\Midnight Drive" onBrowse={press} />
+      </State>
+      <State name="white, to change a long folder" width={454}>
+        <Card tone="coral">
+          <PathField
+            tone="white"
+            action="Change"
+            text={"D:\\Rehearsal recordings\\Band archive\\Long evening sessions\\Stem models\\sstem"}
+            onBrowse={press}
+          />
+        </Card>
       </State>
     </States>
   );

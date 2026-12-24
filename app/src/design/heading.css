@@ -2,15 +2,32 @@
   margin: 0;
 }
 
-.ui-heading-page {
-  font-size: var(--text-title);
+.ui-heading-page,
+.ui-heading-figure {
   font-weight: var(--weight-title);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.ui-heading-page {
+  font-size: var(--text-title);
+}
+
+.ui-heading-figure {
+  min-width: 0;
+  font-size: var(--text-display);
+  letter-spacing: -0.02em;
+}
+
 .ui-heading-section {
   font-size: var(--text-label);
   font-weight: var(--weight-section);
+}
+
+.ui-heading-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-wide);
+  min-width: 0;
 }

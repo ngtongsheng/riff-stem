@@ -1,0 +1,44 @@
+.ui-size-tiles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap-wide);
+  min-height: 0;
+}
+
+/* The grow factors come from the shares; the least size is that of the text. */
+.ui-size-tiles-row {
+  display: flex;
+  flex-basis: 0;
+  gap: var(--gap-wide);
+}
+
+.ui-size-tile {
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 14px;
+  border-radius: var(--radius-group);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.ui-size-tile-1 {
+  background: var(--surface-strong);
+}
+
+.ui-size-tile-2 {
+  background: var(--surface-faint);
+}
+
+.ui-size-tile-3 {
+  background: var(--surface-thin);
+}
+
+.ui-size-tile-text {
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+}

@@ -7,10 +7,13 @@ import "./base.css";
 import "./button.css";
 
 interface ButtonProps extends ComponentProps<"button"> {
-  /** `black` is the main action of its card; `quiet` is grey, for any other. */
-  tone: "black" | "quiet";
+  /**
+   * `black` is the main action of its card; `quiet` is grey, for any other. On a coloured card the others are
+   * `white`, and `danger` is white with red text, for one that deletes.
+   */
+  tone: "black" | "quiet" | "white" | "danger";
   icon?: IconName;
-  /** Keeps room for a 2px ring, as the header's Settings button does. */
+  /** Keeps room for a 2px ring, as the header's Settings button does; `aria-current="page"` shows it. */
   ringed?: boolean;
 }
 

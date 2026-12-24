@@ -78,6 +78,42 @@
   flex: 1;
 }
 
+/* Heights for parts that take what is left of their card. */
+.gallery-memory,
+.gallery-tiles,
+.gallery-settings {
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-memory {
+  height: 240px;
+}
+
+.gallery-tiles {
+  height: 400px;
+}
+
+.gallery-settings {
+  height: 628px;
+}
+
+:is(.gallery-memory, .gallery-tiles, .gallery-settings) > section {
+  flex: 1;
+}
+
+.gallery-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-wide);
+}
+
+.gallery-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-wide);
+}
+
 /* For parts that take their container's width. */
 .gallery-state-stretch {
   align-items: stretch;

@@ -12,25 +12,29 @@ import { PlayButton } from "../design/play-button.tsx";
 import { ProgressBar } from "../design/progress-bar.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
+import { SettingsCards } from "./settings.tsx";
 import { State, States } from "./state.tsx";
 
 export function CardStates() {
   return (
-    <States>
-      <State name="surface, with a group on it" width={376}>
-        <Card tone="surface">
-          <Heading level="section">Options</Heading>
-          <Card tone="group">
-            <span>A row on the group</span>
+    <>
+      <States>
+        <State name="surface, with a group on it" width={376}>
+          <Card tone="surface">
+            <Heading level="section">Options</Heading>
+            <Card tone="group">
+              <span>A row on the group</span>
+            </Card>
           </Card>
-        </Card>
-      </State>
-      <State name="bar" width={376}>
-        <Card tone="bar">
-          <Caption tone="strong">A row of controls</Caption>
-        </Card>
-      </State>
-    </States>
+        </State>
+        <State name="bar" width={376}>
+          <Card tone="bar">
+            <Caption tone="strong">A row of controls</Caption>
+          </Card>
+        </State>
+      </States>
+      <SettingsCards />
+    </>
   );
 }
 
@@ -139,6 +143,16 @@ export function HeadingStates() {
       </State>
       <State name="section">
         <Heading level="section">Model</Heading>
+      </State>
+      <State name="figure with its caption">
+        <Heading level="figure" caption="on disk">
+          3.1 GB
+        </Heading>
+      </State>
+      <State name="figure too long for its room" width={376}>
+        <Heading level="figure" caption="CUDA 13.5 · driver 621.40">
+          RTX 4080 SUPER Laptop GPU
+        </Heading>
       </State>
     </States>
   );

@@ -6,8 +6,11 @@ import "./base.css";
 import "./card.css";
 
 interface CardProps {
-  /** `surface` is a white card on the page; `group` holds rows on a card; `bar` is a white row of controls. */
-  tone: "surface" | "group" | "bar";
+  /**
+   * `surface` is a white card on the page, `blue` and `coral` are the roomier coloured ones; `group` holds rows on a
+   * card; `bar` is a white row of controls.
+   */
+  tone: "surface" | "blue" | "coral" | "group" | "bar";
   /** For the screen's layout only. */
   className?: string;
   children?: ReactNode;

@@ -22,7 +22,7 @@
   width: 200px;
   margin: 0;
   overflow: hidden;
-  font-size: var(--text-lane);
+  font-size: var(--text-display);
   font-weight: var(--weight-title);
   letter-spacing: -0.02em;
   text-overflow: ellipsis;

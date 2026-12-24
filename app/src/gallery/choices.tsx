@@ -82,6 +82,16 @@ export function SliderStates() {
 export function LabelledSliderStates() {
   return (
     <States ground="surface">
+      <State name="on one row, on a coloured card" width={638}>
+        <Card tone="blue">
+          <LiveRow name="Memory limit" />
+        </Card>
+      </State>
+      <State name="on one row, disabled" width={638}>
+        <Card tone="blue">
+          <LiveRow name="Memory limit, disabled" disabled />
+        </Card>
+      </State>
       <State name="with a tooltip, in a group" width={344}>
         <Card tone="group">
           <LiveSetting name="Aggression" tooltip={AGGRESSION} min={-100} start={5} />
@@ -91,6 +101,22 @@ export function LabelledSliderStates() {
         <LiveSetting name="Volume" start={80} />
       </State>
     </States>
+  );
+}
+
+function LiveRow({ name, disabled }: { name: string; disabled?: boolean }) {
+  const [value, setValue] = useState(14);
+  return (
+    <LabelledSlider
+      row
+      name={name}
+      min={4}
+      max={16}
+      value={value}
+      valueText={`${value} GB`}
+      disabled={disabled}
+      onChange={setValue}
+    />
   );
 }
 
@@ -132,6 +158,24 @@ export function SegmentsStates() {
           options={["wav", "flac", "mp3", "m4a"]}
           text={(format) => format.toUpperCase()}
           value="m4a"
+          onPick={() => {}}
+        />
+      </State>
+      <State name="one that cannot be picked" width={344}>
+        <Segments
+          label="Run on, no CUDA"
+          options={["Auto", "CUDA", "CPU"]}
+          value="Auto"
+          unavailable={["CUDA"]}
+          onPick={() => {}}
+        />
+      </State>
+      <State name="the picked one cannot be picked" width={344}>
+        <Segments
+          label="Run on, CUDA gone"
+          options={["Auto", "CUDA", "CPU"]}
+          value="CUDA"
+          unavailable={["CUDA"]}
           onPick={() => {}}
         />
       </State>

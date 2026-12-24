@@ -1,6 +1,7 @@
 // Things that are pressed, and the icons on them.
 
 import { Button } from "../design/button.tsx";
+import { Card } from "../design/card.tsx";
 import { ICON_NAMES, Icon } from "../design/icon.tsx";
 import { IconButton } from "../design/icon-button.tsx";
 import { PlayButton } from "../design/play-button.tsx";
@@ -30,6 +31,11 @@ export function ButtonStates() {
             Settings
           </Button>
         </State>
+        <State name="its screen is open">
+          <Button tone="quiet" icon="settings" ringed aria-current="page">
+            Settings
+          </Button>
+        </State>
       </States>
       <States title="On a card" ground="surface">
         <State name="black, with icon">
@@ -54,7 +60,29 @@ export function ButtonStates() {
           </Button>
         </State>
       </States>
+      <ColouredButtons />
     </>
+  );
+}
+
+function ColouredButtons() {
+  return (
+    <States title="On a coloured card">
+      <State name="white, white with danger text, both disabled">
+        <Card tone="coral">
+          <div className="gallery-row">
+            <Button tone="white">Open folder</Button>
+            <Button tone="danger">Clear cache</Button>
+            <Button tone="white" disabled>
+              Open folder
+            </Button>
+            <Button tone="danger" disabled>
+              Clear cache
+            </Button>
+          </div>
+        </Card>
+      </State>
+    </States>
   );
 }
 

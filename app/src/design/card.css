@@ -12,6 +12,21 @@
   background: var(--surface);
 }
 
+.ui-card-blue,
+.ui-card-coral {
+  gap: var(--gap-wide);
+  padding: 24px;
+  border-radius: var(--radius-card);
+}
+
+.ui-card-blue {
+  background: var(--ground-blue);
+}
+
+.ui-card-coral {
+  background: var(--ground-coral);
+}
+
 /* A popup of one of its controls stands above it. */
 .ui-card-bar {
   position: relative;

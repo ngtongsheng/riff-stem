@@ -16,6 +16,10 @@
   white-space: nowrap;
 }
 
+.ui-path-field-white {
+  background: var(--surface);
+}
+
 .ui-path-field-text {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -14,6 +14,8 @@
   --group: #eef2ef; /* a group of rows on a card */
   --track: #dfe5e1; /* progress and slider track, the Ready badge and disabled controls */
   --track-off: #c2ccc7; /* a switch that is off */
+  --ground-blue: #a9c6f5; /* the graphics card in Settings */
+  --ground-coral: #f3b0a2; /* the disk card in Settings */
 
   /* Stem lanes */
   --lane-yellow: #ffcb52;
@@ -31,8 +33,10 @@
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
   --drop-edge: rgb(22 33 30 / 45%);
-  --surface-faint: rgb(255 255 255 / 55%); /* a card that is not picked */
-  --surface-wash: rgb(255 255 255 / 60%); /* a button on a lane */
+  --surface-faint: rgb(255 255 255 / 55%); /* a card that is not picked, the second size tile */
+  --surface-wash: rgb(255 255 255 / 60%); /* a button on a lane, a value beside its slider */
+  --surface-strong: rgb(255 255 255 / 70%); /* the largest size tile */
+  --surface-thin: rgb(255 255 255 / 40%); /* the smallest size tile */
   --surface-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
   --scrim: rgb(22 33 30 / 50%);
 
@@ -44,7 +48,7 @@
   --text-song: 15px;
   --text-drop: 18px;
   --text-title: 22px;
-  --text-lane: 36px;
+  --text-display: 36px; /* a lane's name, a card's figure */
   --weight-text: 600;
   --weight-label: 700;
   --weight-section: 750;

@@ -9,7 +9,8 @@ wins once it ships. The style base is riff-mix's design system; where they diffe
 - One main action per card, black. Every other button is grey or only an icon.
 - All controls are 44 px high with 12 px corners.
 - A state shows as a picture: a coloured badge of fixed width and a progress bar. No percentages, no times, no captions.
-- Colour means something: it marks a status or a stem lane. Grounds and bars are neutral.
+- Colour means something: it marks a status or a stem lane. Grounds and bars are neutral, but for the two cards of
+  Settings.
 - A control that cannot act yet is grey with `--ink-disabled`, not hidden.
 - Font is Bricolage Grotesque Variable from the npm package, never a web URL.
 - Reduced motion stops movement, never the state change.
@@ -20,12 +21,12 @@ Use `var(--name)` outside `app/src/design/`. A screen's own layout length or wid
 | Role | Tokens |
 |---|---|
 | Text | `--ink`, `--ink-soft` (secondary), `--ink-disabled` |
-| Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--track`, `--track-off` (switch) |
+| Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--ground-blue` and `--ground-coral` (the cards of Settings), `--track`, `--track-off` (switch) |
 | Status | `--status-downloading`, `--status-splitting`, `--status-done`, `--danger`; Ready uses `--track` |
 | Keyboard focus | `--focus-ring`, 2 px off what it goes round |
 | Stem lanes | `--lane-yellow`, `--lane-green` |
-| Over other content | `--wave-faded`, `--drop-edge`, `--surface-faint`, `--surface-wash`, `--surface-veil`, `--scrim` |
-| Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-song` 15, `--text-drop` 18, `--text-title` 22, `--text-lane` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
+| Over other content | `--wave-faded`, `--drop-edge`, `--surface-faint`, `--surface-wash`, `--surface-strong`, `--surface-thin`, `--surface-veil`, `--scrim` |
+| Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-song` 15, `--text-drop` 18, `--text-title` 22, `--text-display` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
 | Sizes | `--size-control` 44, `--size-bar` 10 px; `--opacity-off` for a stem left out |
 | Corners | `--radius-bar` 4, `--radius-control` 12, `--radius-group` 16, `--radius-card` 20 px, `--radius-pill` |
 | Spacing | `--gap-tight` 8, `--gap-wide` 12, `--pad-card` 16 px |
@@ -40,12 +41,12 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Job | Part | Main props |
 |---|---|---|
 | Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
-| Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled`; `ringed` (the header's Settings) |
+| Action with text | `Button` | `tone`: black, quiet; white, danger on a coloured card; `icon`; `disabled`; `ringed` (the header's Settings, `aria-current="page"` while its screen is open) |
 | Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 15, 16, 18; `tone`: quiet (grey, on the page: Back and the window's buttons) |
 | The app's name, goes to the main screen | `Wordmark` | `onClick` |
-| Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card), bar (white row of controls, popups stand above it) |
+| Box that stacks content | `Card` | `tone`: surface (white), blue and coral (coloured, 24 px padding), group (rows on a card), bar (white row of controls, popups stand above it) |
 | Short text on a row of controls | `Caption` | `tone`: strong, soft |
-| Card title, section name | `Heading` | `level`: page, section |
+| Card title, section name, large figure | `Heading` | `level`: page, section, figure; `caption` (on a figure's baseline) |
 | The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide; a box with less padding than a card sets `--scroll-reach` |
 | Lists side by side, each scrolling | `Columns` | one child per column |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |
@@ -55,9 +56,9 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |
 | On / off row | `Switch` | `name`, `on`, `tooltip`, `onFlip` |
 | Number on a track, seek bar | `Slider` | `label`, `value`, `min`, `max`, `step` (`any` for a time), `valueText`, `disabled`, `onChange` |
-| Slider with name and value | `LabelledSlider` | `name`, `tooltip`, and `Slider`'s |
+| Slider with name and value | `LabelledSlider` | `name`, `tooltip`, `row` (side by side), and `Slider`'s |
 | Name, tooltip and value over any control | `Field` | `name`, `tooltip`, `value` |
-| One of a few | `Segments` | `label`, `options`, `text` (an option's words), `value`, `onPick` |
+| One of a few | `Segments` | `label`, `options`, `text` (an option's words), `value`, `unavailable` (grey), `onPick` |
 | Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |
 | Info note | `Tooltip` | `text`, `label`, `open` (for pictures) |
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
@@ -66,20 +67,23 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `roomy`, `onBrowse` |
 | One line of text input | `TextField` | `label`, `error`, and `input`'s |
 | A chosen file | `FileCard` | `name`, `onRemove` |
-| Folder with Browse | `PathField` | `text`, `onBrowse` |
+| Folder with Browse or Change | `PathField` | `text`, `onBrowse`, `action`: Browse, Change; `tone`: white |
 | One line of warning, error or success | `Notice` | `tone`: warning, error, done |
 | A stem in the player | `Lane` | `name`, `tone`, `buttons`, `volume`, the waveform |
 | Mute, solo | `LaneButton` | `letter`: M, S; `label`, `on`, `onFlip` |
 | A stem's picture | `Waveform` | `peaks` (`WAVEFORM_BARS`), `played` 0 to 1, `faded` |
+| Graphics memory as blocks, with legend; fills the height left | `MemoryBlocks` | `totalGb`, `inUseGb`, `limitGb` (null for none) |
+| Three parts of a whole, sized by share; fills the height left | `SizeTiles` | `tiles`: three of `name`, `text`, `size` |
 
 Not parts: `base.css` (page ground, font, focus ring; each part imports it), `class-names.ts`, `status-tone.ts`,
-`lane-tone.ts` (a stem's colour goes by its place in the model, on every screen).
+`lane-tone.ts` (a stem's colour goes by its place in the model, on every screen), `memory-grid.ts` (GB to blocks),
+`tile-ranks.ts` (order and shares of the size tiles).
 
 ## Adding a part
 1. Write `app/src/design/<name>.tsx` with `<name>.css`. Export one capitalised component. Import `base.css`. Colours, fonts
    and shared sizes come from tokens.
 2. Add its states to the file of `app/src/gallery/` that holds its kind (`controls`, `boxes`, `choices`, `models`,
-   `inputs`, `overlays`, `player`) and register it in `app/src/gallery/parts.ts`.
+   `inputs`, `overlays`, `player`, `settings`) and register it in `app/src/gallery/parts.ts`.
 3. Run `pnpm --dir app test`: `parts.test.ts` fails when a part exported from `design/` has no gallery section, or a
    section has no part.
 4. Check the gallery at `pnpm --dir app gallery`, section by section: `gallery.html?section=<Name>`.

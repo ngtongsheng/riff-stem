@@ -26,6 +26,7 @@ import { DropZoneStates, FileCardStates, NoticeStates, PathFieldStates, TextFiel
 import { ModelCardStates } from "./models.tsx";
 import { DialogStates, PopupStates } from "./overlays.tsx";
 import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
+import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
 export const PARTS = {
   Icon: IconStates,
@@ -60,4 +61,6 @@ export const PARTS = {
   Lane: LaneStates,
   LaneButton: LaneButtonStates,
   Waveform: WaveformStates,
+  MemoryBlocks: MemoryBlocksStates,
+  SizeTiles: SizeTilesStates,
 } satisfies Record<string, ComponentType>;

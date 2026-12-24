@@ -67,6 +67,17 @@
   font-size: var(--text-small);
 }
 
+/* A card too low for its rows, so that they scroll. */
+.gallery-scroll {
+  display: flex;
+  flex-direction: column;
+  height: 120px;
+}
+
+.gallery-scroll > section {
+  flex: 1;
+}
+
 /* For parts that take their container's width. */
 .gallery-state-stretch {
   align-items: stretch;

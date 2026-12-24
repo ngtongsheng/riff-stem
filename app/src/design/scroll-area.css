@@ -1,0 +1,25 @@
+/* It reaches into the card's padding, so that focus rings and tooltips at its edges are not cut off. */
+.ui-scroll-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: -4px calc(-1 * var(--pad-card));
+  padding: 4px var(--pad-card);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track-off) transparent;
+}
+
+/* Without this a child would be squeezed instead of scrolled. */
+.ui-scroll-area > * {
+  flex-shrink: 0;
+}
+
+.ui-scroll-area-tight {
+  gap: var(--gap-tight);
+}
+
+.ui-scroll-area-wide {
+  gap: var(--gap-wide);
+}

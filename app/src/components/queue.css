@@ -1,0 +1,19 @@
+.queue {
+  grid-column: span 2;
+}
+
+.queue-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap-tight);
+  min-height: 0;
+}
+
+.queue-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-wide);
+  margin-bottom: var(--gap-title);
+}

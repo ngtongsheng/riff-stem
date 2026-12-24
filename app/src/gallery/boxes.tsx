@@ -3,7 +3,12 @@
 import { Badge } from "../design/badge.tsx";
 import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
+import { Hint } from "../design/hint.tsx";
+import { IconButton } from "../design/icon-button.tsx";
+import { PlayButton } from "../design/play-button.tsx";
 import { ProgressBar } from "../design/progress-bar.tsx";
+import { ScrollArea } from "../design/scroll-area.tsx";
+import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
 
 export function CardStates() {
@@ -16,6 +21,65 @@ export function CardStates() {
             <span>A row on the group</span>
           </Card>
         </Card>
+      </State>
+    </States>
+  );
+}
+
+const press = () => {};
+
+export function SongRowStates() {
+  const remove = <IconButton icon="close" label="Remove Midnight Drive" size={14} onClick={press} />;
+  const play = <PlayButton playing={false} label="Play Midnight Drive" disabled onClick={press} />;
+  return (
+    <States ground="surface">
+      <State name="with its progress" width={732}>
+        <SongRow
+          name="Midnight Drive"
+          play={play}
+          badge={<Badge tone="splitting">Splitting</Badge>}
+          progress={<ProgressBar label="Midnight Drive" tone="splitting" value={0.62} />}
+          remove={remove}
+        />
+      </State>
+      <State name="failed, long name and reason" width={648}>
+        <SongRow
+          name="A very long song name that does not fit its column"
+          play={play}
+          badge={<Badge tone="failed">Failed</Badge>}
+          reason="cannot read Broken Tape.mp3: the file ends before the first audio frame could be decoded"
+          remove={remove}
+        />
+      </State>
+    </States>
+  );
+}
+
+export function HintStates() {
+  return (
+    <States ground="surface">
+      <State name="nothing yet" width={376}>
+        <Hint>No songs yet. Choose "Add songs" to start.</Hint>
+      </State>
+    </States>
+  );
+}
+
+export function ScrollAreaStates() {
+  return (
+    <States>
+      <State name="more than fits" width={376}>
+        <div className="gallery-scroll">
+          <Card tone="surface">
+            <ScrollArea gap="tight">
+              {["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((row) => (
+                <Card key={row} tone="group">
+                  <span>{row}</span>
+                </Card>
+              ))}
+            </ScrollArea>
+          </Card>
+        </div>
       </State>
     </States>
   );

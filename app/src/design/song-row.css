@@ -1,0 +1,33 @@
+.ui-song-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap-wide);
+  min-width: 0;
+  height: 60px;
+}
+
+.ui-song-row-name {
+  flex: none;
+  width: 170px;
+  overflow: hidden;
+  font-size: var(--text-song);
+  font-weight: var(--weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-song-row-end {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-song-row-reason {
+  overflow: hidden;
+  color: var(--danger);
+  font-size: var(--text-label);
+  font-weight: var(--weight-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

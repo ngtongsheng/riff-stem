@@ -24,10 +24,11 @@ Use `var(--name)` outside `app/src/design/`. A screen's own layout length or wid
 | Status | `--status-downloading`, `--status-splitting`, `--status-done`, `--danger`; Ready uses `--track` |
 | Stem lanes | `--lane-yellow`, `--lane-green` |
 | Over other content | `--wave-faded`, `--drop-edge`, `--surface-faint`, `--surface-wash`, `--surface-veil`, `--scrim` |
-| Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-drop` 18, `--text-title` 22, `--text-lane` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
+| Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-song` 15, `--text-drop` 18, `--text-title` 22, `--text-lane` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
 | Sizes | `--size-control` 44, `--size-bar` 10 px; `--opacity-off` for a stem left out |
 | Corners | `--radius-bar` 4, `--radius-control` 12, `--radius-group` 16, `--radius-card` 20 px, `--radius-pill` |
 | Spacing | `--gap-tight` 8, `--gap-wide` 12, `--pad-card` 16 px |
+| Window edges | `--pad-window` 24, `--pad-window-bottom` 20, `--pad-bar-top` 14, `--pad-bar-bottom` 10, `--gap-title` 4 px |
 | Motion | `--motion-slide`, `--motion-sweep`; 0 ms under reduced motion |
 
 A part's own dimensions (the 112 x 26 badge) stay in its CSS; they become a token when a second file needs them.
@@ -40,9 +41,13 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
 | Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled` |
 | Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18; `tone`: quiet (grey, on the page) |
+| The app's name, goes to the main screen | `Wordmark` | `onClick` |
 | Minimise, maximise, close the window | `WindowButton` | `icon`, `label`, `onClick` |
 | Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card) |
 | Card title, section name | `Heading` | `level`: page, section |
+| The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide |
+| A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |
+| Where there is nothing yet | `Hint` | one line of text |
 | Song status | `Badge` | `tone`: `StatusTone` |
 | How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown |
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |

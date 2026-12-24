@@ -1,0 +1,10 @@
+.split-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-tight);
+}
+
+.split-stems {
+  display: flex;
+  gap: var(--gap-tight);
+}

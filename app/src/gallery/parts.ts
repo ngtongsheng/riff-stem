@@ -1,7 +1,15 @@
 // The gallery section of every part, under the name `design/` exports it with. A test fails for a part left out.
 
 import type { ComponentType } from "react";
-import { BadgeStates, CardStates, HeadingStates, ProgressBarStates } from "./boxes.tsx";
+import {
+  BadgeStates,
+  CardStates,
+  HeadingStates,
+  HintStates,
+  ProgressBarStates,
+  ScrollAreaStates,
+  SongRowStates,
+} from "./boxes.tsx";
 import {
   FieldStates,
   LabelledSliderStates,
@@ -11,7 +19,14 @@ import {
   SwitchStates,
   TooltipStates,
 } from "./choices.tsx";
-import { ButtonStates, IconButtonStates, IconStates, PlayButtonStates, WindowButtonStates } from "./controls.tsx";
+import {
+  ButtonStates,
+  IconButtonStates,
+  IconStates,
+  PlayButtonStates,
+  WindowButtonStates,
+  WordmarkStates,
+} from "./controls.tsx";
 import { DropZoneStates, FileCardStates, NoticeStates, PathFieldStates, TextFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
 import { DialogStates, PopupStates } from "./overlays.tsx";
@@ -19,14 +34,18 @@ import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
 
 export const PARTS = {
   Icon: IconStates,
+  Wordmark: WordmarkStates,
   Button: ButtonStates,
   IconButton: IconButtonStates,
   WindowButton: WindowButtonStates,
   Card: CardStates,
+  ScrollArea: ScrollAreaStates,
   Heading: HeadingStates,
   Badge: BadgeStates,
   ProgressBar: ProgressBarStates,
   PlayButton: PlayButtonStates,
+  SongRow: SongRowStates,
+  Hint: HintStates,
   Switch: SwitchStates,
   Slider: SliderStates,
   LabelledSlider: LabelledSliderStates,

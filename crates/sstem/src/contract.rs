@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::exit;
 
 /// Contract semver, independent of the crate version (P12). Bump it with every fixture change.
-pub const SCHEMA_VERSION: &str = "1.1.0";
+pub const SCHEMA_VERSION: &str = "1.2.0";
 
 /// The one object a run prints on stdout.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -267,13 +267,15 @@ pub struct CacheUsage {
     pub bytes: u64,
 }
 
-/// Paths of the tools URL inputs need; absent when not found.
+/// Paths of the external tools (yt-dlp and deno for URLs, ffmpeg); absent when not found.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct ToolsInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub yt_dlp: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deno: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ffmpeg: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

@@ -1,12 +1,11 @@
 //! `doctor`: the runtime's probe plus the cache on disk and the URL tools present (D12).
 
-use std::env;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use comfy_table::ColumnConstraint;
-use sstem_runtime::{Cache, Probe, probe};
+use sstem_runtime::{Cache, Ffmpeg, Probe, find_ffmpeg, on_path, probe};
 
 use crate::contract::{
     CacheUsage, DoctorReport, GpuDevice, GpuInfo, PendingDownload, Status, ToolsInfo,
@@ -38,20 +37,33 @@ pub fn run(cache: &Cache) -> sstem_runtime::Result<DoctorReport> {
         ),
         Err(reason) => (None, Some(reason)),
     };
+    let mut downloads: Vec<PendingDownload> = downloads
+        .into_iter()
+        .map(|(what, bytes)| PendingDownload { what, bytes })
+        .collect();
+    let ffmpeg = match find_ffmpeg(cache) {
+        Ffmpeg::OnPath(path) | Ffmpeg::Cached(path) => Some(path),
+        // Pending only here: with an ffmpeg at hand none is ever downloaded.
+        Ffmpeg::Download(bytes) => {
+            downloads.push(PendingDownload {
+                what: "ffmpeg".to_owned(),
+                bytes,
+            });
+            None
+        }
+        Ffmpeg::Unavailable => None,
+    };
     Ok(DoctorReport {
         status: Status::Ok,
         gpu,
         gpu_error,
         auto: auto.name().to_ascii_lowercase(),
-        downloads: downloads
-            .into_iter()
-            .map(|(what, bytes)| PendingDownload { what, bytes })
-            .collect(),
+        downloads,
         cache: CacheUsage {
             root: cache.root().to_string_lossy().into_owned(),
             bytes: bytes_under(cache.root()),
         },
-        tools: tools(cache),
+        tools: tools(cache, ffmpeg),
         error: None,
     })
 }
@@ -71,18 +83,21 @@ fn bytes_under(dir: &Path) -> u64 {
         .sum()
 }
 
-/// What a URL input would run, without downloading anything: the managed copy first, then PATH.
-fn tools(cache: &Cache) -> ToolsInfo {
-    let exe = |name: &str| format!("{name}{}", env::consts::EXE_SUFFIX);
-    let (yt_dlp, deno) = (exe("yt-dlp"), exe("deno"));
+/// What would run, without downloading anything. For URL inputs the managed copy first, then PATH; ffmpeg the other
+/// way round, as the runtime resolves it.
+fn tools(cache: &Cache, ffmpeg: Option<PathBuf>) -> ToolsInfo {
+    let exe = |name: &str| format!("{name}{}", std::env::consts::EXE_SUFFIX);
     let managed = cfg!(feature = "managed-tools");
-    let managed_yt_dlp =
-        Some(cache.tools().join("yt-dlp").join(&yt_dlp)).filter(|path| managed && path.is_file());
-    let managed_deno = managed.then(|| find_managed_deno(cache, &deno)).flatten();
+    let managed_yt_dlp = Some(cache.tools().join("yt-dlp").join(exe("yt-dlp")))
+        .filter(|path| managed && path.is_file());
+    let managed_deno = managed
+        .then(|| find_managed_deno(cache, &exe("deno")))
+        .flatten();
     let shown = |path: PathBuf| path.to_string_lossy().into_owned();
     ToolsInfo {
-        yt_dlp: managed_yt_dlp.or_else(|| on_path(&yt_dlp)).map(shown),
-        deno: managed_deno.or_else(|| on_path(&deno)).map(shown),
+        yt_dlp: managed_yt_dlp.or_else(|| on_path("yt-dlp")).map(shown),
+        deno: managed_deno.or_else(|| on_path("deno")).map(shown),
+        ffmpeg: ffmpeg.map(shown),
     }
 }
 
@@ -92,12 +107,6 @@ fn find_managed_deno(cache: &Cache, file: &str) -> Option<PathBuf> {
         .filter_map(io::Result::ok)
         .filter(|entry| entry.file_name().to_string_lossy().starts_with("deno-"))
         .map(|entry| entry.path().join(file))
-        .find(|path| path.is_file())
-}
-
-fn on_path(file: &str) -> Option<PathBuf> {
-    env::split_paths(&env::var_os("PATH")?)
-        .map(|dir| dir.join(file))
         .find(|path| path.is_file())
 }
 
@@ -158,6 +167,7 @@ fn render(report: &DoctorReport, width: Option<u16>) -> String {
         ("cache size", table::size(report.cache.bytes)),
         ("yt-dlp", shown(&report.tools.yt_dlp)),
         ("deno", shown(&report.tools.deno)),
+        ("ffmpeg", shown(&report.tools.ffmpeg)),
     ]
     .map(|(name, value)| format!("{name:<NAME_WIDTH$}  {value}"));
     format!("{}\n{}", table::render(table), lines.join("\n"))
@@ -183,6 +193,7 @@ mod tests {
             tools: ToolsInfo {
                 yt_dlp: None,
                 deno: None,
+                ffmpeg: None,
             },
             error: None,
         };

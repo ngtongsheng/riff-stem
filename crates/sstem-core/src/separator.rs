@@ -121,6 +121,7 @@ pub struct Separator {
     batch: usize,
     no_normalize: bool,
     format: Format,
+    cache: Option<Cache>,
     placement: Option<(Device, Precision)>,
 }
 
@@ -162,7 +163,7 @@ impl Separator {
     }
 
     /// A separator around any [`Network`]; `stems` are the model's two stem names, network stem first. Uses
-    /// `options.stems`, `options.format`, `options.no_normalize` and the method options only.
+    /// `options.stems`, `options.format`, `options.no_normalize`, `options.cache` and the method options only.
     pub fn with_network(
         network: Box<dyn Network>,
         chunk: &ChunkParams,
@@ -190,6 +191,7 @@ impl Separator {
             batch: batch.max(1),
             no_normalize: options.no_normalize,
             format: options.format,
+            cache: options.cache.clone(),
             placement: None,
         })
     }
@@ -204,7 +206,8 @@ impl Separator {
         self.batch
     }
 
-    /// Decodes `input`, separates it and writes `<out_dir>/<input stem>.<stem>.<ext>` (P14).
+    /// Decodes `input`, separates it and writes `<out_dir>/<input stem>.<stem>.<ext>` (P14). An input only ffmpeg
+    /// reads fetches it when PATH has none (events dropped).
     pub fn separate_file(
         &mut self,
         input: &Path,
@@ -217,7 +220,7 @@ impl Separator {
             .ok_or_else(|| Error::Input(format!("{} has no file name", input.display())))?
             .to_string_lossy()
             .into_owned();
-        let pcm = audio::load_path(input)?;
+        let pcm = audio::load_path_with(input, self.cache.as_ref(), &mut |_| {})?;
         let stems = self.separate_pcm(&pcm, progress, cancel)?;
         self.write_stems(stems, out_dir, &base, self.format)
     }

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "command": "describe",
   "status": "ok",
   "schema": {
@@ -858,9 +858,15 @@
         "type": "object"
       },
       "ToolsInfo": {
-        "description": "Paths of the tools URL inputs need; absent when not found.",
+        "description": "Paths of the external tools (yt-dlp and deno for URLs, ffmpeg); absent when not found.",
         "properties": {
           "deno": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ffmpeg": {
             "type": [
               "string",
               "null"

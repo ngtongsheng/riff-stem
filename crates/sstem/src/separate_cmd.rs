@@ -114,10 +114,10 @@ impl Audio<'_> {
         }
     }
 
-    fn decode(&self) -> Result<Pcm, ErrorInfo> {
+    fn decode(&self, events: &mut dyn FnMut(sstem_runtime::Event)) -> Result<Pcm, ErrorInfo> {
         match self {
-            Self::File(path) => audio::load_path(path),
-            Self::Bytes(bytes) => audio::load_bytes(bytes),
+            Self::File(path) => audio::load_path_with(path, None, events),
+            Self::Bytes(bytes) => audio::load_bytes_with(bytes, None, events),
         }
         .map_err(|e| exit::core_error(&e))
     }
@@ -192,7 +192,7 @@ impl Batch<'_> {
             return Err(error.clone());
         }
         // Decoded before the load, so an unreadable input never costs a model download.
-        let mut pcm = audio.decode()?;
+        let mut pcm = audio.decode(&mut |event| out.emit_event(&event.into()))?;
         drop(audio);
         if self.sample {
             pcm.keep_middle(SAMPLE_FRAMES);

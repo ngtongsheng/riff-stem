@@ -3,6 +3,7 @@
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use crate::{Error, Result};
 
@@ -10,13 +11,17 @@ use crate::{Error, Result};
 pub(crate) enum Format {
     Zip,
     TarGz,
+    /// Decompressed by the system's `xz`, which every Linux distribution ships.
+    TarXz,
 }
 
 impl Format {
-    /// From the archive's file name: `.zip` and `.whl` are zips, anything else is a gzipped tar.
+    /// From the archive's file name: `.zip` and `.whl` are zips, `.tar.xz` is one, anything else is a gzipped tar.
     pub(crate) fn of(name: &str) -> Self {
         if name.ends_with(".zip") || name.ends_with(".whl") {
             Self::Zip
+        } else if name.ends_with(".tar.xz") {
+            Self::TarXz
         } else {
             Self::TarGz
         }
@@ -61,24 +66,55 @@ pub(crate) fn extract(
             }
         }
         Format::TarGz => {
-            let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
-            for entry in tar.entries().map_err(|e| broken(what, e.to_string()))? {
-                let mut entry = entry.map_err(|e| broken(what, e.to_string()))?;
-                if !entry.header().entry_type().is_file() {
-                    continue;
-                }
-                let path = entry
-                    .path()
-                    .map_err(|e| broken(what, e.to_string()))?
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                if keep(&path) {
-                    write(&path, &mut entry)?;
-                }
+            let mut stream = flate2::read::GzDecoder::new(file);
+            unpack_tar(&mut stream, keep, &mut write, what)?;
+        }
+        Format::TarXz => {
+            let mut xz = Command::new("xz")
+                .args(["--decompress", "--stdout"])
+                .stdin(file)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| broken(what, format!("cannot run xz: {e}")))?;
+            let mut stream = xz.stdout.take().expect("stdout is piped");
+            let unpacked = unpack_tar(&mut stream, keep, &mut write, what);
+            // The tar reader stops at its end marker; xz must be read to the end to exit cleanly.
+            let drained = io::copy(&mut stream, &mut io::sink());
+            drop(stream);
+            let status = xz.wait().map_err(|e| broken(what, e.to_string()))?;
+            unpacked?;
+            drained.map_err(|e| broken(what, e.to_string()))?;
+            if !status.success() {
+                return Err(broken(what, format!("xz failed: {status}")));
             }
         }
     }
     Ok(written)
+}
+
+fn unpack_tar(
+    stream: &mut dyn Read,
+    keep: &dyn Fn(&str) -> bool,
+    write: &mut dyn FnMut(&str, &mut dyn Read) -> Result<()>,
+    what: &str,
+) -> Result<()> {
+    let mut tar = tar::Archive::new(stream);
+    for entry in tar.entries().map_err(|e| broken(what, e.to_string()))? {
+        let mut entry = entry.map_err(|e| broken(what, e.to_string()))?;
+        if !entry.header().entry_type().is_file() {
+            continue;
+        }
+        let path = entry
+            .path()
+            .map_err(|e| broken(what, e.to_string()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if keep(&path) {
+            write(&path, &mut entry)?;
+        }
+    }
+    Ok(())
 }
 
 /// Fills `dest` through a sibling temp directory and renames it into place, so `dest` existing means complete.
@@ -199,6 +235,41 @@ mod tests {
             2
         );
         assert_eq!(fs::read(out.join("b.dll")).unwrap(), b"bb");
+    }
+
+    #[test]
+    fn tar_xz_keeps_only_matching_files_flat() {
+        if Command::new("xz").arg("--version").output().is_err() {
+            eprintln!("skip: xz not on PATH");
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let tar = dir.path().join("a.tar");
+        let mut builder = tar::Builder::new(File::create(&tar).unwrap());
+        for (name, body) in [("pkg/lib/a.dll", b"a"), ("pkg/README", b"r")] {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(body.len() as u64);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, name, body.as_slice())
+                .unwrap();
+        }
+        builder.into_inner().unwrap();
+        assert!(Command::new("xz").arg(&tar).status().unwrap().success());
+        let archive = dir.path().join("a.tar.xz");
+        let out = dir.path().join("out");
+        fs::create_dir(&out).unwrap();
+
+        assert_eq!(Format::of("a.tar.xz"), Format::TarXz);
+        assert_eq!(
+            extract(&archive, Format::TarXz, &out, &in_lib, "a").unwrap(),
+            1
+        );
+        assert_eq!(fs::read(out.join("a.dll")).unwrap(), b"a");
+
+        fs::write(&archive, b"not xz").unwrap();
+        let err = extract(&archive, Format::TarXz, &out, &in_lib, "a").unwrap_err();
+        assert!(matches!(err, Error::Extract { .. }));
     }
 
     #[test]

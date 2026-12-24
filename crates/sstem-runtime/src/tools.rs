@@ -1,9 +1,10 @@
-//! Managed yt-dlp and deno (P19, D11). Compiled only with the `managed-tools` feature (P27).
+//! Managed yt-dlp, deno and ffmpeg (P8, P19, D11). Compiled only with the `managed-tools` feature (P27).
 //!
 //! yt-dlp changes weekly, so it is verified by signature: the release's `SHA2-256SUMS` must carry a valid
 //! detached signature from the embedded yt-dlp key, and the binary must match the hash listed there. deno has no
-//! signature, so its hash is pinned in the table below.
+//! signature, so its hash is pinned in the table below, and so is ffmpeg's.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -11,7 +12,8 @@ use std::time::Duration;
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey};
 
 use crate::archive::{self, Format};
-use crate::{Cache, Error, Event, Result, download};
+use crate::ffmpeg::{exe_name, search};
+use crate::{Cache, Error, Event, Ffmpeg, Result, download};
 
 const YT_DLP_RELEASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
 const YT_DLP_KEY: &str = include_str!("../keys/yt-dlp.asc");
@@ -129,6 +131,7 @@ fn listed_hash(sums: &[u8], asset: &str) -> Option<String> {
 const DENO_VERSION: &str = "2.9.9";
 
 /// One platform's archive of a tool pinned by hash.
+#[derive(Clone, Copy)]
 pub(crate) struct PinnedBuild {
     pub(crate) archive: &'static str,
     pub(crate) sha256: &'static str,
@@ -180,12 +183,113 @@ pub(crate) fn deno(cache: &Cache, events: &mut dyn FnMut(Event)) -> Result<PathB
     )
 }
 
+/// A BtbN month-end autobuild, which upstream keeps for two years; the daily ones go after two weeks.
+const FFMPEG_RELEASE: &str =
+    "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/";
+const FFMPEG_VERSION: &str = "n9.1-7-gb19b76de55";
+
+// LGPL builds. Windows takes the shared one, under half the size of the static zip; the Linux static one is one file.
+#[cfg(all(windows, target_arch = "x86_64"))]
+static FFMPEG: Option<PinnedBuild> = Some(PinnedBuild {
+    archive: "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip",
+    sha256: "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7",
+    size: 82_792_900,
+    exe: "ffmpeg.exe",
+});
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+static FFMPEG: Option<PinnedBuild> = Some(PinnedBuild {
+    archive: "ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1.tar.xz",
+    sha256: "bf268ec74d429d326b1aabcce78012d463f383ada0a2d1c438f9343a753cb1d6",
+    size: 58_722_972,
+    exe: "ffmpeg",
+});
+#[cfg(not(any(
+    all(windows, target_arch = "x86_64"),
+    all(target_os = "linux", target_arch = "x86_64")
+)))]
+static FFMPEG: Option<PinnedBuild> = None;
+
+/// Where the pinned ffmpeg is fetched from; `build` is `None` where nothing is fetched.
+pub(crate) struct FfmpegPin {
+    release: String,
+    build: Option<PinnedBuild>,
+}
+
+impl FfmpegPin {
+    pub(crate) fn embedded() -> Self {
+        Self {
+            release: FFMPEG_RELEASE.to_owned(),
+            build: FFMPEG,
+        }
+    }
+
+    /// PATH (`path`), then the cache, then the pinned release.
+    pub(crate) fn find(&self, cache: &Cache, path: Option<&OsStr>) -> Ffmpeg {
+        if let Some(program) = search(path, &exe_name("ffmpeg")) {
+            return Ffmpeg::OnPath(program);
+        }
+        let Some(build) = self.build else {
+            return Ffmpeg::Unavailable;
+        };
+        let cached = cache.tools().join(ffmpeg_dir()).join(build.exe);
+        if cached.is_file() {
+            Ffmpeg::Cached(cached)
+        } else {
+            Ffmpeg::Download(build.size)
+        }
+    }
+
+    /// What [`FfmpegPin::find`] finds, downloading, verifying and unpacking the release when that is all there is.
+    pub(crate) fn resolve(
+        &self,
+        cache: &Cache,
+        path: Option<&OsStr>,
+        events: &mut dyn FnMut(Event),
+    ) -> Result<Option<PathBuf>> {
+        match (self.find(cache, path), self.build) {
+            (Ffmpeg::OnPath(program) | Ffmpeg::Cached(program), _) => Ok(Some(program)),
+            (Ffmpeg::Download(_), Some(build)) => pinned_files(
+                cache,
+                &ffmpeg_dir(),
+                &self.release,
+                &build,
+                // The program and, in a shared build, its libraries; not ffplay and ffprobe.
+                &|path| {
+                    let mut parts = path.rsplit('/');
+                    let name = parts.next().unwrap_or_default();
+                    parts.next() == Some("bin") && (name == build.exe || name.ends_with(".dll"))
+                },
+                events,
+            )
+            .map(Some),
+            _ => Ok(None),
+        }
+    }
+}
+
+fn ffmpeg_dir() -> String {
+    format!("ffmpeg-{FFMPEG_VERSION}")
+}
+
 /// Returns the executable of a pinned tool from `tools/<dir>`, installing it from `release` on first use.
 pub(crate) fn pinned(
     cache: &Cache,
     dir: &str,
     release: &str,
     build: &PinnedBuild,
+    events: &mut dyn FnMut(Event),
+) -> Result<PathBuf> {
+    let keep = |path: &str| path.rsplit('/').next() == Some(build.exe);
+    pinned_files(cache, dir, release, build, &keep, events)
+}
+
+/// [`pinned`] for a tool that needs more of its archive than the executable: every file `keep` accepts.
+fn pinned_files(
+    cache: &Cache,
+    dir: &str,
+    release: &str,
+    build: &PinnedBuild,
+    keep: &dyn Fn(&str) -> bool,
     events: &mut dyn FnMut(Event),
 ) -> Result<PathBuf> {
     let dir = cache.tools().join(dir);
@@ -199,17 +303,17 @@ pub(crate) fn pinned(
             events,
         )?;
         archive::install(&dir, |temp| {
-            let got = archive::extract(
+            archive::extract(
                 &archive,
                 Format::of(build.archive),
                 temp,
-                &|path| path.rsplit('/').next() == Some(build.exe),
+                keep,
                 build.archive,
             )?;
-            if got != 1 {
+            if !temp.join(build.exe).is_file() {
                 return Err(Error::Extract {
                     what: build.archive.to_owned(),
-                    reason: format!("found {got} copies of {}", build.exe),
+                    reason: format!("no {} inside", build.exe),
                 });
             }
             make_executable(&temp.join(build.exe))
@@ -526,8 +630,8 @@ mod tests {
     }
 
     #[test]
-    fn deno_pins_are_well_formed() {
-        if let Some(build) = DENO.as_ref() {
+    fn deno_and_ffmpeg_pins_are_well_formed() {
+        for build in [&DENO, &FFMPEG].into_iter().flatten() {
             assert_eq!(build.sha256.len(), 64);
             assert!(
                 build
@@ -536,7 +640,103 @@ mod tests {
                     .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
             );
             assert!(build.size > 1_000_000);
-            assert!(build.archive.ends_with(".zip"));
+            assert!(
+                [".zip", ".tar.xz"]
+                    .iter()
+                    .any(|e| build.archive.ends_with(e))
+            );
         }
+    }
+
+    const FFMPEG_ZIP: &str = "ffmpeg.zip";
+
+    fn ffmpeg_zip() -> Vec<u8> {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for name in ["bin/ffmpeg", "bin/avutil.dll", "bin/ffplay", "doc/x.dll"] {
+            let name = if name.ends_with(".dll") {
+                format!("build/{name}")
+            } else {
+                format!("build/{}", exe_name(name))
+            };
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"pretend").unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    }
+
+    /// A pin whose release serves `served` and expects the hash of `listed`.
+    fn ffmpeg_pin(served: &[u8], listed: &[u8]) -> (FfmpegPin, Arc<Mutex<Vec<String>>>) {
+        let (release, log) = serve(vec![(FFMPEG_ZIP.to_owned(), served.to_vec())]);
+        let build = PinnedBuild {
+            archive: FFMPEG_ZIP,
+            sha256: sha256_hex(listed).leak(),
+            size: served.len() as u64,
+            exe: exe_name("ffmpeg").leak(),
+        };
+        let pin = FfmpegPin {
+            release,
+            build: Some(build),
+        };
+        (pin, log)
+    }
+
+    #[test]
+    fn ffmpeg_comes_from_path_then_the_cache_then_a_download() {
+        let zip = ffmpeg_zip();
+        let (pin, log) = ffmpeg_pin(&zip, &zip);
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path());
+        let on_path = tempfile::tempdir().unwrap();
+        let path_var = Some(on_path.path().as_os_str());
+
+        assert_eq!(
+            pin.find(&cache, path_var),
+            Ffmpeg::Download(zip.len() as u64)
+        );
+        let fetched = pin.resolve(&cache, path_var, &mut |_| {}).unwrap().unwrap();
+
+        assert!(fetched.starts_with(cache.tools()));
+        let mut kept: Vec<_> = fs::read_dir(fetched.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        kept.sort();
+        assert_eq!(kept, ["avutil.dll".to_owned(), exe_name("ffmpeg")]);
+
+        assert_eq!(pin.find(&cache, path_var), Ffmpeg::Cached(fetched.clone()));
+        pin.resolve(&cache, path_var, &mut |_| {}).unwrap();
+        assert_eq!(requests(&log, "GET", FFMPEG_ZIP), 1);
+
+        let system = on_path.path().join(exe_name("ffmpeg"));
+        fs::write(&system, b"system ffmpeg").unwrap();
+        assert_eq!(pin.find(&cache, path_var), Ffmpeg::OnPath(system.clone()));
+        assert_eq!(
+            pin.resolve(&cache, path_var, &mut |_| {}).unwrap(),
+            Some(system)
+        );
+    }
+
+    #[test]
+    fn an_ffmpeg_that_misses_its_pinned_hash_is_not_installed() {
+        let (pin, _) = ffmpeg_pin(&ffmpeg_zip(), b"genuine");
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path());
+
+        let err = pin.resolve(&cache, None, &mut |_| {}).unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::Download);
+        assert!(!cache.tools().join(ffmpeg_dir()).exists());
+    }
+
+    #[test]
+    fn without_a_pinned_build_only_path_is_used() {
+        let pin = FfmpegPin {
+            release: String::new(),
+            build: None,
+        };
+        let cache = Cache::new("unused");
+        assert_eq!(pin.find(&cache, None), Ffmpeg::Unavailable);
+        assert_eq!(pin.resolve(&cache, None, &mut |_| {}).unwrap(), None);
     }
 }

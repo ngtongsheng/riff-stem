@@ -16,16 +16,16 @@ terminal ([guided run](#guided-run)).
 macOS (Apple silicon) and Linux (x86-64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/download/v0.1.0/riff-stem-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-installer.sh | sh
 ```
 
 Windows (x86-64), in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/download/v0.1.0/riff-stem-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-installer.ps1 | iex"
 ```
 
-Package managers, once published (the owner submits these after v0.1.0):
+Package managers, not published yet (the owner submits these):
 
 ```sh
 winget install ngtongsheng.sstem
@@ -35,7 +35,7 @@ brew install ngtongsheng/tap/sstem
 yay -S sstem-bin
 ```
 
-With a current stable Rust toolchain:
+With a current stable Rust toolchain, once sstem is on crates.io (not published yet):
 
 ```sh
 cargo install sstem
@@ -62,9 +62,9 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
 |---|---|---|
 | Windows x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | verified with CUDA (RTX 5060 Ti) |
 | Linux x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | built by CI, never run on a Linux machine |
-| macOS, Apple silicon | CoreML, otherwise CPU | verified with CoreML (M1) |
+| macOS, Apple silicon | CoreML, otherwise CPU | verified with CoreML (M1), last run at v0.1.0 |
 
-v0.1 has no DirectML: AMD and Intel GPUs on Windows run on the CPU, which is much slower. Intel Macs are not supported.
+There is no DirectML support: AMD and Intel GPUs on Windows run on the CPU, which is much slower. Intel Macs are not supported.
 
 ## First run
 

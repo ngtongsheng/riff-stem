@@ -43,9 +43,9 @@ ONNX file: `apollo.fp32.onnx`, 67,623,889 bytes, SHA-256
 Commands, from the repo root in git-bash (setup and data: [tools/upscale/README.md](../tools/upscale/README.md)):
 
 ```bash
-export SSTEM_SCRATCH=C:/Users/PC/projects/sstem/scratch
+export SSTEM_SCRATCH=<repo>/scratch
 run="env -u PYTHONPATH uv run --project tools/upscale python tools/upscale/"
-gpu="bash C:/Users/PC/projects/sstem/scripts/gpu.sh"
+gpu="bash <repo>/scripts/gpu.sh"
 ${run}clips.py                            # clips.json
 ${run}compare_codecs.py                   # codecs.json
 ${run}fetch.py                            # Apollo code and weights

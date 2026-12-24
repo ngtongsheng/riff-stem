@@ -4164,7 +4164,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-batch"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4176,7 +4176,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flacenc",
  "hound",
@@ -4191,7 +4191,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-dsp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "realfft",
  "thiserror 2.0.21",
@@ -4199,7 +4199,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ndarray",
  "ort",
@@ -4208,7 +4208,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-runtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "pgp",
@@ -4236,7 +4236,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "stem-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",

@@ -2382,7 +2382,7 @@ dependencies = [
 
 [[package]]
 name = "sstem"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-batch"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hound",
  "serde",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flacenc",
  "hound",
@@ -2433,7 +2433,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-dsp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "realfft",
  "thiserror",
@@ -2441,7 +2441,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ndarray",
  "ort",
@@ -2450,7 +2450,7 @@ dependencies = [
 
 [[package]]
 name = "sstem-runtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "ndarray",

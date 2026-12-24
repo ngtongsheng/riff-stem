@@ -19,7 +19,7 @@ and the exit code is non-zero when a check failed. It needs git, Rust (rustup) a
 - Linux and macOS start with an empty temporary cache, so the run also tests the downloads (several GB; set `TMPDIR`
   if the temporary directory is small). They need the models to be public on Hugging Face.
 - `SSTEM_CACHE` overrides the cache on every platform and is used as it is.
-- Windows and Linux expect an NVIDIA GPU. v0.1 has no DirectML, so on Windows without NVIDIA `auto` is the CPU and
+- Windows and Linux expect an NVIDIA GPU. sstem has no DirectML support, so on Windows without NVIDIA `auto` is the CPU and
   the GPU checks fail.
 
 ## Results

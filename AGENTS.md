@@ -20,6 +20,7 @@ Read `docs/design.md` before any change in `app/`; how the app is built is in `d
 | `app` | `stem-app` | the Windows desktop app "Stem": React and Vite in `src/`, Tauri in `src-tauri/`, its own Cargo workspace and lockfile |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
 | `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |
+| `tools/upscale` | (Python, uv) | dev-only spike: Apollo for "restore lossy audio", LSD and ONNX error gates, codec comparison. Never shipped |
 
 Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror`; the CLI uses `anyhow`.
 
@@ -73,5 +74,5 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
 
 ## Branches
 - Work on a branch in a worktree, merge into `dev`, push `dev`.
-- Never push `main`; the maintainer fast-forwards it for releases.
+- `main` moves only in a release task, by a fast-forward from `dev` (`docs/release.md`), never by force.
 - Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; only the maintainer does that.

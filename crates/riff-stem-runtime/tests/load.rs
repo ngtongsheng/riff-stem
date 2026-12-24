@@ -265,11 +265,16 @@ fn probe_without_a_driver_picks_the_cpu_path() {
     let temp = tempfile::tempdir().unwrap();
     let cache = Cache::new(temp.path());
     let probe = host_without_gpu(Registry::embedded().unwrap()).probe(&cache);
-    #[cfg(not(target_os = "macos"))]
-    assert_eq!(probe.auto, Device::Cpu);
+    // macOS needs no driver for its GPU: `auto` is CoreML there, which takes fp16 (P7).
+    let (auto, model) = if cfg!(target_os = "macos") {
+        (Device::CoreMl, "mel-roformer-vocals fp16")
+    } else {
+        (Device::Cpu, "mel-roformer-vocals fp32")
+    };
+    assert_eq!(probe.auto, auto);
     assert!(probe.gpu.is_err());
     let names: Vec<&str> = probe.downloads.iter().map(|(w, _)| w.as_str()).collect();
-    assert!(names.contains(&"mel-roformer-vocals fp32"), "{names:?}");
+    assert!(names.contains(&model), "{names:?}");
     assert!(
         !names.iter().any(|n| n.contains("nvidia")),
         "no CUDA libraries without a driver: {names:?}"

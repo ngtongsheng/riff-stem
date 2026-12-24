@@ -237,5 +237,5 @@ and `mel-roformer-vocals` resting on a model-card tag alone.
 
 ```bash
 uvx --from huggingface_hub hf auth login
-uvx --from huggingface_hub hf upload ngtongsheng/riff-stem-models "C:/Users/PC/projects/riff-stem/scratch/hf-upload" . --repo-type model
+uvx --from huggingface_hub hf upload ngtongsheng/riff-stem-models scratch/hf-upload . --repo-type model
 ```

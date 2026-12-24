@@ -2,8 +2,11 @@
 
 use std::path::PathBuf;
 
-use tauri::State;
+use sstem_runtime::{Cache, Host, Registry};
+use tauri::{AppHandle, Emitter, State};
 
+use crate::catalog::{self, CatalogModel};
+use crate::model_download::Downloads;
 use crate::queue::Queue;
 use crate::song_source;
 use crate::split_settings::SplitSettings;
@@ -46,6 +49,59 @@ pub fn mark_song_ready(queue: State<'_, Queue>, id: SongId) {
 #[tauri::command]
 pub fn set_split_settings(queue: State<'_, Queue>, settings: SplitSettings) -> Result<(), String> {
     queue.set_split_settings(settings)
+}
+
+/// Off the window's thread, because the first call asks the GPU driver.
+#[tauri::command(async)]
+pub fn list_models() -> Result<Vec<CatalogModel>, String> {
+    let (cache, registry) = model_store()?;
+    let device = catalog::machine_device(&cache);
+    Ok(catalog::list(&cache, &registry, device))
+}
+
+/// Returns at once; `model-download` events tell how it goes.
+#[tauri::command]
+pub fn download_model(
+    app: AppHandle,
+    downloads: State<'_, Downloads>,
+    id: String,
+) -> Result<(), String> {
+    let (cache, registry) = model_store()?;
+    registry.get(&id).map_err(|e| e.to_string())?;
+    let model = id.clone();
+    downloads
+        .start(
+            id,
+            // The same fetch as `sstem models pull`.
+            move |events| {
+                Host::detect()
+                    .and_then(|host| host.pull(&cache, &model, None, events))
+                    .map_err(|e| e.to_string())
+            },
+            move |download| {
+                // Fails only once the window is gone.
+                let _ = app.emit("model-download", download);
+            },
+        )
+        .map_err(|e| e.to_string())
+}
+
+/// On the window's thread like the commands that select a model and start a run, so neither can slip in between the
+/// check and the delete.
+#[tauri::command]
+pub fn remove_model(
+    queue: State<'_, Queue>,
+    downloads: State<'_, Downloads>,
+    id: String,
+) -> Result<(), String> {
+    let (cache, registry) = model_store()?;
+    catalog::remove(&cache, &registry, &queue, &downloads, &id)
+}
+
+fn model_store() -> Result<(Cache, Registry), String> {
+    let cache = Cache::from_env().map_err(|e| e.to_string())?;
+    let registry = Registry::embedded().map_err(|e| e.to_string())?;
+    Ok((cache, registry))
 }
 
 #[tauri::command]

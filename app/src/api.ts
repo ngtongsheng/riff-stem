@@ -42,6 +42,41 @@ export interface AppState {
   settingsNotice: string | null;
 }
 
+export interface CatalogModel {
+  id: string;
+  /** `split.model` and `lastModel` hold this instead of the id for the preset models. */
+  preset: string | null;
+  name: string;
+  group: "Presets" | "MDX-Net" | "VR";
+  /** Which settings the model has; null for none. */
+  method: "mdx-net" | "vr" | null;
+  /** What a method setting that is null stands for. */
+  defaults: { overlap: number | null; window: number | null; aggression: number | null };
+  /** In the order of the buttons and lanes; `name` is what `split.stems` and a done song's `stems` hold. */
+  stems: { name: string; label: string }[];
+  subLine: string;
+  onDisk: boolean;
+}
+
+/** Progress is a fraction of the current part (model, runtime, ffmpeg), null when unknown. */
+export type ModelDownload = { id: string } & (
+  | { state: "downloading"; progress: number | null }
+  | { state: "done" }
+  | { state: "failed"; reason: string }
+);
+
+/** Grouped and in the dialog's order; `preview/catalog.json` is a real one. */
+export const listModels = () => invoke<CatalogModel[]>("list_models");
+
+/** Starts a download in the background; asking again while it runs does nothing. */
+export const downloadModel = (id: string) => invoke<void>("download_model", { id });
+
+export const watchDownloads = (onDownload: (download: ModelDownload) => void): Promise<UnlistenFn> =>
+  listen<ModelDownload>("model-download", (event) => onDownload(event.payload));
+
+/** Rejects with a text when the model is selected, splitting or downloading. */
+export const removeModel = (id: string) => invoke<void>("remove_model", { id });
+
 /** Calls `onState` with the current state and then with every new one. */
 export async function watchState(onState: (state: AppState) => void): Promise<UnlistenFn> {
   let changed = false;

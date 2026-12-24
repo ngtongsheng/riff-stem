@@ -1,6 +1,12 @@
 mod app_settings;
+mod catalog;
+#[cfg(test)]
+mod catalog_tests;
 mod commands;
+mod model_download;
 mod placement;
+#[cfg(test)]
+mod preview_fixture;
 mod queue;
 mod song_source;
 mod split_settings;
@@ -13,9 +19,9 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use sstem_batch::RealBackend;
 use tauri::{App, Emitter, Manager, Window, WindowEvent};
 
+use crate::model_download::{AppBackend, Downloads};
 use crate::queue::Queue;
 
 /// How long closing the window waits for the running song to stop (D19).
@@ -35,6 +41,9 @@ pub fn run() -> tauri::Result<()> {
             commands::mark_song_ready,
             commands::set_split_settings,
             commands::set_save_to,
+            commands::list_models,
+            commands::download_model,
+            commands::remove_model,
         ])
         .run(tauri::generate_context!())
 }
@@ -44,7 +53,10 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let music = app.path().audio_dir().or_else(|_| app.path().home_dir())?;
     let (window, states) = mpsc::channel();
     let queue = Queue::new(settings, music.join("Stems"), window);
-    worker::start(queue.clone(), || RealBackend)?;
+    let downloads = Downloads::default();
+    let for_runs = downloads.clone();
+    worker::start(queue.clone(), move || AppBackend(for_runs.clone()))?;
+    app.manage(downloads);
     // Its own thread, so that nobody holds the queue while the window takes a state.
     let app_handle = app.handle().clone();
     thread::spawn(move || {

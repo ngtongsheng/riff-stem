@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use sstem_batch::{DeviceChoice, PrecisionChoice};
 use sstem_core::Options;
 use sstem_core::audio::Format;
-use sstem_runtime::Registry;
+use sstem_runtime::{ModelEntry, Registry};
+
+use crate::catalog::MethodDefaults;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -66,10 +68,23 @@ impl SplitSettings {
         }
     }
 
-    /// Whether the model exists and can run with these choices.
-    pub fn check(&self) -> Result<(), String> {
+    /// The model, when it exists and can run with these choices.
+    pub fn check(&self) -> Result<ModelEntry, String> {
         let registry = Registry::embedded().map_err(|e| e.to_string())?;
         let model = registry.find(&self.model).map_err(|e| e.to_string())?;
-        self.options().check(model).map_err(|e| e.to_string())
+        self.options().check(model).map_err(|e| e.to_string())?;
+        Ok(model.clone())
+    }
+
+    /// Choices that equal the model's defaults become "not set", so sidecars match the CLI's.
+    pub fn unset_defaults(&mut self, model: &ModelEntry) {
+        let defaults = MethodDefaults::of(model);
+        self.overlap = self.overlap.filter(|&v| Some(v) != defaults.overlap);
+        self.window = self.window.filter(|&v| Some(v) != defaults.window);
+        self.aggression = self.aggression.filter(|&v| Some(v) != defaults.aggression);
+        self.stems = self
+            .stems
+            .take()
+            .filter(|kept| !model.stems.iter().all(|stem| kept.contains(stem)));
     }
 }

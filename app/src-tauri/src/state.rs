@@ -60,10 +60,8 @@ pub struct Stems {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::Path;
-
     use super::*;
+    use crate::preview_fixture::assert_preview;
 
     fn example() -> AppState {
         let states = [
@@ -112,18 +110,8 @@ mod tests {
         }
     }
 
-    /// `src/api.ts` and the previews follow this file, so a changed shape must show up in the diff.
     #[test]
     fn the_preview_state_has_the_shape_the_window_gets() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/preview/state.json");
-        let expected = serde_json::to_string_pretty(&example()).unwrap() + "\n";
-        let committed = fs::read_to_string(&path).unwrap_or_default();
-        if committed.replace("\r\n", "\n") != expected {
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, expected).unwrap();
-            panic!(
-                "app/src/preview/state.json was out of date and is rewritten; commit it and check src/api.ts"
-            );
-        }
+        assert_preview("state.json", &example());
     }
 }

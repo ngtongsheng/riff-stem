@@ -1,0 +1,1394 @@
+[
+  {
+    "id": "mel-roformer-vocals",
+    "preset": "best",
+    "name": "Best · Mel-Band Roformer",
+    "group": "Presets",
+    "method": null,
+    "defaults": {
+      "overlap": null,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 458 MB",
+    "onDisk": true
+  },
+  {
+    "id": "mdx-kuielab-a-vocals",
+    "preset": "fast",
+    "name": "Fast · KUIELab",
+    "group": "Presets",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 15 MB",
+    "onDisk": true
+  },
+  {
+    "id": "UVR-MDX-NET-Voc_FT",
+    "preset": null,
+    "name": "Voc FT",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_HQ_5",
+    "preset": null,
+    "name": "Inst HQ 5",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 59 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_KARA_2",
+    "preset": null,
+    "name": "Karaoke 2",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 53 MB",
+    "onDisk": false
+  },
+  {
+    "id": "Reverb_HQ_By_FoxJoy",
+    "preset": null,
+    "name": "Reverb HQ · FoxJoy",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "reverb",
+        "label": "Reverb"
+      },
+      {
+        "name": "no_reverb",
+        "label": "No reverb"
+      }
+    ],
+    "subLine": "Reverb, no reverb · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_a_drums",
+    "preset": null,
+    "name": "KUIELab Drums",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "drums",
+        "label": "Drums"
+      },
+      {
+        "name": "no_drums",
+        "label": "No drums"
+      }
+    ],
+    "subLine": "Drums, no drums · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_a_bass",
+    "preset": null,
+    "name": "KUIELab Bass",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "bass",
+        "label": "Bass"
+      },
+      {
+        "name": "no_bass",
+        "label": "No bass"
+      }
+    ],
+    "subLine": "Bass, no bass · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_HQ_1",
+    "preset": null,
+    "name": "Inst HQ 1",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_HQ_2",
+    "preset": null,
+    "name": "Inst HQ 2",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_HQ_3",
+    "preset": null,
+    "name": "Inst HQ 3",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_HQ_4",
+    "preset": null,
+    "name": "Inst HQ 4",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 59 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_Main",
+    "preset": null,
+    "name": "Vocals Main",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_Main",
+    "preset": null,
+    "name": "Inst Main",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 53 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_1_9703",
+    "preset": null,
+    "name": "Vocals 1",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_2_9682",
+    "preset": null,
+    "name": "Vocals 2",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_3_9662",
+    "preset": null,
+    "name": "Vocals 3",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_1",
+    "preset": null,
+    "name": "Inst 1",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_2",
+    "preset": null,
+    "name": "Inst 2",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET-Inst_3",
+    "preset": null,
+    "name": "Inst 3",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_KARA",
+    "preset": null,
+    "name": "Karaoke 1",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR_MDXNET_9482",
+    "preset": null,
+    "name": "Vocals 9482",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "Kim_Vocal_1",
+    "preset": null,
+    "name": "Kim Vocal 1",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "Kim_Vocal_2",
+    "preset": null,
+    "name": "Kim Vocal 2",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "Kim_Inst",
+    "preset": null,
+    "name": "Kim Inst",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 67 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-MDX-NET_Crowd_HQ_1",
+    "preset": null,
+    "name": "Crowd HQ 1 · Aufr33",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "no_crowd",
+        "label": "No crowd"
+      },
+      {
+        "name": "crowd",
+        "label": "Crowd"
+      }
+    ],
+    "subLine": "No crowd, crowd · 59 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_a_vocals",
+    "preset": null,
+    "name": "KUIELab Vocals",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_a_other",
+    "preset": null,
+    "name": "KUIELab Other",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "other",
+        "label": "Other"
+      },
+      {
+        "name": "no_other",
+        "label": "No other"
+      }
+    ],
+    "subLine": "Other, no other · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_b_vocals",
+    "preset": null,
+    "name": "KUIELab B Vocals",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_b_other",
+    "preset": null,
+    "name": "KUIELab B Other",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "other",
+        "label": "Other"
+      },
+      {
+        "name": "no_other",
+        "label": "No other"
+      }
+    ],
+    "subLine": "Other, no other · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_b_bass",
+    "preset": null,
+    "name": "KUIELab B Bass",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "bass",
+        "label": "Bass"
+      },
+      {
+        "name": "no_bass",
+        "label": "No bass"
+      }
+    ],
+    "subLine": "Bass, no bass · 30 MB",
+    "onDisk": false
+  },
+  {
+    "id": "kuielab_b_drums",
+    "preset": null,
+    "name": "KUIELab B Drums",
+    "group": "MDX-Net",
+    "method": "mdx-net",
+    "defaults": {
+      "overlap": 0.25,
+      "window": null,
+      "aggression": null
+    },
+    "stems": [
+      {
+        "name": "drums",
+        "label": "Drums"
+      },
+      {
+        "name": "no_drums",
+        "label": "No drums"
+      }
+    ],
+    "subLine": "Drums, no drums · 22 MB",
+    "onDisk": false
+  },
+  {
+    "id": "6_HP-Karaoke-UVR",
+    "preset": null,
+    "name": "Karaoke 6 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 127 MB",
+    "onDisk": true
+  },
+  {
+    "id": "UVR-De-Echo-Normal",
+    "preset": null,
+    "name": "De-Echo Normal",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "no_echo",
+        "label": "No echo"
+      },
+      {
+        "name": "echo",
+        "label": "Echo"
+      }
+    ],
+    "subLine": "No echo, echo · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-DeNoise-Lite",
+    "preset": null,
+    "name": "DeNoise Lite",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "noise",
+        "label": "Noise"
+      },
+      {
+        "name": "no_noise",
+        "label": "No noise"
+      }
+    ],
+    "subLine": "Noise, no noise · 18 MB",
+    "onDisk": true
+  },
+  {
+    "id": "17_HP-Wind_Inst-UVR",
+    "preset": null,
+    "name": "Wind Instruments 17 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "no_woodwinds",
+        "label": "No woodwinds"
+      },
+      {
+        "name": "woodwinds",
+        "label": "Woodwinds"
+      }
+    ],
+    "subLine": "No woodwinds, woodwinds · 224 MB",
+    "onDisk": false
+  },
+  {
+    "id": "1_HP-UVR",
+    "preset": null,
+    "name": "Inst 1 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "2_HP-UVR",
+    "preset": null,
+    "name": "Inst 2 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "3_HP-Vocal-UVR",
+    "preset": null,
+    "name": "Vocal 3 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "4_HP-Vocal-UVR",
+    "preset": null,
+    "name": "Vocal 4 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "5_HP-Karaoke-UVR",
+    "preset": null,
+    "name": "Karaoke 5 HP",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "7_HP2-UVR",
+    "preset": null,
+    "name": "Inst 7 HP2",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 550 MB",
+    "onDisk": false
+  },
+  {
+    "id": "8_HP2-UVR",
+    "preset": null,
+    "name": "Inst 8 HP2",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 550 MB",
+    "onDisk": false
+  },
+  {
+    "id": "9_HP2-UVR",
+    "preset": null,
+    "name": "Inst 9 HP2",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 550 MB",
+    "onDisk": false
+  },
+  {
+    "id": "10_SP-UVR-2B-32000-1",
+    "preset": null,
+    "name": "Inst 10 SP · 2-band",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "11_SP-UVR-2B-32000-2",
+    "preset": null,
+    "name": "Inst 11 SP · 2-band",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "12_SP-UVR-3B-44100",
+    "preset": null,
+    "name": "Inst 12 SP · 3-band",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "13_SP-UVR-4B-44100-1",
+    "preset": null,
+    "name": "Inst 13 SP · 4-band",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "14_SP-UVR-4B-44100-2",
+    "preset": null,
+    "name": "Inst 14 SP · 4-band",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "15_SP-UVR-MID-44100-1",
+    "preset": null,
+    "name": "Inst 15 SP · Mid",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "16_SP-UVR-MID-44100-2",
+    "preset": null,
+    "name": "Inst 16 SP · Mid",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-De-Echo-Aggressive",
+    "preset": null,
+    "name": "De-Echo Aggressive",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "no_echo",
+        "label": "No echo"
+      },
+      {
+        "name": "echo",
+        "label": "Echo"
+      }
+    ],
+    "subLine": "No echo, echo · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-DeEcho-DeReverb",
+    "preset": null,
+    "name": "De-Echo + De-Reverb",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "no_reverb",
+        "label": "No reverb"
+      },
+      {
+        "name": "reverb",
+        "label": "Reverb"
+      }
+    ],
+    "subLine": "No reverb, reverb · 224 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-DeNoise",
+    "preset": null,
+    "name": "DeNoise",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "noise",
+        "label": "Noise"
+      },
+      {
+        "name": "no_noise",
+        "label": "No noise"
+      }
+    ],
+    "subLine": "Noise, no noise · 127 MB",
+    "onDisk": false
+  },
+  {
+    "id": "UVR-BVE-4B_SN-44100-1",
+    "preset": null,
+    "name": "Backing Vocals BVE",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Vocals, instrumental · 224 MB",
+    "onDisk": false
+  },
+  {
+    "id": "MGM_LOWEND_A_v4",
+    "preset": null,
+    "name": "MGM Low End A",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "MGM_LOWEND_B_v4",
+    "preset": null,
+    "name": "MGM Low End B",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  },
+  {
+    "id": "MGM_MAIN_v4",
+    "preset": null,
+    "name": "MGM Main",
+    "group": "VR",
+    "method": "vr",
+    "defaults": {
+      "overlap": null,
+      "window": 320,
+      "aggression": 5
+    },
+    "stems": [
+      {
+        "name": "vocals",
+        "label": "Vocals"
+      },
+      {
+        "name": "instrumental",
+        "label": "Backing"
+      }
+    ],
+    "subLine": "Instrumental, vocals · 32 MB",
+    "onDisk": false
+  }
+]

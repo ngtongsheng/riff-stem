@@ -108,6 +108,13 @@ impl Queue {
         self.lock().state()
     }
 
+    /// The selected model and the run's, each a preset or an id.
+    pub fn models_in_use(&self) -> (String, Option<String>) {
+        let inner = self.lock();
+        let running = inner.run.as_ref().map(|run| run.split.model.clone());
+        (inner.settings.split.model.clone(), running)
+    }
+
     /// Appends the songs that are not in the queue yet. During a run they join it.
     pub fn add(&self, sources: Vec<Source>) {
         // Resolving a path reads the disk, so it is done before the lock.
@@ -192,8 +199,9 @@ impl Queue {
     }
 
     /// Applies to the next run (D8). Refuses choices the model cannot run with.
-    pub fn set_split_settings(&self, split: SplitSettings) -> Result<(), String> {
-        split.check()?;
+    pub fn set_split_settings(&self, mut split: SplitSettings) -> Result<(), String> {
+        let model = split.check()?;
+        split.unset_defaults(&model);
         let mut inner = self.lock();
         inner.change_settings(|settings| settings.split = split);
         inner.send();

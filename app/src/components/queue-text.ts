@@ -2,7 +2,7 @@
 
 import type { Song } from "../api.ts";
 
-const songCount = (count: number) => `${count} ${count === 1 ? "song" : "songs"}`;
+export const songCount = (count: number) => `${count} ${count === 1 ? "song" : "songs"}`;
 
 export const queueTitle = (songs: readonly Song[], running: boolean) =>
   running ? `Splitting ${songCount(songs.length)}` : `Queue · ${songs.length}`;

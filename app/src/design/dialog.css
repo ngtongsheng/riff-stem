@@ -53,3 +53,9 @@
   padding: 4px;
   overflow-y: auto;
 }
+
+/* A scroll area reaches into the padding around it, which here is only the 4px for focus rings. */
+.ui-dialog-body > .ui-scroll-area {
+  margin-inline: -4px;
+  padding-inline: 4px;
+}

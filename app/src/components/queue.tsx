@@ -18,6 +18,7 @@ interface QueueProps {
   /** The last thing the backend refused. */
   error?: string;
   run: (command: Promise<unknown>) => void;
+  onAddSongs: () => void;
 }
 
 /** One line at a time, the most urgent first. */
@@ -29,7 +30,7 @@ function notice({ state, error }: Pick<QueueProps, "state" | "error">) {
   return null;
 }
 
-export function Queue({ state, error, run }: QueueProps) {
+export function Queue({ state, error, run, onAddSongs }: QueueProps) {
   const browse = async () => {
     const folder = await open({ directory: true, defaultPath: state.saveTo });
     if (folder) await setSaveTo(folder);
@@ -40,8 +41,7 @@ export function Queue({ state, error, run }: QueueProps) {
       <div className="queue-body">
         <div className="queue-title">
           <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
-          {/* Opens the "Add songs" overlay, which is not built yet. */}
-          <Button tone="black" icon="plus">
+          <Button tone="black" icon="plus" onClick={onAddSongs}>
             Add songs
           </Button>
         </div>

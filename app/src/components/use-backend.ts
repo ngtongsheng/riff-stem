@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   type AppState,
+  addSongs,
   type CatalogModel,
   listModels,
   type SplitSettings,
@@ -41,6 +42,14 @@ export function useBackend() {
     };
   }, []);
 
+  /** Adds songs. What is not one is shown like any refusal. */
+  const add = (paths: string[], links: string[]) => {
+    setError(undefined);
+    addSongs(paths, links).then((refused) => {
+      if (refused.length > 0) setError(refused.join(" · "));
+    }, report);
+  };
+
   // Shown before the backend answers, or a dragged slider would jump back to the old value.
   const changeSplit = (split: SplitSettings) => {
     const before = state?.split;
@@ -52,5 +61,5 @@ export function useBackend() {
     });
   };
 
-  return { state, models, error, run, changeSplit };
+  return { state, models, error, run, add, changeSplit };
 }

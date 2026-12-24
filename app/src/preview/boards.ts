@@ -6,6 +6,8 @@ export interface Board {
   state: AppState;
   /** The accessible name of a tooltip that the picture shows open. */
   tooltip?: string;
+  /** Opens "Add songs" with these files dropped on it. */
+  addSongs?: string[];
 }
 
 const SPLIT: SplitSettings = {
@@ -47,6 +49,11 @@ const DONE: Song = {
 
 export const BOARDS: Record<string, Board> = {
   "main-idle": { state: IDLE },
+  "add-songs": { state: IDLE, addSongs: [] },
+  "add-songs-chosen": {
+    state: IDLE,
+    addSongs: ["C:\\Users\\Me\\Downloads\\Glass Harbor.mp3", "C:\\Users\\Me\\Downloads\\North Window.flac"],
+  },
   "main-vr-settings": {
     state: { ...IDLE, split: { ...SPLIT, model: "6_HP-Karaoke-UVR" } },
     tooltip: "About Aggression",

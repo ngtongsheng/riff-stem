@@ -19,6 +19,9 @@ export function DropZoneStates() {
       <State name="resting: hover it" width={480}>
         <DropZone {...DROP} onBrowse={press} />
       </State>
+      <State name="roomy: nothing chosen yet" width={480}>
+        <DropZone {...DROP} roomy onBrowse={press} />
+      </State>
       <State name="files held over" width={480}>
         <DropZone {...DROP} over onBrowse={press} />
       </State>
@@ -34,6 +37,9 @@ export function TextFieldStates() {
       </State>
       <State name="filled" width={480}>
         <TextField label="Song link, filled" type="url" defaultValue="https://example.com/watch?v=glass-harbor" />
+      </State>
+      <State name="error" width={480}>
+        <TextField label="Song link, refused" defaultValue="glass harbor" error="Not a web link" />
       </State>
     </States>
   );

@@ -1,3 +1,9 @@
+.ui-text-field-box {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
 .ui-text-field {
   flex: none;
   width: 100%;
@@ -8,4 +14,20 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   font-size: var(--text-label);
+}
+
+.ui-text-field[aria-invalid="true"] {
+  padding-right: 120px;
+  border-color: var(--danger);
+}
+
+.ui-text-field-error {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  pointer-events: none;
 }

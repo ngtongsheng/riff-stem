@@ -61,8 +61,8 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
 | Modal window; mount to open | `Dialog` | `title`, `tone`: white, yellow; `size`: narrow 520, wide 1040 px; `onClose` |
 | Window above its button; mount to open, in the positioned box that holds the button | `Popup` | `label`, `onClose` |
-| Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `onBrowse` |
-| One line of text input | `TextField` | `label`, and `input`'s |
+| Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `roomy`, `onBrowse` |
+| One line of text input | `TextField` | `label`, `error`, and `input`'s |
 | A chosen file | `FileCard` | `name`, `onRemove` |
 | Folder with Browse | `PathField` | `text`, `onBrowse` |
 | One line of warning or error | `Notice` | `tone`: warning, error |

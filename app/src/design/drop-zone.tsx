@@ -11,12 +11,18 @@ interface DropZoneProps {
   hint: string;
   /** Files are held over it. The window reports that, not this element: Tauri takes the drag events. */
   over?: boolean;
+  /** Taller, while nothing is chosen yet. */
+  roomy?: boolean;
   onBrowse: () => void;
 }
 
-export function DropZone({ title, hint, over, onBrowse }: DropZoneProps) {
+export function DropZone({ title, hint, over, roomy, onBrowse }: DropZoneProps) {
   return (
-    <button type="button" className={classNames("ui-drop-zone", over && "ui-drop-zone-over")} onClick={onBrowse}>
+    <button
+      type="button"
+      className={classNames("ui-drop-zone", over && "ui-drop-zone-over", roomy && "ui-drop-zone-roomy")}
+      onClick={onBrowse}
+    >
       <Icon name="upload" size={30} />
       <span className="ui-drop-zone-title">{title}</span>
       <span className="ui-drop-zone-hint">{hint}</span>

@@ -1,7 +1,8 @@
 // The window with a mocked backend, showing one design board: `preview.html?board=main-idle`. For screenshots only;
 // it is not part of the build and reaches no backend.
 
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "../App.tsx";
@@ -14,6 +15,8 @@ if (!board) throw new Error(`no board ${name}; try one of ${Object.keys(BOARDS).
 const root = document.getElementById("root");
 if (!root) throw new Error("preview.html has no #root element");
 
+// The drop events belong to a webview, which needs a name.
+mockWindows("main");
 mockIPC(
   (command) => {
     if (command === "get_state") return board.state;
@@ -29,12 +32,30 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-/** Waits for the icon, which comes with the catalog, and holds its note open. */
-function openTooltip(label: string, tries = 20) {
-  const tooltip = document.querySelector(`[aria-label="${label}"]`)?.parentElement;
-  if (tooltip) tooltip.classList.add("ui-tooltip-open");
-  else if (tries > 0) setTimeout(() => openTooltip(label, tries - 1), 100);
-  else console.warn(`no tooltip: ${label}`);
+/** Waits for an element that the first renders have not drawn yet. */
+function whenThere(find: () => Element | null | undefined, then: (element: Element) => void, tries = 20) {
+  const element = find();
+  if (element) then(element);
+  else if (tries > 0) setTimeout(() => whenThere(find, then, tries - 1), 100);
+  else console.warn(`the board ${name} is incomplete`);
 }
 
-if (board.tooltip) openTooltip(board.tooltip);
+// The icon comes with the catalog; its note is held open.
+if (board.tooltip) {
+  whenThere(
+    () => document.querySelector(`[aria-label="${board.tooltip}"]`)?.parentElement,
+    (tooltip) => tooltip.classList.add("ui-tooltip-open"),
+  );
+}
+
+const paths = board.addSongs;
+if (paths) {
+  whenThere(
+    () => [...document.querySelectorAll("button")].find((button) => button.textContent === "Add songs"),
+    (button) => {
+      (button as HTMLButtonElement).click();
+      // The overlay starts listening after it is drawn.
+      setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
+    },
+  );
+}

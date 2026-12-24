@@ -11,6 +11,10 @@
   background: transparent;
 }
 
+.ui-drop-zone-roomy {
+  padding-block: 40px;
+}
+
 .ui-drop-zone:hover {
   border-color: var(--ink);
 }

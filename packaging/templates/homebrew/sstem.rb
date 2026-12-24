@@ -23,7 +23,7 @@ class Sstem < Formula
 
   def install
     bin.install "sstem"
-    pkgshare.install "SKILL.md"
+    pkgshare.install "SKILL.md", "THIRD-PARTY-NOTICES.md"
   end
 
   test do

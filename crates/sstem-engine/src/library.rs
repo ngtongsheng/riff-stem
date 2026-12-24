@@ -1,6 +1,6 @@
 use std::{
     path::{Path, PathBuf},
-    sync::{Mutex, PoisonError},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use ort::environment::Environment;
@@ -61,6 +61,9 @@ fn load(ort_dylib: &Path) -> Result<Loaded> {
         })?
         .with_name("sstem")
         .with_telemetry(false)
+        // ONNX Runtime's default logger writes plain text to stderr, which callers read as NDJSON (cuDNN reports
+        // every convolution plan it rejects as an error). Failures still come back as `Result`s.
+        .with_logger(Arc::new(|_, _, _, _, _| {}))
         .build()
         .map_err(|source| Error::Ort {
             context: "creating the environment",

@@ -46,7 +46,7 @@ jobs:
         run: |
           # Same layout as dist's archives: flat zip, one top directory in the tarball.
           name="sstem-packaged-$TARGET"
-          files=(LICENSE-APACHE LICENSE-MIT README.md skills/sstem/SKILL.md)
+          files=(LICENSE-APACHE LICENSE-MIT THIRD-PARTY-NOTICES.md README.md skills/sstem/SKILL.md)
           mkdir -p "target/packaged/$name"
           if [[ "$TARGET" == *-windows-msvc ]]; then
             cp "target/$TARGET/dist/sstem.exe" "${files[@]}" "target/packaged/$name/"

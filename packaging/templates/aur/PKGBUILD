@@ -17,5 +17,5 @@ package() {
   cd "$srcdir/sstem-packaged-x86_64-unknown-linux-gnu"
   install -Dm755 sstem "$pkgdir/usr/bin/sstem"
   install -Dm644 SKILL.md "$pkgdir/usr/share/sstem/SKILL.md"
-  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE-APACHE LICENSE-MIT
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE-APACHE LICENSE-MIT THIRD-PARTY-NOTICES.md
 }

@@ -2,8 +2,14 @@
 //! set is copied from `ORT_DYLIB_PATH` (D12), so nothing touches the network or the GPU. The CUDA end-to-end test
 //! is ignored; run it through `bash scripts/gpu.sh cargo test -p riff-stem-runtime -- --ignored`.
 
-use std::fs::{self, OpenOptions, TryLockError};
-use std::path::{Path, PathBuf};
+use std::fs;
+use std::path::PathBuf;
+// Only the driver-fallback tests take a device lock or plant ONNX Runtime; on macOS `auto` has no CUDA to fall from.
+#[cfg(any(windows, target_os = "linux"))]
+use std::{
+    fs::{OpenOptions, TryLockError},
+    path::Path,
+};
 
 use ndarray::Array4;
 use riff_stem_runtime::gpu::{CudaVersion, Gpu, Nvidia};
@@ -63,6 +69,7 @@ fn plant_model(cache: &Cache, precision: Precision) {
     fs::copy(tiny_model(), dir.join(format!("tiny.{precision}.onnx"))).unwrap();
 }
 
+#[cfg(any(windows, target_os = "linux"))]
 /// Copies the base ONNX Runtime set `scripts/check.sh` fetched into `cache`. `false` (with a note) without it.
 fn plant_base_ort(cache: &Cache) -> bool {
     let Some(dylib) = std::env::var_os("ORT_DYLIB_PATH").map(PathBuf::from) else {
@@ -118,6 +125,7 @@ fn test_batch() -> Array4<f32> {
     })
 }
 
+#[cfg(any(windows, target_os = "linux"))]
 fn is_locked(path: &Path) -> bool {
     let file = OpenOptions::new().write(true).open(path).unwrap();
     matches!(file.try_lock(), Err(TryLockError::WouldBlock))

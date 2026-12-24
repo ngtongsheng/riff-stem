@@ -1,7 +1,7 @@
 # tools/upscale
 
-Dev-only Python (uv). A spike: should sstem offer "restore lossy audio" with Apollo? The answer goes to
-`docs/upscale-spike.md`. Never shipped; nothing here is part of the CLI or the app.
+Dev-only Python (uv). A spike: should sstem offer "restore lossy audio" with Apollo? The answer is no-go, with the numbers
+in `docs/upscale-spike.md`. Never shipped; nothing here is part of the CLI or the app.
 
 ## Run
 From the repo root, never `cd` first. In git-bash on the Windows desktop (`env -u PYTHONPATH`: the system Python leaks

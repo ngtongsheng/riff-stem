@@ -298,8 +298,10 @@ mod tests {
 
     const URL: &str = "https://example.test/watch?v=1";
 
-    /// A fake yt-dlp (`tests/support/fake-yt-dlp.rs`) in `dir` whose behaviour `mode` picks.
-    fn fake(dir: &Path, mode: &str) -> PathBuf {
+    /// A fake yt-dlp (`tests/support/fake-yt-dlp.rs`) in a new directory, whose behaviour `mode` picks. It is linked
+    /// rather than copied: Linux refuses to run a file while any process holds it open for writing, and a test forking
+    /// in parallel inherits a copy's handle.
+    fn fake(mode: &str) -> (tempfile::TempDir, PathBuf) {
         let suffix = std::env::consts::EXE_SUFFIX;
         let name = format!("fake-yt-dlp{suffix}");
         // Unit tests do not get CARGO_BIN_EXE_*, so search upwards for the built bin next to the test binaries.
@@ -309,10 +311,12 @@ mod tests {
             .map(|d| d.join(&name))
             .find(|p| p.is_file())
             .expect("fake-yt-dlp not built (run plain `cargo test -p riff-stem-runtime`)");
-        let program = dir.join(format!("yt-dlp{suffix}"));
-        fs::copy(&built, &program).unwrap();
+        // Next to the built fake: a hard link cannot cross filesystems.
+        let dir = tempfile::tempdir_in(built.parent().unwrap()).unwrap();
+        let program = dir.path().join(format!("yt-dlp{suffix}"));
+        fs::hard_link(&built, &program).unwrap();
         fs::write(program.with_extension("mode"), mode).unwrap();
-        program
+        (dir, program)
     }
 
     /// A managed-style YtDlp whose "update" switches the fake to `after` and counts its calls.
@@ -335,8 +339,7 @@ mod tests {
 
     #[test]
     fn a_403_updates_once_and_the_retry_succeeds() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "403");
+        let (_dir, program) = fake("403");
         let (yt_dlp, updates) = managed(&program, "ok");
 
         let (meta, mut stream) = yt_dlp.open(URL, &mut |_| {}).unwrap();
@@ -348,8 +351,7 @@ mod tests {
 
     #[test]
     fn a_403_while_streaming_is_retried_too() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "stream-403");
+        let (_dir, program) = fake("stream-403");
         let (yt_dlp, updates) = managed(&program, "ok");
 
         assert!(yt_dlp.open(URL, &mut |_| {}).is_ok());
@@ -358,8 +360,7 @@ mod tests {
 
     #[test]
     fn a_second_failure_after_the_update_is_a_source_error() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "403");
+        let (_dir, program) = fake("403");
         let (yt_dlp, updates) = managed(&program, "403");
 
         let err = yt_dlp.open(URL, &mut |_| {}).err().unwrap();
@@ -372,8 +373,7 @@ mod tests {
 
     #[test]
     fn an_extractor_error_is_retried_but_an_unsupported_url_is_not() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "extractor");
+        let (_dir, program) = fake("extractor");
         let (yt_dlp, updates) = managed(&program, "ok");
         assert!(yt_dlp.open(URL, &mut |_| {}).is_ok());
         assert_eq!(updates.get(), 1);
@@ -390,8 +390,7 @@ mod tests {
 
     #[test]
     fn a_failed_update_is_reported_with_the_original_failure() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "403");
+        let (_dir, program) = fake("403");
         let yt_dlp = YtDlp {
             program,
             deno: None,
@@ -415,8 +414,7 @@ mod tests {
 
     #[test]
     fn a_managed_deno_is_passed_by_path() {
-        let dir = tempfile::tempdir().unwrap();
-        let program = fake(dir.path(), "ok");
+        let (dir, program) = fake("ok");
         let deno = dir.path().join("deno-bin");
         let yt_dlp = YtDlp {
             program: program.clone(),

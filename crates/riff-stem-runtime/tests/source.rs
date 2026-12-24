@@ -8,10 +8,11 @@ use riff_stem_runtime::{Cache, ErrorKind, SourceMeta, YtDlp};
 
 const URL: &str = "https://example.test/watch?v=1";
 
-/// Copies the fake yt-dlp into `dir` under the name yt-dlp, with the given mode.
+/// Links the fake yt-dlp into `dir` under the name yt-dlp, with the given mode. A link, not a copy: Linux refuses to
+/// run a file while any process holds it open for writing, and a test forking in parallel inherits a copy's handle.
 fn fake(dir: &Path, mode: &str) -> PathBuf {
     let program = dir.join(format!("yt-dlp{}", std::env::consts::EXE_SUFFIX));
-    fs::copy(env!("CARGO_BIN_EXE_fake-yt-dlp"), &program).unwrap();
+    fs::hard_link(env!("CARGO_BIN_EXE_fake-yt-dlp"), &program).unwrap();
     fs::write(program.with_extension("mode"), mode).unwrap();
     program
 }
@@ -26,7 +27,8 @@ fn open_with(
     tempfile::TempDir,
     riff_stem_runtime::Result<(SourceMeta, impl Read)>,
 ) {
-    let dir = tempfile::tempdir().unwrap();
+    // Next to the built fake: a hard link cannot cross filesystems.
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let program = fake(dir.path(), mode);
     let cache = Cache::new(dir.path().join("cache"));
     let yt_dlp = YtDlp::resolve(&cache, Some(&program), &mut |_| {}).unwrap();

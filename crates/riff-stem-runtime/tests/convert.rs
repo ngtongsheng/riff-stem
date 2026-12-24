@@ -49,7 +49,8 @@ vram_per_chunk_mib = 100
             sha = sha256_hex(&body),
         ))
         .unwrap();
-        let dir = tempfile::tempdir().unwrap();
+        // Next to the built fake uv: a hard link cannot cross filesystems.
+        let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let setup = Self {
             cache: Cache::new(dir.path()),
             dir,
@@ -60,7 +61,8 @@ vram_per_chunk_mib = 100
         // A present directory counts as installed, so the runtime takes this for its pinned uv.
         fs::create_dir_all(setup.uv("")).unwrap();
         let exe = format!("uv{}", std::env::consts::EXE_SUFFIX);
-        fs::copy(env!("CARGO_BIN_EXE_fake-uv"), setup.uv(&exe)).unwrap();
+        // A link, not a copy: Linux refuses to run a file that a test forking in parallel still holds open.
+        fs::hard_link(env!("CARGO_BIN_EXE_fake-uv"), setup.uv(&exe)).unwrap();
         setup
     }
 

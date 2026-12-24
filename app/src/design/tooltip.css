@@ -1,0 +1,56 @@
+.ui-tooltip {
+  position: relative;
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+.ui-tooltip-icon {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: help;
+}
+
+/* Stays in the page while hidden, so that a screen reader can read it as the icon's description. */
+.ui-tooltip-bubble {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  z-index: 2;
+  visibility: hidden;
+  width: max-content;
+  max-width: 196px;
+  padding: 8px 10px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+
+/* The bubble's point. */
+.ui-tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 50%;
+  z-index: 3;
+  visibility: hidden;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+}
+
+.ui-tooltip:is(:hover, :has(:focus-visible), .ui-tooltip-open) .ui-tooltip-bubble,
+.ui-tooltip:is(:hover, :has(:focus-visible), .ui-tooltip-open)::after {
+  visibility: visible;
+}

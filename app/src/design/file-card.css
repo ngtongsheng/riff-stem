@@ -1,0 +1,20 @@
+.ui-file-card {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap-wide);
+  height: 48px;
+  padding: 0 2px 0 14px;
+  border-radius: var(--radius-group);
+  background: var(--group);
+}
+
+.ui-file-card span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-name);
+  font-weight: var(--weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

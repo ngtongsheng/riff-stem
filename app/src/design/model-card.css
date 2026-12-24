@@ -1,0 +1,71 @@
+.ui-model-card {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap-tight);
+  height: 56px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-group);
+  background: var(--surface-faint);
+}
+
+.ui-model-card-selected {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+/* A button at the right brings its own room. */
+.ui-model-card-with-action {
+  padding-right: 4px;
+}
+
+.ui-model-card:has(.ui-model-card-pick:focus-visible) {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.ui-model-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-model-card-pick {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-name);
+  font-weight: var(--weight-label);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The press area is the whole card, and the ring goes round the card. */
+.ui-model-card-pick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.ui-model-card-pick:focus-visible {
+  outline: none;
+}
+
+/* One height for the words and the bar, so that the name does not move. */
+.ui-model-card-sub {
+  display: flex;
+  align-items: center;
+  height: 15px;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+/* The action stays above the card's press area. */
+.ui-model-card .ui-icon-button {
+  position: relative;
+}

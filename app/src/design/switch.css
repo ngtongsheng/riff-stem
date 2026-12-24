@@ -1,0 +1,45 @@
+.ui-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: var(--size-control);
+  font-size: var(--text-label);
+  font-weight: var(--weight-text);
+}
+
+.ui-switch-track {
+  display: flex;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--track-off);
+}
+
+.ui-switch-track[aria-checked="true"] {
+  justify-content: flex-end;
+  background: var(--ink);
+}
+
+/* The button's press area is the whole row. */
+.ui-switch-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The tooltip stays above that area. */
+.ui-switch .ui-tooltip {
+  z-index: 1;
+}
+
+.ui-switch-knob {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}

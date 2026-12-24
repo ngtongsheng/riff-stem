@@ -1,0 +1,45 @@
+.ui-slider {
+  --slider-ink: var(--ink);
+
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 8px;
+  margin: 6px 0;
+  appearance: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--slider-ink) var(--slider-share), var(--track) var(--slider-share));
+  cursor: pointer;
+}
+
+.ui-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  background: transparent;
+}
+
+.ui-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  appearance: none;
+  border: 2px solid var(--slider-ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+/* The ring goes round the handle, which is what the arrows move. */
+.ui-slider:focus-visible {
+  outline: none;
+}
+
+.ui-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.ui-slider:disabled {
+  --slider-ink: var(--ink-disabled);
+
+  cursor: default;
+}

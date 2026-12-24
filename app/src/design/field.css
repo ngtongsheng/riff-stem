@@ -1,0 +1,15 @@
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-tight);
+  min-width: 0;
+  padding: 8px 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-text);
+}
+
+.ui-field-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-tight);
+}

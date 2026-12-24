@@ -1,0 +1,16 @@
+.ui-lane-button {
+  flex: none;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface-wash);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.ui-lane-button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}

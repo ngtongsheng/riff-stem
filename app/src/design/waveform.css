@@ -1,0 +1,26 @@
+.ui-waveform {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  height: 150px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface-veil);
+}
+
+.ui-waveform-faded {
+  opacity: var(--opacity-off);
+}
+
+.ui-waveform span {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--wave-faded);
+}
+
+.ui-waveform span.ui-waveform-played {
+  background: var(--ink);
+}

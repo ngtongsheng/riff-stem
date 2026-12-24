@@ -64,12 +64,72 @@
 }
 
 .gallery-state figcaption {
-  font-size: var(--text-badge);
+  font-size: var(--text-small);
 }
 
 /* For parts that take their container's width. */
 .gallery-state-stretch {
   align-items: stretch;
+}
+
+.gallery-row {
+  display: flex;
+  gap: var(--gap-tight);
+}
+
+.gallery-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-tight);
+  min-width: 0;
+}
+
+.gallery-models {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--gap-wide);
+}
+
+.gallery-saving {
+  display: flex;
+  align-items: center;
+  height: var(--size-control);
+}
+
+/* Room for what opens upwards. */
+.gallery-tooltip-room {
+  padding-top: 80px;
+  text-align: center;
+}
+
+.gallery-popup-room {
+  padding-top: 340px;
+}
+
+/* The player's footer, which the popup stands above. */
+.gallery-footer {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  width: 1152px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.gallery-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-wide);
+  width: 1152px;
+  height: 544px;
+}
+
+.gallery-yellow {
+  padding: var(--pad-card);
+  border-radius: var(--radius-card);
+  background: var(--lane-yellow);
 }
 
 .gallery-swatch {

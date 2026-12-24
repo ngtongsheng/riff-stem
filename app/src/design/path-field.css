@@ -1,0 +1,22 @@
+.ui-path-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-tight);
+  width: 100%;
+  min-width: 0;
+  height: var(--size-control);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--neutral);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.ui-path-field-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

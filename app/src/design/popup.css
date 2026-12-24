@@ -1,0 +1,16 @@
+.ui-popup {
+  position: absolute;
+  inset: auto 0 calc(100% + var(--gap-wide)) auto;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 380px;
+  margin: 0;
+  padding: var(--pad-card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-card);
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+}

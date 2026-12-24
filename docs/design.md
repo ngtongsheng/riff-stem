@@ -19,12 +19,13 @@ Use `var(--name)` outside `app/src/design/`. A screen's own layout length or wid
 
 | Role | Tokens |
 |---|---|
-| Text | `--ink`, `--ink-disabled` |
-| Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--track` |
+| Text | `--ink`, `--ink-soft` (secondary), `--ink-disabled` |
+| Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--track`, `--track-off` (switch) |
 | Status | `--status-downloading`, `--status-splitting`, `--status-done`, `--danger`; Ready uses `--track` |
-| Over other content | `--wave-faded`, `--scrim` |
-| Type | `--font-app`; `--text-badge` 12, `--text-label` 13, `--text-title` 22 px; `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
-| Sizes | `--size-control` 44, `--size-bar` 10 px |
+| Stem lanes | `--lane-yellow`, `--lane-green` |
+| Over other content | `--wave-faded`, `--drop-edge`, `--surface-faint`, `--surface-wash`, `--surface-veil`, `--scrim` |
+| Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-drop` 18, `--text-title` 22, `--text-lane` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
+| Sizes | `--size-control` 44, `--size-bar` 10 px; `--opacity-off` for a stem left out |
 | Corners | `--radius-bar` 4, `--radius-control` 12, `--radius-group` 16, `--radius-card` 20 px, `--radius-pill` |
 | Spacing | `--gap-tight` 8, `--gap-wide` 12, `--pad-card` 16 px |
 | Motion | `--motion-slide`, `--motion-sweep`; 0 ms under reduced motion |
@@ -38,21 +39,40 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 |---|---|---|
 | Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
 | Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled` |
-| Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18 |
+| Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18; `tone`: quiet (grey, on the page) |
 | Minimise, maximise, close the window | `WindowButton` | `icon`, `label`, `onClick` |
 | Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card) |
 | Card title, section name | `Heading` | `level`: page, section |
 | Song status | `Badge` | `tone`: `StatusTone` |
 | How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown |
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |
+| On / off row | `Switch` | `name`, `on`, `tooltip`, `onFlip` |
+| Number on a track, seek bar | `Slider` | `label`, `value`, `min`, `max`, `step`, `valueText`, `disabled`, `onChange` |
+| Slider with name and value | `LabelledSlider` | `name`, `tooltip`, and `Slider`'s |
+| Name, tooltip and value over any control | `Field` | `name`, `tooltip`, `value` |
+| One of a few | `Segments` | `label`, `options`, `value`, `onPick` |
+| Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |
+| Info note | `Tooltip` | `text`, `label`, `open` (for pictures) |
+| A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
+| Modal window; mount to open | `Dialog` | `title`, `tone`: white, yellow; `size`: narrow 520, wide 1040 px; `onClose` |
+| Window above its button; mount to open, in the positioned box that holds the button | `Popup` | `label`, `onClose` |
+| Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `onBrowse` |
+| One line of text input | `TextField` | `label`, and `input`'s |
+| A chosen file | `FileCard` | `name`, `onRemove` |
+| Folder with Browse | `PathField` | `text`, `onBrowse` |
+| One line of warning or error | `Notice` | `tone`: warning, error |
+| A stem in the player | `Lane` | `name`, `tone`, `buttons`, `volume`, the waveform |
+| Mute, solo | `LaneButton` | `letter`: M, S; `label`, `on`, `onFlip` |
+| A stem's picture | `Waveform` | `peaks` (`WAVEFORM_BARS`), `played` 0 to 1, `faded` |
 
-Not parts: `base.css` (page ground, font, focus ring; each part imports it), `class-names.ts`, `status-tone.ts`.
+Not parts: `base.css` (page ground, font, focus ring; each part imports it), `class-names.ts`, `status-tone.ts`,
+`lane-tone.ts`.
 
 ## Adding a part
 1. Write `app/src/design/<name>.tsx` with `<name>.css`. Export one capitalised component. Import `base.css`. Colours, fonts
    and shared sizes come from tokens.
-2. Add its states to `app/src/gallery/` (`controls.tsx` for what is pressed, `boxes.tsx` for what holds or shows) and
-   register it in `app/src/gallery/parts.ts`.
+2. Add its states to the file of `app/src/gallery/` that holds its kind (`controls`, `boxes`, `choices`, `models`,
+   `inputs`, `overlays`, `player`) and register it in `app/src/gallery/parts.ts`.
 3. Run `pnpm --dir app test`: `parts.test.ts` fails when a part exported from `design/` has no gallery section, or a
    section has no part.
 4. Check the gallery at `pnpm --dir app gallery`, section by section: `gallery.html?section=<Name>`.

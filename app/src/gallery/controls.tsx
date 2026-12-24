@@ -76,6 +76,9 @@ export function IconButtonStates() {
       <State name="disabled">
         <IconButton icon="trash" label="Remove Voc FT" disabled />
       </State>
+      <State name="quiet, back">
+        <IconButton icon="arrow-left" label="Back" tone="quiet" onClick={press} />
+      </State>
     </States>
   );
 }

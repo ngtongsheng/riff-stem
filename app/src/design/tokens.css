@@ -5,13 +5,19 @@
   /* Text */
   --ink: #16211e;
   --ink-disabled: #8b9691;
+  --ink-soft: #4a5854; /* secondary text */
 
   /* Grounds */
   --page: #f1f3f1;
   --surface: #ffffff;
   --neutral: #e6ebe8; /* quiet buttons */
   --group: #eef2ef; /* a group of rows on a card */
-  --track: #dfe5e1; /* progress track, the Ready badge and disabled controls */
+  --track: #dfe5e1; /* progress and slider track, the Ready badge and disabled controls */
+  --track-off: #c2ccc7; /* a switch that is off */
+
+  /* Stem lanes */
+  --lane-yellow: #ffcb52;
+  --lane-green: #93d3bd;
 
   /* Status */
   --status-downloading: #ffcb52;
@@ -21,13 +27,21 @@
 
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
+  --drop-edge: rgb(22 33 30 / 45%);
+  --surface-faint: rgb(255 255 255 / 55%); /* a card that is not picked */
+  --surface-wash: rgb(255 255 255 / 60%); /* a button on a lane */
+  --surface-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
   --scrim: rgb(22 33 30 / 50%);
 
   /* Type */
   --font-app: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --text-badge: 12px;
+  --text-small: 12px;
   --text-label: 13px;
+  --text-name: 14px;
+  --text-drop: 18px;
   --text-title: 22px;
+  --text-lane: 36px;
+  --weight-text: 600;
   --weight-label: 700;
   --weight-section: 750;
   --weight-title: 800;
@@ -35,6 +49,7 @@
   /* Sizes */
   --size-control: 44px;
   --size-bar: 10px;
+  --opacity-off: 0.4; /* a stem or lane that is left out */
 
   /* Corners */
   --radius-bar: 4px;

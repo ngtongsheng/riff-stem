@@ -6,7 +6,7 @@
   width: 112px;
   height: 26px;
   border-radius: var(--radius-pill);
-  font-size: var(--text-badge);
+  font-size: var(--text-small);
   font-weight: var(--weight-label);
 }
 

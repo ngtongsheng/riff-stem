@@ -1,0 +1,34 @@
+.ui-stem-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.ui-stem-toggle span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+}
+
+/* The inside fades, not the button, so that its focus ring stays clear. */
+.ui-stem-toggle[aria-pressed="false"] span {
+  opacity: var(--opacity-off);
+}
+
+.ui-stem-toggle-yellow {
+  background: var(--lane-yellow);
+}
+
+.ui-stem-toggle-green {
+  background: var(--lane-green);
+}

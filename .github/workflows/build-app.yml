@@ -1,0 +1,65 @@
+# Installer of the Windows desktop app in app/. Called by the generated release.yml, which releases every artifact named
+# `artifacts-*`.
+name: build-app
+on:
+  workflow_call:
+    inputs:
+      plan:
+        description: dist's plan manifest, as JSON (dist always passes it; not read here)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build-app (x86_64-pc-windows-msvc)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: The app has the workspace version
+        run: |
+          workspace=$(cargo metadata --no-deps --format-version 1 |
+            jq -r '.packages[] | select(.name == "sstem") | .version' | tr -d '\r')
+          app=$(cargo metadata --no-deps --format-version 1 --manifest-path app/src-tauri/Cargo.toml |
+            jq -r '.packages[0].version' | tr -d '\r')
+          if [[ "$app" != "$workspace" ]]; then
+            echo "::error::app/src-tauri/Cargo.toml has version $app, the workspace has $workspace"
+            exit 1
+          fi
+          echo "VERSION=$app" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+          key: app
+      - name: Build the installer
+        run: |
+          pnpm --dir app install --frozen-lockfile
+          pnpm --dir app tauri build -- --locked
+      - name: Checksum
+        run: |
+          cd app/src-tauri/target/release/bundle/nsis
+          sha256sum "Stem_${VERSION}_x64-setup.exe" > "Stem_${VERSION}_x64-setup.exe.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: artifacts-build-local-app
+          path: |
+            app/src-tauri/target/release/bundle/nsis/Stem_${{ env.VERSION }}_x64-setup.exe
+            app/src-tauri/target/release/bundle/nsis/Stem_${{ env.VERSION }}_x64-setup.exe.sha256
+          if-no-files-found: error

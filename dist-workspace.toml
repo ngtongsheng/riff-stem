@@ -15,5 +15,5 @@ install-path = "CARGO_HOME"
 install-updater = false
 # A pull request builds every artifact, so the release path is proven before a tag (D5).
 pr-run-mode = "upload"
-# Second flavour without `managed-tools`, for package managers (D6).
-local-artifacts-jobs = ["./build-packaged"]
+# Second flavour without `managed-tools`, for package managers (D6), and the desktop app's installer.
+local-artifacts-jobs = ["./build-packaged", "./build-app"]

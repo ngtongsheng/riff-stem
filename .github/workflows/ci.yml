@@ -27,4 +27,21 @@ jobs:
         with:
           path: scratch/cache
           key: ${{ runner.os }}-ort-${{ hashFiles('crates/sstem-runtime/src/ort_lib.rs') }}
+      # check.sh also checks the desktop app, on Windows only.
+      - uses: pnpm/action-setup@v6
+        if: runner.os == 'Windows'
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v7
+        if: runner.os == 'Windows'
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - uses: actions/cache@v4
+        if: runner.os == 'Windows'
+        with:
+          path: app/src-tauri/target
+          key: ${{ runner.os }}-app-${{ hashFiles('app/src-tauri/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-app-
       - run: bash scripts/check.sh

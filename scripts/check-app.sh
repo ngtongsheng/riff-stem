@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks for the desktop app in app/. It builds on Windows only for now (D3).
+# Checks for the desktop app in app/. It builds on Windows only for now (D3): check.sh calls this there, locally and in
+# the Windows CI job, which needs Node and pnpm for it.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 if [ -d "$HOME/.cargo/bin" ]; then

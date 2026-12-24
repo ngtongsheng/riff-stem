@@ -18,7 +18,9 @@ V=0.1.0
 ## 0. Bump the version (later releases only)
 
 1. `Cargo.toml`: `[workspace.package] version` and the five `sstem-*` versions in `[workspace.dependencies]`.
-2. `cargo update --workspace` to refresh `Cargo.lock`.
+   `app/src-tauri/Cargo.toml`: `[package] version`, the same value; the release run fails when they differ.
+2. `cargo update --workspace` to refresh `Cargo.lock`, then
+   `cargo update --workspace --manifest-path app/src-tauri/Cargo.toml` for `app/src-tauri/Cargo.lock`.
 3. `README.md`: the two installer one-liners name the version (`releases/download/vX.Y.Z/`).
 4. Commit on a branch and open a pull request to `dev` (step 3 checks it). Merge it before step 4.
 
@@ -116,9 +118,11 @@ gh release download "v$V" -D "$dir"
 (cd "$dir" && sha256sum -c ./*.sha256 && ls)
 ```
 
-Every checksum prints `OK`, and the list is these 18 files:
+Every checksum prints `OK`, and the list is these 20 files:
 
 - Installers: `sstem-installer.sh`, `sstem-installer.ps1`
+- Desktop app installer for Windows, with a `.sha256`: `Stem_X.Y.Z_x64-setup.exe`. It is unsigned, so Windows
+  SmartScreen warns when it is started: choose "More info", then "Run anyway"
 - Archives used by the installers, each with a `.sha256`: `sstem-aarch64-apple-darwin.tar.xz`,
   `sstem-x86_64-pc-windows-msvc.zip`, `sstem-x86_64-unknown-linux-gnu.tar.xz`
 - Archives used by the package managers, each with a `.sha256`: `sstem-packaged-aarch64-apple-darwin.tar.gz`,

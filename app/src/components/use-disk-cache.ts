@@ -2,7 +2,7 @@
 
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
-import { type CacheInfo, type ClearedCache, cacheInfo, clearCache, openCacheFolder, setCacheFolder } from "../api.ts";
+import { type CacheInfo, type CachePart, cacheInfo, clearCache, openCacheFolder, setCacheFolder } from "../api.ts";
 import type { Run } from "./use-backend.ts";
 
 export type DiskCache = ReturnType<typeof useDiskCache>;
@@ -10,7 +10,7 @@ export type DiskCache = ReturnType<typeof useDiskCache>;
 export function useDiskCache(run: Run, reloadModels: () => Promise<void>) {
   const [info, setInfo] = useState<CacheInfo>();
   // What the last clear had to leave.
-  const [kept, setKept] = useState<ClearedCache["kept"]>([]);
+  const [kept, setKept] = useState<CachePart[]>([]);
   // Whether the clear is being asked about, and whether it is going on.
   const [asking, setAsking] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -35,8 +35,7 @@ export function useDiskCache(run: Run, reloadModels: () => Promise<void>) {
   const clear = async () => {
     setClearing(true);
     try {
-      const cleared = await clearCache();
-      setKept(cleared.kept);
+      setKept(await clearCache());
       await Promise.all([cacheInfo().then(setInfo), reloadModels()]);
     } finally {
       setClearing(false);

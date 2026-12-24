@@ -130,14 +130,23 @@ Rust side, [`app/src-tauri/src`](../app/src-tauri/src/lib.rs):
   ([`export_turns.rs`](../app/src-tauri/src/export_turns.rs)).
 - [`app_settings.rs`](../app/src-tauri/src/app_settings.rs) owns `app.json`, beside the CLI's `settings.json`, which the app
   never writes.
+- [`cache_folder.rs`](../app/src-tauri/src/cache_folder.rs) settles the [cache](#cache) folder once, at start, and changes, opens
+  and clears it. [`cache_use.rs`](../app/src-tauri/src/cache_use.rs) refuses a clear during a split, a download, an export or the
+  removal of a model, and refuses those during a clear.
+- [`gpu.rs`](../app/src-tauri/src/gpu.rs) reads the card for the Settings screen. It turns the memory limit, which counts from the
+  whole card, into the `max_memory_mib` of a load: the limit less what the card holds at that moment.
 
 Closing hides the window at once, cancels the run and waits up to 5 s for the worker, then up to 60 s for the file an
-export is writing.
+export is writing and up to 60 s for a clear.
 
 Page, [`app/src`](../app/src/App.tsx): `api.ts` is the only file that names commands and state events. `components/`
 holds the screens and the hooks that follow the backend, `design/` the parts, `player/` the Web Audio graph and its
 maths. `gallery/` and `preview/` are for development and not in the build. `preview/state.json` and `catalog.json` are written by Rust tests,
 so a changed shape shows in the diff.
+
+The installer is an unsigned NSIS one for the current user, set up in
+[`tauri.conf.json`](../app/src-tauri/tauri.conf.json). [`build-app.yml`](../.github/workflows/build-app.yml) builds it as one of
+`dist`'s own jobs, so a pull request builds it too and a release attaches it.
 
 ## ONNX Runtime is process-wide
 
@@ -173,7 +182,8 @@ ONNX Runtime arena is capped at the same limit so that running out of memory fai
 ## Cache
 
 The root is `SSTEM_CACHE`, else the platform's cache directory
-([`cache.rs`](../crates/sstem-runtime/src/cache.rs)).
+([`cache.rs`](../crates/sstem-runtime/src/cache.rs)). In the desktop app the folder chosen in Settings comes between the two;
+the CLI does not know it.
 
 ```text
 models/<model id>/<file>.onnx
@@ -186,6 +196,11 @@ locks/<device>.lock         locks/<device>.queue/
 ```
 
 A converted VR model is `models/<id>/<id>.onnx` with its stamp `<id>.onnx.toml`.
+
+`sstem cache clear` empties the root. The app's "Clear cache" deletes only `models`, `ort`, `cuda` and `tools`
+([`disk.rs`](../crates/sstem-runtime/src/disk.rs)), each as a whole: a folder with a loaded library in it stays, any other is
+renamed to `<folder>.deleting-<digits>` and then deleted. A folder of that name is what could not be deleted; the next clear
+takes it. ONNX Runtime stays loaded until the process ends, so after a split its folders go only after a restart.
 
 ## Download verification
 

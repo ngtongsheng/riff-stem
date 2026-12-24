@@ -2,8 +2,8 @@
 
 import type { SplitSettings } from "../api.ts";
 import { Heading } from "../design/heading.tsx";
-import { IconButton } from "../design/icon-button.tsx";
 import { Notice } from "../design/notice.tsx";
+import { ScreenHead } from "./screen-head.tsx";
 import { DiskCard } from "./settings-disk.tsx";
 import { GpuCard } from "./settings-gpu.tsx";
 import { keptText } from "./settings-text.ts";
@@ -34,13 +34,12 @@ export function Settings({ split, running, error, onChange, run, reloadModels, o
   const cache = useDiskCache(run, reloadModels);
   return (
     <main className="app-screen settings">
-      <div className="app-screen-head" data-tauri-drag-region>
-        <IconButton tone="quiet" icon="arrow-left" label="Back" onClick={onBack} />
+      <ScreenHead onBack={onBack}>
         <Heading level="page">Settings</Heading>
         <div className="settings-notice" data-tauri-drag-region>
           {notice(error, cache)}
         </div>
-      </div>
+      </ScreenHead>
       <div className="settings-cards" data-tauri-drag-region>
         <GpuCard split={split} onChange={onChange} run={run} />
         <DiskCard cache={cache} running={running} />

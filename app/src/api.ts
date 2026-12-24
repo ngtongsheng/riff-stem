@@ -51,11 +51,7 @@ export interface CacheInfo {
   toolsBytes: number;
 }
 
-export interface ClearedCache {
-  bytesFreed: number;
-  /** What stayed because it is in use; the runtime can be until Stem closes. */
-  kept: ("models" | "runtime" | "tools")[];
-}
+export type CachePart = "models" | "runtime" | "tools";
 
 /** Reads every folder of the cache each time. */
 export const cacheInfo = () => invoke<CacheInfo>("cache_info");
@@ -68,8 +64,11 @@ export const setCacheFolder = (picked: string) => invoke<string | null>("set_cac
 
 export const openCacheFolder = () => invoke<void>("open_cache_folder");
 
-/** Rejects with a text during a split, a download or an export. Call `listModels` again afterwards. */
-export const clearCache = () => invoke<ClearedCache>("clear_cache");
+/**
+ * Resolves to what stayed because it is in use; the runtime can be until Stem closes. Rejects with a text during a
+ * split, a download or an export. Call `listModels` again afterwards.
+ */
+export const clearCache = () => invoke<CachePart[]>("clear_cache");
 
 export interface ExportChoice {
   kind: "separate" | "mix";

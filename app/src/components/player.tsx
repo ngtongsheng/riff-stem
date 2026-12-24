@@ -6,7 +6,6 @@ import { Button } from "../design/button.tsx";
 import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
-import { IconButton } from "../design/icon-button.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
@@ -18,6 +17,7 @@ import { Waveform } from "../design/waveform.tsx";
 import { isAudible, type LaneSetting, laneGains, NEW_LANE } from "../player/levels.ts";
 import { timeText } from "../player/time-text.ts";
 import { ExportPopup } from "./export-popup.tsx";
+import { ScreenHead } from "./screen-head.tsx";
 import type { Exports } from "./use-exports.ts";
 import { usePlayer } from "./use-player.ts";
 import "./player.css";
@@ -47,8 +47,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
 
   return (
     <main className="app-screen player">
-      <div className="app-screen-head" data-tauri-drag-region>
-        <IconButton tone="quiet" icon="arrow-left" label="Back" onClick={onBack} />
+      <ScreenHead onBack={onBack}>
         <div className="player-title" data-tauri-drag-region>
           <Heading level="page">{song.name}</Heading>
         </div>
@@ -56,7 +55,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
         <Button tone="quiet" onClick={onSplitAgain}>
           Split again with another model
         </Button>
-      </div>
+      </ScreenHead>
       <div className="player-lanes">
         {error ? (
           <Notice tone="error">{error}</Notice>

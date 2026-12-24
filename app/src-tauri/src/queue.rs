@@ -15,6 +15,7 @@ use crate::export::ExportChoice;
 use crate::song_source::Source;
 use crate::split_settings::SplitSettings;
 use crate::state::{AppState, Song, SongId, SongState};
+use crate::user_path::require_full;
 
 /// Shortest time between two states that differ only in a song's progress.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
@@ -220,9 +221,7 @@ impl Queue {
 
     /// Applies to the next run (D8). The folder is created when stems are written.
     pub fn set_save_to(&self, folder: PathBuf) -> Result<(), String> {
-        if !folder.is_absolute() {
-            return Err(format!("{} is not a full folder path", folder.display()));
-        }
+        require_full(&folder)?;
         let mut inner = self.lock();
         inner.change_settings(|settings| settings.save_to = Some(folder));
         inner.send();

@@ -10,11 +10,12 @@ use std::process::Command;
 use std::{env, path};
 
 use serde::Serialize;
-use sstem_runtime::{Cache, CachePart, Cleared};
+use sstem_runtime::{Cache, CachePart};
 use tauri::State;
 
 use crate::cache_use::CacheGate;
 use crate::queue::Queue;
+use crate::user_path::{cannot_use, require_full, same_place};
 
 /// What the app calls a cache folder inside a folder the user picks (D4).
 const NAME: &str = "sstem";
@@ -48,14 +49,6 @@ pub enum ShownPart {
     Models,
     Runtime,
     Tools,
-}
-
-#[derive(Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ClearedCache {
-    bytes_freed: u64,
-    /// What stayed, whole, because it is in use.
-    kept: Vec<ShownPart>,
 }
 
 impl CacheFolder {
@@ -104,9 +97,7 @@ impl CacheFolder {
                 "SSTEM_CACHE sets the cache folder, so it cannot be changed here".to_owned(),
             );
         }
-        if !picked.is_absolute() {
-            return Err(format!("{} is not a full folder path", picked.display()));
-        }
+        require_full(picked)?;
         let mut folder = cache_folder_in(picked);
         if same_folder(&folder, self.cache.root()) {
             folder = self.cache.root().to_owned();
@@ -166,36 +157,22 @@ fn make_writable(folder: &Path) -> io::Result<()> {
     fs::remove_file(&probe)
 }
 
-fn cannot_use(folder: &Path, error: &io::Error) -> String {
-    format!("cannot use {}: {error}", folder.display())
-}
-
-/// Windows paths ignore case, and one folder can have several paths.
+/// Windows paths ignore case, also those of a folder that is not there yet.
 fn same_folder(one: &Path, other: &Path) -> bool {
-    one.as_os_str().eq_ignore_ascii_case(other)
-        || matches!(
-            (fs::canonicalize(one), fs::canonicalize(other)),
-            (Ok(one), Ok(other)) if one == other
-        )
+    one.as_os_str().eq_ignore_ascii_case(other) || same_place(one, other)
 }
 
-impl From<Cleared> for ClearedCache {
-    fn from(cleared: Cleared) -> Self {
-        let mut kept: Vec<ShownPart> = cleared
-            .kept
-            .into_iter()
-            .map(|part| match part {
-                CachePart::Models => ShownPart::Models,
-                CachePart::Ort | CachePart::Cuda => ShownPart::Runtime,
-                CachePart::Tools => ShownPart::Tools,
-            })
-            .collect();
-        kept.dedup();
-        Self {
-            bytes_freed: cleared.bytes_freed,
-            kept,
-        }
-    }
+fn shown(parts: Vec<CachePart>) -> Vec<ShownPart> {
+    let mut shown: Vec<ShownPart> = parts
+        .into_iter()
+        .map(|part| match part {
+            CachePart::Models => ShownPart::Models,
+            CachePart::Ort | CachePart::Cuda => ShownPart::Runtime,
+            CachePart::Tools => ShownPart::Tools,
+        })
+        .collect();
+    shown.dedup();
+    shown
 }
 
 /// Off the window's thread, because it reads every folder of the cache.
@@ -232,12 +209,13 @@ pub fn open_cache_folder(folder: State<'_, CacheFolder>) -> Result<(), String> {
         .map_err(|e| format!("cannot open {}: {e}", root.display()))
 }
 
+/// Returns what stayed, whole, because it is in use.
 #[tauri::command(async)]
 pub fn clear_cache(
     folder: State<'_, CacheFolder>,
     gate: State<'_, CacheGate>,
-) -> Result<ClearedCache, String> {
-    gate.clear(|| folder.cache().clear_parts().into())
+) -> Result<Vec<ShownPart>, String> {
+    gate.clear(|| shown(folder.cache().clear_parts().kept))
 }
 
 #[cfg(test)]
@@ -347,11 +325,7 @@ mod tests {
 
     #[test]
     fn the_two_runtime_folders_are_one_shown_part() {
-        let cleared = Cleared {
-            bytes_freed: 5,
-            kept: vec![CachePart::Ort, CachePart::Cuda, CachePart::Tools],
-        };
-        let shown = ClearedCache::from(cleared);
-        assert_eq!(shown.kept, [ShownPart::Runtime, ShownPart::Tools]);
+        let kept = vec![CachePart::Ort, CachePart::Cuda, CachePart::Tools];
+        assert_eq!(shown(kept), [ShownPart::Runtime, ShownPart::Tools]);
     }
 }

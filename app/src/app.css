@@ -12,15 +12,6 @@
   padding: 0 var(--pad-window) var(--pad-window-bottom);
 }
 
-/* The row with Back and the screen's title. */
-.app-screen-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--gap-wide);
-  padding: var(--pad-title-top) 0 var(--pad-title-bottom);
-}
-
 .app-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

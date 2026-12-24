@@ -13,29 +13,35 @@ import { PlayButton } from "../design/play-button.tsx";
 import { ProgressBar } from "../design/progress-bar.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
-import { SettingsCards } from "./settings.tsx";
 import { State, States } from "./state.tsx";
 
 export function CardStates() {
   return (
-    <>
-      <States>
-        <State name="surface, with a group on it" width={376}>
-          <Card tone="surface">
-            <Heading level="section">Options</Heading>
-            <Card tone="group">
-              <span>A row on the group</span>
-            </Card>
+    <States>
+      <State name="surface, with a group on it" width={376}>
+        <Card tone="surface">
+          <Heading level="section">Options</Heading>
+          <Card tone="group">
+            <span>A row on the group</span>
           </Card>
-        </State>
-        <State name="bar" width={376}>
-          <Card tone="bar">
-            <Caption tone="strong">A row of controls</Caption>
-          </Card>
-        </State>
-      </States>
-      <SettingsCards />
-    </>
+        </Card>
+      </State>
+      <State name="bar" width={376}>
+        <Card tone="bar">
+          <Caption tone="strong">A row of controls</Caption>
+        </Card>
+      </State>
+      <State name="blue" width={376}>
+        <Card tone="blue">
+          <Heading level="section">Run on</Heading>
+        </Card>
+      </State>
+      <State name="coral" width={376}>
+        <Card tone="coral">
+          <Heading level="section">Models folder</Heading>
+        </Card>
+      </State>
+    </States>
   );
 }
 

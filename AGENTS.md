@@ -30,6 +30,7 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
   `app/src-tauri`, and Biome, typecheck, tests and build in `app/`.
   Run the app with `pnpm --dir app tauri dev` (Vite on port 5273); build its exe with `pnpm --dir app tauri build --no-bundle`, and the
   per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`) with `pnpm --dir app tauri build`.
+  The `Release` workflow builds that installer too, on pull requests as well (`.github/workflows/build-app.yml`).
   Parts: `pnpm --dir app gallery`. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
   `app/src/preview/boards.ts`.
   `pnpm --dir app screenshots [folder] [board...]` writes the docs pictures from them with headless Edge, into

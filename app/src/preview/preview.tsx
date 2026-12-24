@@ -34,7 +34,7 @@ mockIPC(
     if (command === "gpu_info") return board.settings?.gpu ?? GPU;
     if (command === "cache_info") return board.settings?.cache ?? CACHE;
     // Nothing is in use, and the sizes stay as the board has them.
-    if (command === "clear_cache") return { bytesFreed: 0, kept: [] };
+    if (command === "clear_cache") return [];
     if (command === "export_song") {
       (args as { onProgress: Channel<number> }).onProgress.onmessage(0.6);
       return new Promise((end) => {

@@ -101,6 +101,10 @@ export const CACHE: CacheInfo = {
   toolsBytes: 0.9 * GIB,
 };
 
+/** Its notice is wider than the room beside the title. */
+const LONG_FOLDER =
+  "D:\\Rehearsal recordings\\Band archive\\Long evening sessions\\Second summer\\Old tapes\\Everything for Stem\\Separation models\\sstem";
+
 const LIMITED: AppState = { ...IDLE, split: { ...SPLIT, maxMemoryGb: 14 } };
 
 export const BOARDS: Record<string, Board> = {
@@ -146,5 +150,5 @@ export const BOARDS: Record<string, Board> = {
     settings: { gpu: { state: "unusable", reason: "nvidia-smi not found: no NVIDIA driver installed" } },
   },
   "settings-clear": { state: LIMITED, settings: { clear: true } },
-  "settings-changed": { state: LIMITED, settings: { cache: { ...CACHE, nextFolder: "D:\\Audio\\sstem" } } },
+  "settings-changed": { state: LIMITED, settings: { cache: { ...CACHE, nextFolder: LONG_FOLDER } } },
 };

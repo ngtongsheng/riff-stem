@@ -1,6 +1,6 @@
 // The words and numbers of the Settings screen that follow from what the backend reports.
 
-import type { ClearedCache } from "../api.ts";
+import type { CachePart } from "../api.ts";
 import { lastFolders } from "./queue-text.ts";
 
 const MIB = 1024 ** 2;
@@ -24,7 +24,7 @@ export const shownLimit = (saved: number | null, max: number) => Math.min(saved 
 /** What is saved for a slider position: all the way right is no limit. */
 export const savedLimit = (picked: number, max: number) => (picked >= max ? null : picked);
 
-export const PART_NAMES = { models: "Models", runtime: "GPU runtime", tools: "Converter" } as const;
+export const PART_NAMES: Record<CachePart, string> = { models: "Models", runtime: "GPU runtime", tools: "Converter" };
 
-export const keptText = (kept: ClearedCache["kept"]) =>
+export const keptText = (kept: readonly CachePart[]) =>
   `Kept because it is in use: ${kept.map((part) => PART_NAMES[part]).join(", ")}. Restart Stem, then clear again.`;

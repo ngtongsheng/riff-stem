@@ -20,6 +20,7 @@ mod song_source;
 mod split_settings;
 mod state;
 mod stem_audio;
+mod user_path;
 mod worker;
 #[cfg(test)]
 mod worker_tests;

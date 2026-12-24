@@ -7,6 +7,7 @@ use sstem_batch::json_file;
 
 use crate::export::ExportChoice;
 use crate::split_settings::SplitSettings;
+use crate::user_path::require_full;
 
 pub const FILE: &str = "app.json";
 const VERSION: u32 = 1;
@@ -64,8 +65,8 @@ fn read(path: &Path) -> Result<AppSettings, String> {
         ));
     }
     settings.split.check()?;
-    if let Some(folder) = settings.cache_folder.as_ref().filter(|f| !f.is_absolute()) {
-        return Err(format!("{} is not a full folder path", folder.display()));
+    if let Some(folder) = &settings.cache_folder {
+        require_full(folder)?;
     }
     Ok(settings)
 }

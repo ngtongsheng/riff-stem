@@ -18,6 +18,7 @@ use crate::export_turns::ExportTurns;
 use crate::model_download::Downloads;
 use crate::queue::Queue;
 use crate::state::{AppState, SongId};
+use crate::user_path::{cannot_use, require_full, same_place};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -135,12 +136,7 @@ impl Export {
         gains: &[f32],
     ) -> Result<Self, String> {
         let done = state.stems_of(id)?;
-        if !destination.is_absolute() {
-            return Err(format!(
-                "{} is not a full folder path",
-                destination.display()
-            ));
-        }
+        require_full(&destination)?;
         if gains.len() != done.stems.len() || !gains.iter().all(|gain| (0.0..=1.0).contains(gain)) {
             return Err("the volumes do not fit the song's stems".to_owned());
         }
@@ -174,8 +170,7 @@ impl Export {
         closing: &CancellationToken,
         progress: &mut dyn FnMut(f64),
     ) -> Result<(), String> {
-        fs::create_dir_all(&self.destination)
-            .map_err(|e| format!("cannot use {}: {e}", self.destination.display()))?;
+        fs::create_dir_all(&self.destination).map_err(|e| cannot_use(&self.destination, &e))?;
         match self.choice.kind {
             ExportKind::Separate => self.separate(closing, progress),
             ExportKind::Mix => self.mix(closing, progress),
@@ -193,7 +188,7 @@ impl Export {
         for (at, stem) in self.stems.iter().enumerate() {
             let target = self.target(&stem.name);
             // A split FLAC asked to be saved over itself is saved already.
-            if !same_file(&target, &stem.file) {
+            if !same_place(&target, &stem.file) {
                 self.spare_other_split(&target)?;
                 let pcm = read(&stem.file)?;
                 progress((2 * at + 1) as f64 / steps);
@@ -266,12 +261,4 @@ impl Export {
 
 fn read(file: &Path) -> Result<Pcm, String> {
     audio::load_path(file).map_err(|e| e.to_string())
-}
-
-/// Whether both paths lead to one file that is there.
-fn same_file(one: &Path, other: &Path) -> bool {
-    matches!(
-        (fs::canonicalize(one), fs::canonicalize(other)),
-        (Ok(one), Ok(other)) if one == other
-    )
 }

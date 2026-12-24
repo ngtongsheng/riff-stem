@@ -57,7 +57,7 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |
 | On / off row | `Switch` | `name`, `on`, `tooltip`, `onFlip` |
 | Number on a track, seek bar | `Slider` | `label`, `value`, `min`, `max`, `step` (`any` for a time), `valueText`, `disabled`, `onChange` |
-| Slider with name and value | `LabelledSlider` | `name`, `tooltip`, `row` (side by side), and `Slider`'s |
+| Slider with name and value | `LabelledSlider` | `name`, `tooltip` or `row` (side by side), and `Slider`'s |
 | Name, tooltip and value over any control | `Field` | `name`, `tooltip`, `value` |
 | One of a few | `Segments` | `label`, `options`, `text` (an option's words), `value`, `unavailable` (grey), `onPick` |
 | Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |

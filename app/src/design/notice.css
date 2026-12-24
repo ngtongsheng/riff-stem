@@ -4,6 +4,8 @@
   align-items: center;
   gap: var(--gap-tight);
   min-width: 0;
+  /* In a box that does not stretch it, its unwrapped line would make it wider than the box. */
+  max-width: 100%;
   height: var(--size-control);
   padding: 0 14px;
   border-radius: var(--radius-control);

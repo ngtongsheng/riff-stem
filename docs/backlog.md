@@ -21,8 +21,8 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
     from unwa for Resurrection (unwa + viperx for Revive, a viperx fine-tune), or from Gabox for BS vocals. Not evaluated,
     outside audio-separator 0.49.1's list, but tagged MIT in UVR's `uvr6/data/model_catalog.json` on 2026-12-16: ZFTurbo
     BS-Polarformer vocals and XLANCE MSR vocals
-12. GUI and stem player: the app splits, plays and exports (loop 13). Left for loop 14: Settings screen, installer, CI for
-    the app, screenshot script
+12. GUI and stem player: the app splits, plays and exports (loop 13), and has Settings, an installer and CI (loop 14). Left:
+    docs pages with screenshots and the release (loop 16)
 
 ## Beat UVR
 1. Upscaling (program loop 15 spikes Apollo; AudioSR not evaluated) behind its own spike: diffusion speed, ONNX export, licence (P28)

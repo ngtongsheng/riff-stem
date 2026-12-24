@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::Serialize;
 use sstem_batch::{Backend, UrlSource};
 use sstem_core::{Device, DeviceRequest, Options, Separator};
-use sstem_runtime::gpu::{self, Nvidia};
+use sstem_runtime::gpu::{self, Gpu, Nvidia};
 use sstem_runtime::{Cache, Event};
 
 /// The card CUDA runs on, or why there is none to use.
@@ -42,10 +42,14 @@ fn info(detected: Result<Nvidia, String>) -> GpuInfo {
             cuda: nvidia.cuda_version.to_string(),
             driver: nvidia.driver.clone(),
             total_mib: card.memory_total_mib,
-            used_mib: card.memory_total_mib.saturating_sub(card.memory_free_mib),
+            used_mib: used_mib(card),
         })
     });
     usable.unwrap_or_else(|reason| GpuInfo::Unusable { reason })
+}
+
+fn used_mib(card: &Gpu) -> u64 {
+    card.memory_total_mib.saturating_sub(card.memory_free_mib)
 }
 
 /// "NVIDIA GeForce RTX 5060 Ti" as "RTX 5060 Ti".
@@ -70,8 +74,7 @@ fn max_memory_mib(
     }
     let nvidia = detect().ok()?;
     let card = nvidia.cuda_gpu().ok()?;
-    let used = card.memory_total_mib.saturating_sub(card.memory_free_mib);
-    Some(limit_mib.saturating_sub(used))
+    Some(limit_mib.saturating_sub(used_mib(card)))
 }
 
 /// A backend that loads each model under the run's memory limit.
@@ -105,7 +108,7 @@ impl<B: Backend> Backend for MemoryLimited<B> {
 
 #[cfg(test)]
 mod tests {
-    use sstem_runtime::gpu::{CudaVersion, Gpu, MIN_CUDA};
+    use sstem_runtime::gpu::{CudaVersion, MIN_CUDA};
 
     use super::*;
 

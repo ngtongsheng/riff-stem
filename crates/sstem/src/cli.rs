@@ -75,7 +75,8 @@ pub struct SeparateArgs {
     /// only). Default: off.
     #[arg(long)]
     pub post_process: bool,
-    /// Keep the stems at the input's level instead of scaling loud ones down to a peak of 0.9. FLAC clips above 1.0.
+    /// Keep the stems at the input's level instead of scaling loud ones down to a peak of 0.9. FLAC and M4A clip above
+    /// 1.0.
     #[arg(long)]
     pub no_normalize: bool,
     /// Process only 30 s from the middle of the track; outputs are named `<name>.sample.<stem>.<ext>`.
@@ -161,6 +162,8 @@ pub enum FormatArg {
     Flac,
     /// 320 kbps CBR.
     Mp3,
+    /// AAC-LC 256 kbps, encoded by ffmpeg.
+    M4a,
 }
 
 impl From<FormatArg> for Format {
@@ -169,6 +172,7 @@ impl From<FormatArg> for Format {
             FormatArg::Wav => Self::Wav,
             FormatArg::Flac => Self::Flac,
             FormatArg::Mp3 => Self::Mp3,
+            FormatArg::M4a => Self::M4a,
         }
     }
 }

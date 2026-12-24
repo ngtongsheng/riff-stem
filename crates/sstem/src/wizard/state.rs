@@ -227,6 +227,7 @@ fn format() -> Question {
                 FormatArg::Wav => "32-bit float",
                 FormatArg::Flac => "24-bit, lossless",
                 FormatArg::Mp3 => "320 kbps",
+                FormatArg::M4a => "AAC 256 kbps",
             };
             let value = format_value(format);
             Choice {

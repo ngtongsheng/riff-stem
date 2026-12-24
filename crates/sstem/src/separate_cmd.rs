@@ -197,6 +197,10 @@ impl Batch<'_> {
         if self.sample {
             pcm.keep_middle(SAMPLE_FRAMES);
         }
+        audio::prepare_write(self.options.format, None, &mut |event| {
+            out.emit_event(&event.into());
+        })
+        .map_err(|e| exit::core_error(&e))?;
         let separator = self.separator(out)?;
         let started = Instant::now();
         let mut throttle = Throttle::default();

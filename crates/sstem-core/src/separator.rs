@@ -38,7 +38,8 @@ pub struct Options {
     pub tta: bool,
     /// Give long passages that belong wholly to the model's own stem to it without leftovers; VR models only.
     pub post_process: bool,
-    /// Keep the stems at the input's level instead of scaling peaks above 0.9 down to it. FLAC still clips above 1.0.
+    /// Keep the stems at the input's level instead of scaling peaks above 0.9 down to it. FLAC and M4A still clip
+    /// above 1.0.
     pub no_normalize: bool,
     pub format: Format,
     /// `None`: `Cache::from_env()`.
@@ -207,7 +208,7 @@ impl Separator {
     }
 
     /// Decodes `input`, separates it and writes `<out_dir>/<input stem>.<stem>.<ext>` (P14). An input only ffmpeg
-    /// reads fetches it when PATH has none (events dropped).
+    /// reads, and M4A output, fetch it when PATH has none (events dropped).
     pub fn separate_file(
         &mut self,
         input: &Path,
@@ -221,6 +222,7 @@ impl Separator {
             .to_string_lossy()
             .into_owned();
         let pcm = audio::load_path_with(input, self.cache.as_ref(), &mut |_| {})?;
+        audio::prepare_write(self.format, self.cache.as_ref(), &mut |_| {})?;
         let stems = self.separate_pcm(&pcm, progress, cancel)?;
         self.write_stems(stems, out_dir, &base, self.format)
     }
@@ -280,7 +282,7 @@ impl Separator {
                 };
                 let path =
                     out_dir.join(format!("{base_name}.{}.{}", stem.name, format.extension()));
-                audio::write(&path, pcm, format)?;
+                audio::write_with(&path, pcm, format, self.cache.as_ref(), &mut |_| {})?;
                 Ok(Stem {
                     name: stem.name,
                     audio: StemAudio::File(path),

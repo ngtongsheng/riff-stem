@@ -251,6 +251,45 @@ fn mp3_round_trip_keeps_duration_and_signal() {
 }
 
 #[test]
+fn m4a_round_trip_keeps_duration_and_signal() {
+    if !ffmpeg_available() {
+        eprintln!("skip: ffmpeg not on PATH");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("out.m4a");
+    let pcm = test_pcm();
+    write(&path, &pcm, Format::M4a).unwrap();
+
+    let decoded = load_path(&path).unwrap();
+    let tenth = SAMPLE_RATE as usize / 10;
+    assert!(
+        decoded.frames().abs_diff(pcm.frames()) <= tenth,
+        "{} frames",
+        decoded.frames()
+    );
+    let mid = decoded.frames() / 4..decoded.frames() * 3 / 4;
+    assert!(power_at(&decoded.channels[0][mid.clone()], 440.0) > 0.1);
+    assert!(power_at(&decoded.channels[1][mid], 660.0) > 0.1);
+    assert!(!dir.path().join("out.m4a.part").exists());
+}
+
+#[test]
+fn a_failed_ffmpeg_run_leaves_no_part_or_final_file() {
+    if !ffmpeg_available() {
+        eprintln!("skip: ffmpeg not on PATH");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut pcm = test_pcm();
+    // The AAC encoder refuses NaN after ffmpeg has opened the output.
+    pcm.channels[0].fill(f32::NAN);
+    let err = write(&dir.path().join("out.m4a"), &pcm, Format::M4a).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::Output, "{err}");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
 fn keep_middle_takes_the_centre_and_leaves_short_audio_whole() {
     let ramp = |len: u16| {
         let channel: Vec<f32> = (0..len).map(f32::from).collect();
@@ -281,7 +320,11 @@ fn failed_write_leaves_no_part_or_final_file() {
     assert_eq!(err.kind(), ErrorKind::Output);
 
     // The final name is a directory: the encode succeeds, the rename fails, the .part must go.
-    for format in [Format::Wav, Format::Flac, Format::Mp3] {
+    let mut formats = vec![Format::Wav, Format::Flac, Format::Mp3];
+    if ffmpeg_available() {
+        formats.push(Format::M4a);
+    }
+    for format in formats {
         let blocked = dir.path().join(format!("blocked.{}", format.extension()));
         std::fs::create_dir(&blocked).unwrap();
         let err = write(&blocked, &pcm, format).unwrap_err();

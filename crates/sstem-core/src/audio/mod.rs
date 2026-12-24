@@ -11,7 +11,7 @@ use sstem_runtime::{Cache, Event};
 
 use crate::Result;
 
-pub use write::{Format, write};
+pub use write::{Format, prepare_write, write, write_with};
 
 /// Sample rate of every buffer in core. Models and the references work at 44.1 kHz.
 pub const SAMPLE_RATE: u32 = 44_100;

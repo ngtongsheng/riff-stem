@@ -50,9 +50,11 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
   <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 - **NVIDIA GPU (Windows, Linux):** a driver that reports CUDA 13.2 or newer (`nvidia-smi` shows the version). No CUDA
   toolkit is needed. With an older driver, sstem runs on the CPU.
-- **ffmpeg on PATH, only for Opus:** sstem cannot decode Opus by itself. Links are fetched as AAC (M4A) or MP3
-  when the site offers either, which YouTube does, so only Opus files and links with no such format need ffmpeg. MP3,
-  FLAC, WAV, Ogg Vorbis and M4A files do not need it.
+- **ffmpeg, only for Opus input and M4A output:** sstem cannot decode Opus or encode AAC by itself. It uses ffmpeg
+  on PATH; without one, Windows and Linux download a pinned LGPL build into the cache, and macOS needs
+  `brew install ffmpeg`. Links are fetched as AAC (M4A) or MP3 when the site offers either, which YouTube does, so
+  only Opus files and links with no such format need ffmpeg to be read. MP3, FLAC, WAV, Ogg Vorbis and M4A files do
+  not.
 
 ## Platforms
 
@@ -138,7 +140,7 @@ sstem cache clear
 
 - Quote globs; sstem expands them itself and loads the model once for the whole batch.
 - `-` reads audio from stdin and names the outputs `stdin.*`.
-- Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC or 320 kbps CBR MP3 (`--format`).
+- Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC, 320 kbps CBR MP3 or 256 kbps AAC-LC M4A (`--format`).
 - `--sample` separates only 30 s from the middle of the track, to try a model or setting quickly. Outputs are named
   `<name>.sample.<stem>.<ext>` and do not replace the full track's.
 - A `<name>.sstem.json` file is written beside the stems. Running the same command again returns at once;
@@ -161,7 +163,7 @@ sstem cache clear
 | `--post-process` | off | VR models only |
 | `--sample` | off | 30 s from the middle of the track |
 | `--out <OUT>` | current directory | output directory |
-| `--format <FORMAT>` | `wav` | `wav`, `flac` or `mp3` |
+| `--format <FORMAT>` | `wav` | `wav`, `flac`, `mp3` or `m4a` |
 | `--device <DEVICE>` | `auto` | `auto`, `cuda`, `coreml` or `cpu` |
 | `--precision <PRECISION>` | `auto` | `auto`, `fp32` or `fp16` |
 | `--settings <NAME>` | | apply [saved settings](#saved-settings) |

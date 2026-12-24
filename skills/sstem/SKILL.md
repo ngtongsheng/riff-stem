@@ -19,7 +19,7 @@ or with `--json` it exits 2.
 | Split a YouTube link | `sstem --json separate "https://..." --out stems` (page links; download a direct audio-file URL first) |
 | Split stdin | `sstem --json separate - --out stems < song.wav` (outputs are named `stdin.*`) |
 | One stem only | add `--stems vocals` or `--stems instrumental` |
-| FLAC or MP3 (320 kbps) instead of WAV | add `--format flac` or `--format mp3` |
+| FLAC, MP3 (320 kbps) or M4A (AAC 256 kbps) instead of WAV | add `--format flac`, `--format mp3` or `--format m4a` |
 | Try a model or setting on 30 s | add `--sample` (middle of the track; outputs are `<name>.sample.<stem>.<ext>`) |
 | Pick a model by id | add `--model <id>` (not together with `--preset`) |
 | MDX-Net settings | add `--overlap <0 to 0.99>` (model default 0.25), `--denoise` (twice the model time) |

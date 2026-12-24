@@ -89,6 +89,7 @@ impl Key {
                 Format::Wav => "wav",
                 Format::Flac => "flac",
                 Format::Mp3 => "mp3",
+                Format::M4a => "m4a",
             }
             .to_owned(),
             version: env!("CARGO_PKG_VERSION").to_owned(),

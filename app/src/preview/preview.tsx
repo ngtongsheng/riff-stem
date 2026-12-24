@@ -1,6 +1,7 @@
 // The window with a mocked backend, showing one design board: `preview.html?board=main-idle`. For screenshots only;
 // it is not part of the build and reaches no backend.
 
+import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { StrictMode } from "react";
@@ -30,6 +31,10 @@ mockIPC(
       return toneBytes(SEEDS[String((args as { stem?: unknown }).stem)] ?? 1);
     }
     if (command === "get_state") return board.state;
+    if (command === "export_song") {
+      (args as { onProgress: Channel<number> }).onProgress.onmessage(0.6);
+      return new Promise(() => {});
+    }
     if (command === "list_models") {
       const only = board.chooseModel?.only;
       return only ? catalog.filter((model) => only.includes(model.id)) : catalog;
@@ -61,6 +66,10 @@ if (board.tooltip) {
   );
 }
 
+const buttonOf = (text: string) => () =>
+  [...document.querySelectorAll("button")].find((button) => button.textContent === text);
+const press = (button: Element) => (button as HTMLButtonElement).click();
+
 /** Moves a slider as the pointer would: React follows the value only when its own setter is bypassed. */
 function slide(input: HTMLInputElement, value: number) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, String(value));
@@ -81,6 +90,9 @@ if (player) {
           slide(seek as HTMLInputElement, player.position ?? 0);
           const volumes = document.querySelectorAll<HTMLInputElement>('[aria-label="Volume"]');
           for (const [at, slider] of volumes.entries()) slide(slider, player.volumes?.[at] ?? 100);
+          if (!player.export) return;
+          whenThere(buttonOf("Export"), press);
+          if (player.export === "saving") whenThere(buttonOf("Save"), press);
         },
       );
     },
@@ -97,12 +109,9 @@ if (board.chooseModel) {
 
 const paths = board.addSongs;
 if (paths) {
-  whenThere(
-    () => [...document.querySelectorAll("button")].find((button) => button.textContent === "Add songs"),
-    (button) => {
-      (button as HTMLButtonElement).click();
-      // The overlay starts listening after it is drawn.
-      setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
-    },
-  );
+  whenThere(buttonOf("Add songs"), (button) => {
+    (button as HTMLButtonElement).click();
+    // The overlay starts listening after it is drawn.
+    setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
+  });
 }

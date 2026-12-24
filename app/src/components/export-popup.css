@@ -1,0 +1,6 @@
+/* The bar takes the place of the Save button. */
+.export-saving {
+  display: flex;
+  align-items: center;
+  height: var(--size-control);
+}

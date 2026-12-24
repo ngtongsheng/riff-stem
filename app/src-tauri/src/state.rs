@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::export::ExportChoice;
 use crate::split_settings::SplitSettings;
 
 pub type SongId = u32;
@@ -16,6 +17,8 @@ pub struct AppState {
     /// Preset or id of the model of the last run.
     pub last_model: String,
     pub save_to: String,
+    /// What the Export popup was last saved with.
+    pub export: ExportChoice,
     /// Why the current or last run uses the CPU although a GPU was asked for.
     pub cpu_fallback: Option<String>,
     /// Why `app.json` could not be read or written.
@@ -105,6 +108,7 @@ mod tests {
             split: SplitSettings::default(),
             last_model: "best".to_owned(),
             save_to: r"C:\Users\Me\Music\Stems".to_owned(),
+            export: ExportChoice::default(),
             cpu_fallback: Some("CUDA is not available: no NVIDIA driver".to_owned()),
             settings_notice: None,
         }

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sstem_batch::json_file;
 
+use crate::export::ExportChoice;
 use crate::split_settings::SplitSettings;
 
 pub const FILE: &str = "app.json";
@@ -19,6 +20,7 @@ pub struct AppSettings {
     pub split: SplitSettings,
     /// `None` until the user picks a folder: `Music\Stems`.
     pub save_to: Option<PathBuf>,
+    pub export: ExportChoice,
 }
 
 impl Default for AppSettings {
@@ -29,6 +31,7 @@ impl Default for AppSettings {
             last_model: split.model.clone(),
             split,
             save_to: None,
+            export: ExportChoice::default(),
         }
     }
 }

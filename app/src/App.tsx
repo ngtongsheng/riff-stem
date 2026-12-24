@@ -28,11 +28,12 @@ export default function App() {
   return (
     <div className="app" data-tauri-drag-region>
       <TopBar onHome={() => setOpened(undefined)} />
-      {playable ? (
+      {playable && state ? (
         <Player
           key={playable.id}
           song={playable}
           model={models.find((model) => model.id === playable.model)}
+          lastExport={state.export}
           onBack={() => setOpened(undefined)}
           onSplitAgain={() => {
             setOpened(undefined);

@@ -1,6 +1,6 @@
 // The Rust side of the window. The state mirrors `src-tauri/src/state.rs`; `preview/state.json` is a real one.
 
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /** Progress is a fraction from 0 to 1, null when the size is unknown. */
@@ -30,6 +30,11 @@ export interface SplitSettings {
   precision: "auto" | "fp32" | "fp16";
 }
 
+export interface ExportChoice {
+  kind: "separate" | "mix";
+  format: "wav" | "flac" | "mp3" | "m4a";
+}
+
 export interface AppState {
   songs: Song[];
   running: boolean;
@@ -37,6 +42,8 @@ export interface AppState {
   split: SplitSettings;
   lastModel: string;
   saveTo: string;
+  /** What the Export popup was last saved with. */
+  export: ExportChoice;
   /** Why the run uses the CPU although a GPU was asked for. */
   cpuFallback: string | null;
   settingsNotice: string | null;
@@ -92,6 +99,21 @@ export async function watchState(onState: (state: AppState) => void): Promise<Un
 
 /** The FLAC file of one stem of a done song. Rejects with a text when it cannot be read. */
 export const readStem = (id: number, stem: string) => invoke<ArrayBuffer>("stem_audio", { id, stem });
+
+/**
+ * Saves a done song's stems into `destination`, each on its own or mixed with `gains`, which go by the index of its
+ * stems. `onProgress` gets 0 to 1, null while the length is unknown. Rejects with a text when it cannot be saved.
+ */
+export function exportSong(
+  id: number,
+  choice: ExportChoice,
+  destination: string,
+  gains: readonly number[],
+  onProgress: (progress: number | null) => void,
+) {
+  const channel = new Channel<number | null>(onProgress);
+  return invoke<void>("export_song", { id, choice, destination, gains, onProgress: channel });
+}
 
 /** Adds files, folders and links; resolves to one line for each that is not a song. */
 export const addSongs = (paths: string[], links: string[]) => invoke<string[]>("add_songs", { paths, links });

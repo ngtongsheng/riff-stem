@@ -1,7 +1,7 @@
 // A done song: a lane per stem, and the bar that plays them.
 
 import { useState } from "react";
-import type { CatalogModel, Song } from "../api.ts";
+import type { CatalogModel, ExportChoice, Song } from "../api.ts";
 import { Button } from "../design/button.tsx";
 import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
@@ -16,6 +16,7 @@ import { Slider } from "../design/slider.tsx";
 import { Waveform } from "../design/waveform.tsx";
 import { isAudible, type LaneSetting, laneGains, NEW_LANE } from "../player/levels.ts";
 import { timeText } from "../player/time-text.ts";
+import { ExportPopup } from "./export-popup.tsx";
 import { usePlayer } from "./use-player.ts";
 import "./player.css";
 
@@ -23,17 +24,15 @@ interface PlayerProps {
   song: Extract<Song, { state: "done" }>;
   /** The model the song was split with, once the catalog is there. */
   model?: CatalogModel;
+  lastExport: ExportChoice;
   onBack: () => void;
   onSplitAgain: () => void;
 }
 
-export function Player({ song, model, onBack, onSplitAgain }: PlayerProps) {
+export function Player({ song, model, lastExport, onBack, onSplitAgain }: PlayerProps) {
   const [lanes, setLanes] = useState(() => song.stems.map(() => NEW_LANE));
-  const { ready, error, peaks, duration, position, playing, toggle, seek } = usePlayer(
-    song.id,
-    song.stems,
-    laneGains(lanes),
-  );
+  const gains = laneGains(lanes);
+  const { ready, error, peaks, duration, position, playing, toggle, seek } = usePlayer(song.id, song.stems, gains);
 
   const change = (index: number, setting: Partial<LaneSetting>) =>
     setLanes((current) => current.map((lane, at) => (at === index ? { ...lane, ...setting } : lane)));
@@ -113,10 +112,7 @@ export function Player({ song, model, onBack, onSplitAgain }: PlayerProps) {
           onChange={seek}
         />
         <Caption tone="soft">{timeText(duration)}</Caption>
-        {/* The Export window is not built yet. */}
-        <Button tone="black" icon="download" disabled={!ready}>
-          Export
-        </Button>
+        <ExportPopup id={song.id} folder={song.folder} gains={gains} last={lastExport} disabled={!ready} />
       </Card>
     </main>
   );

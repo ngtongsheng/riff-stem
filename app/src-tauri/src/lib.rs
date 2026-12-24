@@ -3,6 +3,9 @@ mod catalog;
 #[cfg(test)]
 mod catalog_tests;
 mod commands;
+mod export;
+#[cfg(test)]
+mod export_tests;
 mod model_download;
 mod placement;
 #[cfg(test)]
@@ -46,6 +49,7 @@ pub fn run() -> tauri::Result<()> {
             commands::download_model,
             commands::remove_model,
             stem_audio::stem_audio,
+            export::export_song,
         ])
         .run(tauri::generate_context!())
 }

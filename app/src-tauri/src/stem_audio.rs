@@ -19,7 +19,7 @@ pub fn stem_audio(queue: State<'_, Queue>, id: SongId, stem: String) -> Result<R
 }
 
 /// `<folder>/<folder name>.<stem>.flac` (D7).
-fn stem_file(state: &AppState, id: SongId, stem: &str) -> Result<PathBuf, String> {
+pub fn stem_file(state: &AppState, id: SongId, stem: &str) -> Result<PathBuf, String> {
     let song = state
         .songs
         .iter()
@@ -60,6 +60,7 @@ mod tests {
             split: SplitSettings::default(),
             last_model: "best".to_owned(),
             save_to: "Stems".to_owned(),
+            export: Default::default(),
             cpu_fallback: None,
             settings_notice: None,
         }

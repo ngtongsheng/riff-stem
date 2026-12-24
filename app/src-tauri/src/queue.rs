@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use sstem_core::CancellationToken;
 
 use crate::app_settings::{self, AppSettings};
+use crate::export::ExportChoice;
 use crate::song_source::Source;
 use crate::split_settings::SplitSettings;
 use crate::state::{AppState, Song, SongId, SongState};
@@ -219,6 +220,12 @@ impl Queue {
         Ok(())
     }
 
+    pub fn set_export_choice(&self, export: ExportChoice) {
+        let mut inner = self.lock();
+        inner.change_settings(|settings| settings.export = export);
+        inner.send();
+    }
+
     /// Cancels the run and waits up to `limit` for the worker to stop (D19).
     pub fn close(&self, limit: Duration) {
         let mut inner = self.lock();
@@ -335,6 +342,7 @@ impl Inner {
             split: self.settings.split.clone(),
             last_model: self.settings.last_model.clone(),
             save_to: self.save_to().display().to_string(),
+            export: self.settings.export,
             cpu_fallback: self.cpu_fallback.clone(),
             settings_notice: self.settings_notice.clone(),
         }

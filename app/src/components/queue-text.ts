@@ -12,5 +12,8 @@ export const toSplit = (songs: readonly Song[]) => songs.filter((song) => song.s
 
 export const splitLabel = (count: number) => `Split ${songCount(count)}`;
 
-/** The last two folders, such as "Save to Music\\Stems". */
-export const saveToText = (folder: string) => `Save to ${folder.split(/[\\/]/).filter(Boolean).slice(-2).join("\\")}`;
+/** The last `count` folders of a path, such as "Music\\Stems". */
+export const lastFolders = (folder: string, count: number) =>
+  folder.split(/[\\/]/).filter(Boolean).slice(-count).join("\\");
+
+export const saveToText = (folder: string) => `Save to ${lastFolders(folder, 2)}`;

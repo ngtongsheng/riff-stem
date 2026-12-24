@@ -58,6 +58,10 @@
   },
   "lastModel": "best",
   "saveTo": "C:\\Users\\Me\\Music\\Stems",
+  "export": {
+    "kind": "separate",
+    "format": "wav"
+  },
   "cpuFallback": "CUDA is not available: no NVIDIA driver",
   "settingsNotice": null
 }

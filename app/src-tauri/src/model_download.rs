@@ -95,7 +95,7 @@ impl Downloads {
     }
 
     /// Waits until nothing else is fetching. `waiting` is called first when something is.
-    fn turn(&self, waiting: impl FnOnce()) -> MutexGuard<'_, ()> {
+    pub fn turn(&self, waiting: impl FnOnce()) -> MutexGuard<'_, ()> {
         match self.0.turn.try_lock() {
             Ok(turn) => turn,
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),

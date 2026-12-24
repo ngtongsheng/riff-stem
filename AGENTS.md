@@ -32,6 +32,8 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
   per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`) with `pnpm --dir app tauri build`.
   Parts: `pnpm --dir app gallery`. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
   `app/src/preview/boards.ts`.
+  `pnpm --dir app screenshots [folder] [board...]` writes the docs pictures from them with headless Edge, into
+  `docs/images/` unless a folder is given.
 - `unsafe` is forbidden workspace-wide. Fix lint causes; never silence lints to pass.
 - Version-sensitive crates (`ort`, `symphonia`, `rubato`, `realfft`, `clap`): read the resolved version's docs
   (docs.rs or `cargo doc`) before use. `ort` is pinned to `=2.0.0-rc.15`.

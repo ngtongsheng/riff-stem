@@ -1,5 +1,5 @@
 // The window with a mocked backend, showing one design board: `preview.html?board=main-idle`. For screenshots only;
-// it is not part of the build and reaches no backend.
+// it is not part of the build and reaches no backend. `data-board-complete` on the page says that the board stands.
 
 import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
@@ -57,11 +57,24 @@ createRoot(root).render(
 );
 
 /** Waits for an element that the first renders have not drawn yet. */
-function whenThere(find: () => Element | null | undefined, then: (element: Element) => void, tries = 20) {
+function whenThere(find: () => Element | null | undefined, then: (element: Element) => void, tries = 50) {
   const element = find();
   if (element) then(element);
   else if (tries > 0) setTimeout(() => whenThere(find, then, tries - 1), 100);
-  else console.warn(`the board ${name} is incomplete`);
+  else console.error(`the board ${name} is incomplete`);
+}
+
+const the = (selector: string) => () => document.querySelector(selector);
+
+/** Says that the board is complete once the last thing on it is there, drawn, and in its font. */
+function completeWhen(find: () => Element | null | undefined) {
+  whenThere(find, () =>
+    requestAnimationFrame(() =>
+      document.fonts.ready.then(() => {
+        document.documentElement.dataset.boardComplete = "true";
+      }),
+    ),
+  );
 }
 
 // The icon comes with the catalog; its note is held open.
@@ -70,6 +83,7 @@ if (board.tooltip) {
     () => document.querySelector(`[aria-label="${board.tooltip}"]`)?.parentElement,
     (tooltip) => tooltip.classList.add("ui-tooltip-open"),
   );
+  completeWhen(the(".ui-tooltip-open"));
 }
 
 const buttonOf = (text: string) => () =>
@@ -88,7 +102,7 @@ if (player) {
     () => document.querySelector(`[aria-label="Play ${board.state.songs[0].name}"]`),
     (button) => {
       press(button);
-      if (player.position === undefined) return;
+      if (player.position === undefined) return completeWhen(the('[role="alert"]'));
       // The seek bar is enabled once the stems are decoded.
       whenThere(
         () => document.querySelector('[aria-label="Position"]:enabled'),
@@ -96,13 +110,16 @@ if (player) {
           slide(seek as HTMLInputElement, player.position ?? 0);
           const volumes = document.querySelectorAll<HTMLInputElement>('[aria-label="Volume"]');
           for (const [at, slider] of volumes.entries()) slide(slider, player.volumes?.[at] ?? 100);
-          if (!player.export) return;
+          if (!player.export) return completeWhen(the('[aria-label="Position"]:enabled'));
           whenThere(buttonOf("Export"), press);
-          if (player.export === "open") return;
+          // Only the popup has a Save button.
+          if (player.export === "open") return completeWhen(buttonOf("Save"));
           whenThere(buttonOf("Save"), (save) => {
             press(save);
+            if (player.export === "saving") return completeWhen(the('[aria-label="Saving"]'));
             // The save ends on the main screen.
-            if (player.export === "left") whenThere(() => document.querySelector('[aria-label="Back"]'), press);
+            whenThere(the('[aria-label="Back"]'), press);
+            completeWhen(the(".ui-notice-done"));
           });
         },
       );
@@ -112,7 +129,8 @@ if (player) {
 
 // The main screen's model button is the only card until the window is open.
 if (board.chooseModel) {
-  whenThere(() => document.querySelector(".ui-model-card-pick"), press);
+  whenThere(the(".ui-model-card-pick"), press);
+  completeWhen(the(".ui-dialog .ui-model-card-pick"));
 }
 
 const { settings } = board;
@@ -121,6 +139,8 @@ if (settings) {
     press(button);
     if (settings.clear) whenThere(buttonOf("Clear cache"), press);
   });
+  // Both cards fill when the backend has answered; the dialog needs the disk card's answer.
+  completeWhen(() => the(".settings-gpu > *")() && the(settings.clear ? ".ui-dialog" : ".settings-disk > *")());
 }
 
 const paths = board.addSongs;
@@ -130,4 +150,10 @@ if (paths) {
     // The overlay starts listening after it is drawn.
     setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
   });
+  completeWhen(() => (document.querySelectorAll(".ui-file-card").length === paths.length ? the(".ui-dialog")() : null));
+}
+
+// A board with no steps is complete when the model button shows: the state and the catalog are both there.
+if (!board.tooltip && !player && !board.chooseModel && !settings && !paths) {
+  completeWhen(the(".ui-model-card-pick"));
 }

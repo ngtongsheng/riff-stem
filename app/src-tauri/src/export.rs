@@ -3,19 +3,19 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use sstem_batch::FormatChoice;
+use sstem_core::CancellationToken;
 use sstem_core::audio::{self, Format, Pcm};
 use sstem_runtime::{Cache, Ffmpeg, find_ffmpeg};
 use tauri::State;
 use tauri::ipc::Channel;
 
+use crate::export_turns::ExportTurns;
 use crate::model_download::Downloads;
 use crate::queue::Queue;
-use crate::state::{AppState, SongId, SongState};
-use crate::stem_audio::stem_file;
+use crate::state::{AppState, SongId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -42,34 +42,44 @@ impl Default for ExportChoice {
     }
 }
 
-/// One export at a time: two would write the same `.part` file.
-static TURN: Mutex<()> = Mutex::new(());
+/// What the window asks to save.
+#[derive(Debug, Deserialize)]
+pub struct ExportRequest {
+    id: SongId,
+    choice: ExportChoice,
+    destination: PathBuf,
+    /// By the index of the song's stems; they count only for a mix.
+    gains: Vec<f32>,
+}
 
-/// Ends when the files are written. `gains` go by the index of the song's stems and count only for a mix.
-/// `on_progress` gets 0 to 1, `None` while the length is unknown.
+/// Ends when the files are written. `on_progress` gets 0 to 1, `None` while the length is unknown.
 #[tauri::command]
 pub async fn export_song(
     queue: State<'_, Queue>,
     downloads: State<'_, Downloads>,
-    id: SongId,
-    choice: ExportChoice,
-    destination: PathBuf,
-    gains: Vec<f32>,
+    turns: State<'_, ExportTurns>,
+    request: ExportRequest,
     on_progress: Channel<Option<f64>>,
 ) -> Result<(), String> {
+    let ExportRequest {
+        id,
+        choice,
+        destination,
+        gains,
+    } = request;
     let export = Export::new(&queue.state(), id, choice, destination, &gains)?;
     queue.set_export_choice(choice);
     let downloads = downloads.inner().clone();
+    let turns = turns.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let send = |progress| {
             // Fails only once the window is gone.
             let _ = on_progress.send(progress);
         };
-        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
         if choice.format == FormatChoice::M4a {
             fetch_ffmpeg(&downloads, &send)?;
         }
-        export.run(&mut |progress| send(Some(progress)))
+        turns.take(|closing| export.run(closing, &mut |progress| send(Some(progress))))
     })
     .await
     .map_err(|e| format!("the export stopped: {e}"))?
@@ -110,14 +120,7 @@ impl Export {
         destination: PathBuf,
         gains: &[f32],
     ) -> Result<Self, String> {
-        let song = state
-            .songs
-            .iter()
-            .find(|song| song.id == id)
-            .ok_or("the song is not in the queue")?;
-        let SongState::Done(done) = &song.state else {
-            return Err(format!("{} is not split yet", song.name));
-        };
+        let done = state.stems_of(id)?;
         if !destination.is_absolute() {
             return Err(format!(
                 "{} is not a full folder path",
@@ -125,7 +128,7 @@ impl Export {
             ));
         }
         if gains.len() != done.stems.len() || !gains.iter().all(|gain| (0.0..=1.0).contains(gain)) {
-            return Err(format!("{} got volumes that do not fit it", song.name));
+            return Err("the volumes do not fit the song's stems".to_owned());
         }
         if choice.kind == ExportKind::Mix && gains.iter().all(|gain| *gain == 0.0) {
             return Err("every stem is silent, so there is nothing to mix".to_owned());
@@ -137,34 +140,39 @@ impl Export {
             .map(|(name, &gain)| {
                 Ok(Stem {
                     name: name.clone(),
-                    file: stem_file(state, id, name)?,
+                    file: done.file(name)?,
                     gain,
                 })
             })
             .collect::<Result<_, String>>()?;
-        let base = Path::new(&done.folder)
-            .file_name()
-            .ok_or_else(|| format!("{} has no folder", song.name))?
-            .to_os_string();
         Ok(Self {
             stems,
-            base,
+            base: done.base()?.to_os_string(),
             destination,
             choice,
         })
     }
 
-    pub fn run(&self, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+    /// Starts no file once `closing` is cancelled.
+    pub fn run(
+        &self,
+        closing: &CancellationToken,
+        progress: &mut dyn FnMut(f64),
+    ) -> Result<(), String> {
         fs::create_dir_all(&self.destination)
             .map_err(|e| format!("cannot use {}: {e}", self.destination.display()))?;
         match self.choice.kind {
-            ExportKind::Separate => self.separate(progress),
-            ExportKind::Mix => self.mix(progress),
+            ExportKind::Separate => self.separate(closing, progress),
+            ExportKind::Mix => self.mix(closing, progress),
         }
     }
 
     /// Each stem at its own level (D14).
-    fn separate(&self, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+    fn separate(
+        &self,
+        closing: &CancellationToken,
+        progress: &mut dyn FnMut(f64),
+    ) -> Result<(), String> {
         // A read and a write for each stem.
         let steps = (2 * self.stems.len()) as f64;
         for (at, stem) in self.stems.iter().enumerate() {
@@ -174,14 +182,18 @@ impl Export {
                 self.spare_other_split(&target)?;
                 let pcm = read(&stem.file)?;
                 progress((2 * at + 1) as f64 / steps);
-                self.write(&target, &pcm)?;
+                self.write(&target, &pcm, closing)?;
             }
             progress((2 * at + 2) as f64 / steps);
         }
         Ok(())
     }
 
-    fn mix(&self, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+    fn mix(
+        &self,
+        closing: &CancellationToken,
+        progress: &mut dyn FnMut(f64),
+    ) -> Result<(), String> {
         let heard: Vec<&Stem> = self.stems.iter().filter(|stem| stem.gain > 0.0).collect();
         // A read for each stem and one write.
         let steps = (heard.len() + 1) as f64;
@@ -198,7 +210,7 @@ impl Export {
             }
             progress((at + 1) as f64 / steps);
         }
-        self.write(&self.target("mix"), &mix)?;
+        self.write(&self.target("mix"), &mix, closing)?;
         progress(1.0);
         Ok(())
     }
@@ -227,7 +239,10 @@ impl Export {
         Ok(())
     }
 
-    fn write(&self, target: &Path, pcm: &Pcm) -> Result<(), String> {
+    fn write(&self, target: &Path, pcm: &Pcm, closing: &CancellationToken) -> Result<(), String> {
+        if closing.is_cancelled() {
+            return Err("the app is closing".to_owned());
+        }
         let format = self.choice.format.into();
         audio::write_with(target, pcm, format, None, &mut |_| {}).map_err(|e| e.to_string())
     }

@@ -10,42 +10,29 @@ import {
   setSplitSettings,
   watchState,
 } from "../api.ts";
+import { subscribe } from "./subscribe.ts";
+
+/** Runs a command and keeps what it says when it refuses. */
+export type Run = (command: Promise<unknown>) => void;
 
 export function useBackend() {
   const [state, setState] = useState<AppState>();
   const [models, setModels] = useState<CatalogModel[]>([]);
   const [error, setError] = useState<string>();
 
-  const report = (reason: unknown) => setError(String(reason));
+  const report = useCallback((reason: unknown) => setError(String(reason)), []);
 
-  const reloadModels = useCallback(
-    () => listModels().then(setModels, (reason: unknown) => setError(String(reason))),
-    [],
-  );
+  const reloadModels = useCallback(() => listModels().then(setModels, report), [report]);
 
-  /** Runs a command and keeps what it says when it refuses. */
-  const run = (command: Promise<unknown>) => {
+  const run: Run = (command) => {
     setError(undefined);
     command.catch(report);
   };
 
   useEffect(() => {
-    let gone = false;
-    const fail = (reason: unknown) => setError(String(reason));
-    const watching = watchState((next) => {
-      if (!gone) setState(next);
-    });
-    watching.catch(fail);
     reloadModels();
-    return () => {
-      gone = true;
-      // A failed watch is reported above.
-      watching.then(
-        (unlisten) => unlisten(),
-        () => {},
-      );
-    };
-  }, [reloadModels]);
+    return subscribe(watchState, setState, report);
+  }, [reloadModels, report]);
 
   /** Adds songs. What is not one is shown like any refusal. */
   const add = (paths: string[], links: string[]) => {

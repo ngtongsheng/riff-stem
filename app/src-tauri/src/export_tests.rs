@@ -1,12 +1,17 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
 
 use sstem_batch::FormatChoice;
+use sstem_core::CancellationToken;
 use sstem_core::audio::{self, Format, Pcm};
 
 use crate::export::{Export, ExportChoice, ExportKind};
-use crate::split_settings::SplitSettings;
-use crate::state::{AppState, Song, SongState, Stems};
+use crate::export_turns::ExportTurns;
+use crate::state::{AppState, SongState, Stems};
 
 const FRAMES: usize = 5_000;
 
@@ -31,24 +36,11 @@ fn split_song(dir: &Path) -> (AppState, PathBuf) {
         audio::write(&file, &signal(seed), Format::Flac).unwrap();
     }
     fs::write(folder.join("Song.sstem.json"), "{}").unwrap();
-    let state = AppState {
-        songs: vec![Song {
-            id: 1,
-            name: "Song".to_owned(),
-            state: SongState::Done(Stems {
-                model: "model".to_owned(),
-                folder: folder.display().to_string(),
-                stems: vec!["vocals".to_owned(), "instrumental".to_owned()],
-            }),
-        }],
-        running: false,
-        split: SplitSettings::default(),
-        last_model: "best".to_owned(),
-        save_to: dir.display().to_string(),
-        export: ExportChoice::default(),
-        cpu_fallback: None,
-        settings_notice: None,
-    };
+    let state = AppState::of_songs([SongState::Done(Stems {
+        model: "model".to_owned(),
+        folder: folder.display().to_string(),
+        stems: vec!["vocals".to_owned(), "instrumental".to_owned()],
+    })]);
     (state, folder)
 }
 
@@ -60,7 +52,8 @@ fn export(
     gains: [f32; 2],
 ) -> Result<(), String> {
     let choice = ExportChoice { kind, format };
-    Export::new(state, 1, choice, destination.to_owned(), &gains)?.run(&mut |_| {})
+    Export::new(state, 1, choice, destination.to_owned(), &gains)?
+        .run(&CancellationToken::new(), &mut |_| {})
 }
 
 fn assert_close(file: &Path, expected: &Pcm) {
@@ -138,7 +131,7 @@ fn flac_into_the_songs_folder_leaves_the_split_files_as_they_are() {
     };
     Export::new(&state, 1, choice, folder.clone(), &[1.0, 1.0])
         .unwrap()
-        .run(&mut |progress| last = progress)
+        .run(&CancellationToken::new(), &mut |progress| last = progress)
         .unwrap();
 
     assert_eq!(names(&folder), before);
@@ -184,6 +177,41 @@ fn an_unwritable_destination_is_an_error_and_leaves_no_part_file() {
     let result = export(&state, ExportKind::Mix, FormatChoice::Wav, &out, gains);
     assert!(result.is_err());
     assert_eq!(names(&out), ["Song.mix.wav"]);
+}
+
+#[test]
+fn closing_the_app_waits_for_the_file_being_written_and_starts_no_other() {
+    let dir = tempfile::tempdir().unwrap();
+    let (state, _) = split_song(dir.path());
+    let out = dir.path().join("out");
+    let choice = ExportChoice {
+        kind: ExportKind::Separate,
+        format: FormatChoice::Wav,
+    };
+    let export = Export::new(&state, 1, choice, out.clone(), &[1.0, 1.0]).unwrap();
+    let turns = ExportTurns::default();
+    let ended = AtomicBool::new(false);
+    let (started, start) = mpsc::channel();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            let result = turns.take(|closing| {
+                let result = export.run(closing, &mut |_| {
+                    // Stands between the read and the write of a file until the app closes.
+                    started.send(()).unwrap();
+                    while !closing.is_cancelled() {
+                        thread::yield_now();
+                    }
+                });
+                ended.store(true, Ordering::SeqCst);
+                result
+            });
+            assert!(result.is_err());
+        });
+        start.recv_timeout(Duration::from_secs(20)).unwrap();
+        turns.close(Duration::from_secs(20));
+        assert!(ended.load(Ordering::SeqCst));
+    });
+    assert_eq!(names(&out), [""; 0]);
 }
 
 #[test]

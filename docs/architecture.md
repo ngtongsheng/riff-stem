@@ -5,7 +5,7 @@ licences and quality numbers are in [`models.md`](models.md).
 
 ## Layers
 
-Six crates. Calls go one way, downwards.
+Six crates, and the [desktop app](#desktop-app) on top of them. Calls go one way, downwards.
 
 | Crate | Calls | Holds |
 |---|---|---|
@@ -107,6 +107,37 @@ temporary file and renames it ([`json_file.rs`](../crates/sstem-batch/src/json_f
 On a terminal, events draw progress bars ([`progress_bars.rs`](../crates/sstem/src/progress_bars.rs)), and
 `models list` and `doctor` print tables ([`table.rs`](../crates/sstem/src/table.rs)) fitted to its width. Neither
 appears in JSON output.
+
+## Desktop app
+
+[`app/`](../app/) is the Windows app "Stem": a Tauri window with a React page. It is its own Cargo workspace, so the root
+one still builds on Linux and macOS. It calls batch, core and runtime directly, never the CLI. How it looks is in
+[`design.md`](design.md).
+
+Rust side, [`app/src-tauri/src`](../app/src-tauri/src/lib.rs):
+
+- [`queue.rs`](../app/src-tauri/src/queue.rs) holds the songs, the current run and the settings behind one lock. Every
+  change sends the whole [`AppState`](../app/src-tauri/src/state.rs) to the window as a `state` event.
+- [`worker.rs`](../app/src-tauri/src/worker.rs) is the one thread that splits, with one `Batch` per run. A run keeps the
+  settings it started with. A panic in a library fails its song only; the next song loads the model again.
+- [`placement.rs`](../app/src-tauri/src/placement.rs) gives each song `<Save to>/<song>/`, or `<song> (2)` when that folder
+  holds another input. Stems are written as FLAC with the batch crate's sidecar.
+- [`model_download.rs`](../app/src-tauri/src/model_download.rs) fetches models one at a time and makes the worker wait for
+  its turn. [`catalog.rs`](../app/src-tauri/src/catalog.rs) lists the registry under the names in `model-names.json`.
+- [`stem_audio.rs`](../app/src-tauri/src/stem_audio.rs) returns the bytes of a done song's stem, by song id and stem name.
+  The window never sends a path to read.
+- [`export.rs`](../app/src-tauri/src/export.rs) converts or mixes the FLACs, one export at a time
+  ([`export_turns.rs`](../app/src-tauri/src/export_turns.rs)).
+- [`app_settings.rs`](../app/src-tauri/src/app_settings.rs) owns `app.json`, beside the CLI's `settings.json`, which the app
+  never writes.
+
+Closing hides the window at once, cancels the run and waits up to 5 s for the worker, then up to 60 s for the file an
+export is writing.
+
+Page, [`app/src`](../app/src/App.tsx): `api.ts` is the only file that names commands and state events. `components/`
+holds the screens and the hooks that follow the backend, `design/` the parts, `player/` the Web Audio graph and its
+maths. `gallery/` and `preview/` are for development and not in the build. `preview/state.json` and `catalog.json` are written by Rust tests,
+so a changed shape shows in the diff.
 
 ## ONNX Runtime is process-wide
 

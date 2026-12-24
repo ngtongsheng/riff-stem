@@ -38,8 +38,12 @@
   --progress-fill: var(--danger);
 }
 
+/* It stands where the button was that started the save, and is as high with its margins. */
 .ui-progress-saving {
   --progress-fill: var(--ink);
+
+  flex: none;
+  margin-block: calc((var(--size-control) - var(--size-bar)) / 2);
 }
 
 /* A third of the bar passes over the track; with reduced motion it rests in the middle. */

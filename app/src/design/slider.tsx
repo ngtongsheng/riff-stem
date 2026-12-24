@@ -10,7 +10,8 @@ interface SliderProps {
   value: number;
   min?: number;
   max: number;
-  step?: number;
+  /** For a value that is not a whole number, such as a time. */
+  step?: "any";
   /** What a screen reader says instead of the number, such as "1:24". */
   valueText?: string;
   disabled?: boolean;

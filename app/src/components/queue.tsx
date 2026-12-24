@@ -10,29 +10,33 @@ import { Notice } from "../design/notice.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { QueueSong } from "./queue-song.tsx";
-import { queueTitle, saveToText } from "./queue-text.ts";
+import { type ExportEnd, exportText, queueTitle, saveToText } from "./queue-text.ts";
+import type { Run } from "./use-backend.ts";
 import "./queue.css";
 
 interface QueueProps {
   state: AppState;
   /** The last thing the backend refused. */
   error?: string;
-  run: (command: Promise<unknown>) => void;
+  /** A save that ended while its song's player was not open. */
+  exported?: ExportEnd;
+  run: Run;
   onAddSongs: () => void;
   /** Opens a done song in the player. */
   onPlay: (id: number) => void;
 }
 
 /** One line at a time, the most urgent first. */
-function notice({ state, error }: Pick<QueueProps, "state" | "error">) {
+function notice({ state, error, exported }: Pick<QueueProps, "state" | "error" | "exported">) {
   if (error) return <Notice tone="error">{error}</Notice>;
+  if (exported) return <Notice tone={exported.error === undefined ? "done" : "error"}>{exportText(exported)}</Notice>;
   if (state.settingsNotice) return <Notice tone="warning">{state.settingsNotice}</Notice>;
   if (state.cpuFallback)
     return <Notice tone="warning">{`The GPU was not used, and the CPU is slow: ${state.cpuFallback}`}</Notice>;
   return null;
 }
 
-export function Queue({ state, error, run, onAddSongs, onPlay }: QueueProps) {
+export function Queue({ state, error, exported, run, onAddSongs, onPlay }: QueueProps) {
   const browse = async () => {
     const folder = await open({ directory: true, defaultPath: state.saveTo });
     if (folder) await setSaveTo(folder);
@@ -47,7 +51,7 @@ export function Queue({ state, error, run, onAddSongs, onPlay }: QueueProps) {
             Add songs
           </Button>
         </div>
-        {notice({ state, error })}
+        {notice({ state, error, exported })}
         <ScrollArea gap="tight">
           {state.songs.length === 0 && <Hint>No songs yet. Choose "Add songs" to start.</Hint>}
           {state.songs.map((song) => (

@@ -1,11 +1,11 @@
-// One line that says what went wrong, or what the user should know.
+// One line that says what went wrong, what the user should know, or what is done.
 
 import { Icon } from "./icon.tsx";
 import "./base.css";
 import "./notice.css";
 
 interface NoticeProps {
-  tone: "warning" | "error";
+  tone: "warning" | "error" | "done";
   children: string;
 }
 

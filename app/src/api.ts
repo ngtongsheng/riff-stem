@@ -112,7 +112,7 @@ export function exportSong(
   onProgress: (progress: number | null) => void,
 ) {
   const channel = new Channel<number | null>(onProgress);
-  return invoke<void>("export_song", { id, choice, destination, gains, onProgress: channel });
+  return invoke<void>("export_song", { request: { id, choice, destination, gains }, onProgress: channel });
 }
 
 /** Adds files, folders and links; resolves to one line for each that is not a song. */

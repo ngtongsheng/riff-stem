@@ -2,10 +2,12 @@ mod app_settings;
 mod catalog;
 #[cfg(test)]
 mod catalog_tests;
+mod catch_panic;
 mod commands;
 mod export;
 #[cfg(test)]
 mod export_tests;
+mod export_turns;
 mod model_download;
 mod placement;
 #[cfg(test)]
@@ -25,11 +27,16 @@ use std::time::Duration;
 
 use tauri::{App, Emitter, Manager, Window, WindowEvent};
 
+use crate::export_turns::ExportTurns;
 use crate::model_download::{AppBackend, Downloads};
 use crate::queue::Queue;
 
 /// How long closing the window waits for the running song to stop (D19).
 const CLOSE_LIMIT: Duration = Duration::from_secs(5);
+
+/// How long it then waits for an export to finish the file it is on. Long, because stopping halfway leaves a `.part`
+/// file, and nobody sees the wait.
+const EXPORT_LIMIT: Duration = Duration::from_secs(60);
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -63,6 +70,7 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let for_runs = downloads.clone();
     worker::start(queue.clone(), move || AppBackend(for_runs.clone()))?;
     app.manage(downloads);
+    app.manage(ExportTurns::default());
     // Its own thread, so that nobody holds the queue while the window takes a state.
     let app_handle = app.handle().clone();
     thread::spawn(move || {
@@ -78,9 +86,12 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 fn on_window_event(window: &Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
+        // The press is answered at once; what has to end first ends unseen. A window that cannot be hidden closes later.
+        let _ = window.hide();
         let app = window.app_handle().clone();
         thread::spawn(move || {
             app.state::<Queue>().close(CLOSE_LIMIT);
+            app.state::<ExportTurns>().close(EXPORT_LIMIT);
             app.exit(0);
         });
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Song } from "../api.ts";
-import { queueTitle, saveToText, splitLabel, toSplit } from "./queue-text.ts";
+import { exportText, lastExportEnd, queueTitle, saveToText, splitLabel, toSplit } from "./queue-text.ts";
 
 const songs: Song[] = [
   { id: 1, name: "a", state: "done", model: "m", folder: "f", stems: ["vocals"] },
@@ -21,6 +21,22 @@ describe("counts", () => {
     expect(toSplit(songs.slice(0, 1))).toBe(0);
     expect(splitLabel(1)).toBe("Split 1 song");
     expect(splitLabel(0)).toBe("Split 0 songs");
+  });
+});
+
+describe("how a save ended", () => {
+  const saved = { name: "a", destination: "C:\\Users\\Me\\Music\\Stems\\a" };
+  const failed = { ...saved, name: "b", error: "the disk is full" };
+
+  it("says where the files are or why there are none", () => {
+    expect(exportText(saved)).toBe("a was saved to Music\\Stems\\a");
+    expect(exportText(failed)).toBe("b was not saved: the disk is full");
+  });
+
+  it("does not hide a failure behind a later success", () => {
+    expect(lastExportEnd([failed, saved])).toBe(failed);
+    expect(lastExportEnd([saved, { ...saved, name: "c" }])?.name).toBe("c");
+    expect(lastExportEnd([])).toBeUndefined();
   });
 });
 

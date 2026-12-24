@@ -4,7 +4,7 @@ import { type AppState, type CatalogModel, cancelAll, type SplitSettings, split 
 import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
-import type { LaneTone } from "../design/lane-tone.ts";
+import { laneTone } from "../design/lane-tone.ts";
 import { ModelCard } from "../design/model-card.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
@@ -13,9 +13,9 @@ import { MethodSettings } from "./method-settings.tsx";
 import { findModel } from "./model-choice.ts";
 import { splitLabel, toSplit } from "./queue-text.ts";
 import { isKept, toggleStem } from "./stem-choice.ts";
+import type { Run } from "./use-backend.ts";
 import "./split-settings.css";
 
-const TONES: readonly LaneTone[] = ["yellow", "green"];
 const METHOD_NAMES = { "mdx-net": "MDX-Net", vr: "VR" } as const;
 
 interface SplitSettingsCardProps {
@@ -23,7 +23,7 @@ interface SplitSettingsCardProps {
   models: readonly CatalogModel[];
   onChange: (split: SplitSettings) => void;
   onChooseModel: () => void;
-  run: (command: Promise<unknown>) => void;
+  run: Run;
 }
 
 export function SplitSettingsCard({ state, models, onChange, onChooseModel, run }: SplitSettingsCardProps) {
@@ -48,7 +48,7 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
                   <StemToggle
                     key={stem.name}
                     name={stem.label}
-                    tone={TONES[index % TONES.length]}
+                    tone={laneTone(index)}
                     on={isKept(settings.stems, stem.name)}
                     onFlip={() => onChange({ ...settings, stems: toggleStem(names, settings.stems, stem.name) })}
                   />

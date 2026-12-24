@@ -22,6 +22,7 @@ Use `var(--name)` outside `app/src/design/`. A screen's own layout length or wid
 | Text | `--ink`, `--ink-soft` (secondary), `--ink-disabled` |
 | Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--track`, `--track-off` (switch) |
 | Status | `--status-downloading`, `--status-splitting`, `--status-done`, `--danger`; Ready uses `--track` |
+| Keyboard focus | `--focus-ring`, 2 px off what it goes round |
 | Stem lanes | `--lane-yellow`, `--lane-green` |
 | Over other content | `--wave-faded`, `--drop-edge`, `--surface-faint`, `--surface-wash`, `--surface-veil`, `--scrim` |
 | Type | `--font-app`; `--text-small` 12, `--text-label` 13, `--text-name` 14, `--text-song` 15, `--text-drop` 18, `--text-title` 22, `--text-lane` 36 px; `--weight-text` 600, `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
@@ -40,24 +41,23 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 |---|---|---|
 | Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
 | Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled`; `ringed` (the header's Settings) |
-| Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18; `tone`: quiet (grey, on the page) |
+| Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 15, 16, 18; `tone`: quiet (grey, on the page: Back and the window's buttons) |
 | The app's name, goes to the main screen | `Wordmark` | `onClick` |
-| Minimise, maximise, close the window | `WindowButton` | `icon`, `label`, `onClick` |
 | Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card), bar (white row of controls, popups stand above it) |
 | Short text on a row of controls | `Caption` | `tone`: strong, soft |
 | Card title, section name | `Heading` | `level`: page, section |
-| The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide |
+| The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide; a box with less padding than a card sets `--scroll-reach` |
 | Lists side by side, each scrolling | `Columns` | one child per column |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |
 | Where there is nothing yet | `Hint` | one line of text |
 | Song status | `Badge` | `tone`: `StatusTone` |
-| How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown |
+| How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown; saving is as high as the button it replaces |
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |
 | On / off row | `Switch` | `name`, `on`, `tooltip`, `onFlip` |
-| Number on a track, seek bar | `Slider` | `label`, `value`, `min`, `max`, `step`, `valueText`, `disabled`, `onChange` |
+| Number on a track, seek bar | `Slider` | `label`, `value`, `min`, `max`, `step` (`any` for a time), `valueText`, `disabled`, `onChange` |
 | Slider with name and value | `LabelledSlider` | `name`, `tooltip`, and `Slider`'s |
 | Name, tooltip and value over any control | `Field` | `name`, `tooltip`, `value` |
-| One of a few | `Segments` | `label`, `options`, `value`, `onPick` |
+| One of a few | `Segments` | `label`, `options`, `text` (an option's words), `value`, `onPick` |
 | Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |
 | Info note | `Tooltip` | `text`, `label`, `open` (for pictures) |
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
@@ -67,13 +67,13 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | One line of text input | `TextField` | `label`, `error`, and `input`'s |
 | A chosen file | `FileCard` | `name`, `onRemove` |
 | Folder with Browse | `PathField` | `text`, `onBrowse` |
-| One line of warning or error | `Notice` | `tone`: warning, error |
+| One line of warning, error or success | `Notice` | `tone`: warning, error, done |
 | A stem in the player | `Lane` | `name`, `tone`, `buttons`, `volume`, the waveform |
 | Mute, solo | `LaneButton` | `letter`: M, S; `label`, `on`, `onFlip` |
 | A stem's picture | `Waveform` | `peaks` (`WAVEFORM_BARS`), `played` 0 to 1, `faded` |
 
 Not parts: `base.css` (page ground, font, focus ring; each part imports it), `class-names.ts`, `status-tone.ts`,
-`lane-tone.ts`.
+`lane-tone.ts` (a stem's colour goes by its place in the model, on every screen).
 
 ## Adding a part
 1. Write `app/src/design/<name>.tsx` with `<name>.css`. Export one capitalised component. Import `base.css`. Colours, fonts

@@ -6,14 +6,10 @@ import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
 import type { LaneTone } from "../design/lane-tone.ts";
 import { WAVEFORM_BARS, Waveform } from "../design/waveform.tsx";
+import { drawnPeak } from "../preview/tones.ts";
 import { State, States } from "./state.tsx";
 
-/** The board's made-up song. */
-const peaks = (seed: number) =>
-  Array.from(
-    { length: WAVEFORM_BARS },
-    (_, at) => Math.abs(Math.sin(at * 0.37 * seed) + Math.sin(at * 0.13 + seed)) / 2,
-  );
+const peaks = (seed: number) => Array.from({ length: WAVEFORM_BARS }, (_, at) => drawnPeak(at, seed));
 
 function LiveButton({ letter, name, start = false }: { letter: "M" | "S"; name: string; start?: boolean }) {
   const [on, setOn] = useState(start);

@@ -1,11 +1,12 @@
-/* It reaches into the card's padding, so that focus rings and tooltips at its edges are not cut off. */
+/* It reaches into the padding around it, so that focus rings and tooltips at its edges are not cut off. That is a card's
+   unless the box around it sets --scroll-reach. */
 .ui-scroll-area {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin: -4px calc(-1 * var(--pad-card));
-  padding: 4px var(--pad-card);
+  margin: -4px calc(-1 * var(--scroll-reach, var(--pad-card)));
+  padding: 4px var(--scroll-reach, var(--pad-card));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--track-off) transparent;

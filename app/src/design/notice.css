@@ -15,6 +15,11 @@
   background: var(--status-downloading);
 }
 
+.ui-notice-done {
+  background: var(--status-done);
+  color: var(--surface);
+}
+
 .ui-notice-error {
   background: var(--danger);
   color: var(--surface);

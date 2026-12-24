@@ -83,6 +83,9 @@ export function NoticeStates() {
       <State name="error" width={480}>
         <Notice tone="error">The link could not be downloaded</Notice>
       </State>
+      <State name="done" width={480}>
+        <Notice tone="done">Midnight Drive was saved to Music\Stems\Midnight Drive</Notice>
+      </State>
       <State name="too long for one line" width={240}>
         <Notice tone="error">The file is not audio that can be read</Notice>
       </State>

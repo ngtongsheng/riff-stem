@@ -33,7 +33,9 @@ mockIPC(
     if (command === "get_state") return board.state;
     if (command === "export_song") {
       (args as { onProgress: Channel<number> }).onProgress.onmessage(0.6);
-      return new Promise(() => {});
+      return new Promise((end) => {
+        if (board.player?.export === "left") setTimeout(end, 500);
+      });
     }
     if (command === "list_models") {
       const only = board.chooseModel?.only;
@@ -81,7 +83,7 @@ if (player) {
   whenThere(
     () => document.querySelector(`[aria-label="Play ${board.state.songs[0].name}"]`),
     (button) => {
-      (button as HTMLButtonElement).click();
+      press(button);
       if (player.position === undefined) return;
       // The seek bar is enabled once the stems are decoded.
       whenThere(
@@ -92,7 +94,12 @@ if (player) {
           for (const [at, slider] of volumes.entries()) slide(slider, player.volumes?.[at] ?? 100);
           if (!player.export) return;
           whenThere(buttonOf("Export"), press);
-          if (player.export === "saving") whenThere(buttonOf("Save"), press);
+          if (player.export === "open") return;
+          whenThere(buttonOf("Save"), (save) => {
+            press(save);
+            // The save ends on the main screen.
+            if (player.export === "left") whenThere(() => document.querySelector('[aria-label="Back"]'), press);
+          });
         },
       );
     },
@@ -101,16 +108,13 @@ if (player) {
 
 // The main screen's model button is the only card until the window is open.
 if (board.chooseModel) {
-  whenThere(
-    () => document.querySelector(".ui-model-card-pick"),
-    (button) => (button as HTMLButtonElement).click(),
-  );
+  whenThere(() => document.querySelector(".ui-model-card-pick"), press);
 }
 
 const paths = board.addSongs;
 if (paths) {
   whenThere(buttonOf("Add songs"), (button) => {
-    (button as HTMLButtonElement).click();
+    press(button);
     // The overlay starts listening after it is drawn.
     setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
   });

@@ -8,18 +8,20 @@ interface SegmentsProps<T extends string | number> {
   /** The accessible name. */
   label: string;
   options: readonly T[];
+  /** What an option reads as, when that is not the option itself. */
+  text?: (option: T) => string;
   value: T;
   onPick: (option: T) => void;
 }
 
-export function Segments<T extends string | number>({ label, options, value, onPick }: SegmentsProps<T>) {
+export function Segments<T extends string | number>({ label, options, text, value, onPick }: SegmentsProps<T>) {
   const group = useId();
   return (
     <fieldset className="ui-segments" aria-label={label}>
       {options.map((option) => (
         <label key={option} className="ui-segment">
           <input type="radio" name={group} checked={option === value} onChange={() => onPick(option)} />
-          <span>{option}</span>
+          <span>{text ? text(option) : option}</span>
         </label>
       ))}
     </fieldset>

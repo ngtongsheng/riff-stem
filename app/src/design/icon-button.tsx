@@ -1,4 +1,4 @@
-// A button that is only an icon: remove, close, download, and the grey one that goes back.
+// A button that is only an icon: remove, close, download, and the grey ones that go back or work the window.
 
 import type { ComponentProps } from "react";
 import { classNames } from "./class-names.ts";
@@ -11,7 +11,7 @@ interface IconButtonProps extends ComponentProps<"button"> {
   /** The accessible name. */
   label: string;
   /** The drawing's size in px; the button is always a full control. */
-  size?: 14 | 16 | 18;
+  size?: 14 | 15 | 16 | 18;
   /** `quiet` is grey, for one that stands on the page. */
   tone?: "quiet";
 }

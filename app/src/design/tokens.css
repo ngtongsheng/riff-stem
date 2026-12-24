@@ -25,6 +25,9 @@
   --status-done: #1c7a58;
   --danger: #b3341a;
 
+  /* Keyboard focus, always 2px off what it goes round */
+  --focus-ring: 2px solid var(--danger);
+
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
   --drop-edge: rgb(22 33 30 / 45%);

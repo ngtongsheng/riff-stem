@@ -127,7 +127,13 @@ export function SegmentsStates() {
         <LiveSegments label="Save" options={["Separate stems", "One mixed file"]} />
       </State>
       <State name="four, the last picked" width={344}>
-        <Segments label="Format" options={["WAV", "FLAC", "MP3", "M4A"]} value="M4A" onPick={() => {}} />
+        <Segments
+          label="Format"
+          options={["wav", "flac", "mp3", "m4a"]}
+          text={(format) => format.toUpperCase()}
+          value="m4a"
+          onPick={() => {}}
+        />
       </State>
     </States>
   );

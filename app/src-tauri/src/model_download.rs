@@ -12,6 +12,7 @@ use sstem_core::{DeviceRequest, Options, Separator};
 use sstem_runtime::{Cache, Device, Event, Registry, models, ort_lib};
 
 use crate::catalog;
+use crate::catch_panic::catch_panic;
 
 /// What the window hears about a download it asked for.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -73,14 +74,15 @@ impl Downloads {
                     });
                 };
                 send(DownloadState::Downloading { progress: None });
-                let result = {
+                let result = catch_panic(|| {
                     let _turn = downloads.turn(|| {});
                     fetch(&mut |event| {
-                        if let Some(progress) = progress(&event) {
+                        if let Some(progress) = fetch_progress(&event) {
                             send(DownloadState::Downloading { progress });
                         }
                     })
-                };
+                })
+                .flatten();
                 // Before the last report, so that the window can act on the model at once.
                 downloads.pending().remove(&id);
                 send(match result {
@@ -114,8 +116,8 @@ impl Downloads {
     }
 }
 
-/// `None` for events that say nothing about progress.
-fn progress(event: &Event) -> Option<Option<f64>> {
+/// The fraction fetched, `None` inside while unknown. `None` for events that say nothing about progress.
+pub fn fetch_progress(event: &Event) -> Option<Option<f64>> {
     match event {
         Event::Download { done, total, .. } => {
             Some((*total > 0).then(|| *done as f64 / *total as f64))

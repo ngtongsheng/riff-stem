@@ -95,19 +95,6 @@
   min-width: 0;
 }
 
-.gallery-models {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--gap-wide);
-}
-
-.gallery-saving {
-  display: flex;
-  align-items: center;
-  height: var(--size-control);
-}
-
 /* Room for what opens upwards. */
 .gallery-tooltip-room {
   padding-top: 80px;

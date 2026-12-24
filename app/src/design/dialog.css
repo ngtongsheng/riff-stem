@@ -45,17 +45,13 @@
 
 /* Scrolls when the window is too low. The room around it keeps focus rings whole. */
 .ui-dialog-body {
+  --scroll-reach: 4px;
+
   display: flex;
   flex-direction: column;
   gap: var(--gap-wide);
   min-height: 0;
-  margin: -4px;
-  padding: 4px;
+  margin: calc(-1 * var(--scroll-reach));
+  padding: var(--scroll-reach);
   overflow-y: auto;
-}
-
-/* A scroll area reaches into the padding around it, which here is only the 4px for focus rings. */
-.ui-dialog-body > .ui-scroll-area {
-  margin-inline: -4px;
-  padding-inline: 4px;
 }

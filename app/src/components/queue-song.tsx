@@ -6,6 +6,7 @@ import { IconButton } from "../design/icon-button.tsx";
 import { PlayButton } from "../design/play-button.tsx";
 import { ProgressBar } from "../design/progress-bar.tsx";
 import { SongRow } from "../design/song-row.tsx";
+import type { Run } from "./use-backend.ts";
 
 const WORDS: Record<Song["state"], string> = {
   ready: "Ready",
@@ -24,7 +25,7 @@ function share(song: Song) {
 
 interface QueueSongProps {
   song: Song;
-  run: (command: Promise<unknown>) => void;
+  run: Run;
   onPlay: () => void;
 }
 

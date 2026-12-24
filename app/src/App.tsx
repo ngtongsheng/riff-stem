@@ -7,16 +7,19 @@ import { AddSongs } from "./components/add-songs.tsx";
 import { ChooseModel } from "./components/choose-model.tsx";
 import { Player } from "./components/player.tsx";
 import { Queue } from "./components/queue.tsx";
+import { lastExportEnd } from "./components/queue-text.ts";
 import { SplitSettingsCard } from "./components/split-settings.tsx";
 import { TopBar } from "./components/top-bar.tsx";
-import { useBackend } from "./components/use-backend.ts";
+import { type Run, useBackend } from "./components/use-backend.ts";
+import { useExports } from "./components/use-exports.ts";
 import { useFileDrop } from "./components/use-file-drop.ts";
 import { useModelFiles } from "./components/use-model-files.ts";
 import "./app.css";
 
 export default function App() {
-  const { state, models, reloadModels, error, run, add, changeSplit } = useBackend();
+  const { state, models, reloadModels, error, run: runCommand, add, changeSplit } = useBackend();
   const files = useModelFiles(reloadModels);
+  const exports = useExports();
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [opened, setOpened] = useState<number>();
@@ -25,27 +28,47 @@ export default function App() {
   // A drop goes to the list of "Add songs" while that is open, and nowhere behind "Choose a model" or on the player.
   useFileDrop(adding || choosing || playable ? null : (paths) => add(paths, []));
 
+  // What a save said on the main screen has been seen when the next thing is asked for.
+  const run: Run = (command) => {
+    exports.dismissAll();
+    runCommand(command);
+  };
+
+  // The player's popup has shown how its own save ended; one that is still going tells the main screen.
+  const leavePlayer = () => {
+    if (opened !== undefined) exports.dismiss(opened);
+    setOpened(undefined);
+  };
+
   return (
     <div className="app" data-tauri-drag-region>
-      <TopBar onHome={() => setOpened(undefined)} />
+      <TopBar onHome={leavePlayer} />
       {playable && state ? (
         <Player
           key={playable.id}
           song={playable}
           model={models.find((model) => model.id === playable.model)}
+          exports={exports}
           lastExport={state.export}
-          onBack={() => setOpened(undefined)}
+          onBack={leavePlayer}
           onSplitAgain={() => {
-            setOpened(undefined);
-            run(markSongReady(playable.id));
+            leavePlayer();
+            runCommand(markSongReady(playable.id));
             setChoosing(true);
           }}
         />
       ) : (
-        <main className="app-columns" data-tauri-drag-region>
+        <main className="app-screen app-columns" data-tauri-drag-region>
           {state && (
             <>
-              <Queue state={state} error={error} run={run} onAddSongs={() => setAdding(true)} onPlay={setOpened} />
+              <Queue
+                state={state}
+                error={error}
+                exported={lastExportEnd(exports.ends.values())}
+                run={run}
+                onAddSongs={() => setAdding(true)}
+                onPlay={setOpened}
+              />
               <SplitSettingsCard
                 state={state}
                 models={models}

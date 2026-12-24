@@ -17,12 +17,13 @@ import {
   toLink,
   withChosen,
 } from "./add-songs-list.ts";
+import type { Run } from "./use-backend.ts";
 import { useFileDrop } from "./use-file-drop.ts";
 
 interface AddSongsProps {
   onAdd: (paths: string[], links: string[]) => void;
   onClose: () => void;
-  run: (command: Promise<unknown>) => void;
+  run: Run;
 }
 
 export function AddSongs({ onAdd, onClose, run }: AddSongsProps) {

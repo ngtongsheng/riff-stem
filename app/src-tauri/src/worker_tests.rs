@@ -3,7 +3,7 @@
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -65,11 +65,12 @@ impl Gate {
     }
 }
 
-struct Identity(Arc<Gate>);
+struct Identity(Fake);
 
 impl Network for Identity {
     fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
-        self.0.pass();
+        self.0.gate.pass();
+        assert!(!self.0.breaks.swap(false, Ordering::SeqCst), "broken model");
         Ok(batch.clone())
     }
 }
@@ -97,6 +98,8 @@ impl UrlSource for FakeSource {
 struct Fake {
     gate: Arc<Gate>,
     loads: Arc<AtomicUsize>,
+    /// The next chunk the model runs panics.
+    breaks: Arc<AtomicBool>,
     /// What every model load reports.
     events: Vec<Event>,
 }
@@ -116,7 +119,7 @@ impl Backend for Fake {
             num_overlap: 4,
         });
         let stems = ["vocals".to_owned(), "instrumental".to_owned()];
-        let network = Box::new(Identity(self.gate.clone()));
+        let network = Box::new(Identity(self.clone()));
         Separator::with_network(network, &chunk, &stems, 1, options)
     }
 
@@ -313,6 +316,23 @@ fn a_failed_song_does_not_stop_the_run_and_is_tried_again_by_the_next() {
     };
     assert!(reason.contains("two.wav"), "{reason}");
     song(app.dir.path(), "two.wav", 0.06);
+    assert_eq!(kinds(&app.split_to_the_end()), ["done", "done", "done"]);
+}
+
+#[test]
+fn a_panic_fails_only_its_song_and_the_model_is_loaded_again() {
+    let app = App::new(Vec::new());
+    for (name, pitch) in [("one.wav", 0.05), ("two.wav", 0.06), ("three.wav", 0.07)] {
+        app.add(name, pitch);
+    }
+    app.fake.breaks.store(true, Ordering::SeqCst);
+    let end = app.split_to_the_end();
+    assert_eq!(kinds(&end), ["failed", "done", "done"]);
+    let SongState::Failed { reason } = &end.songs[0].state else {
+        unreachable!();
+    };
+    assert!(reason.contains("broken model"), "{reason}");
+    assert_eq!(app.fake.loads.load(Ordering::SeqCst), 2);
     assert_eq!(kinds(&app.split_to_the_end()), ["done", "done", "done"]);
 }
 

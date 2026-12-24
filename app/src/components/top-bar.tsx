@@ -2,7 +2,7 @@
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Button } from "../design/button.tsx";
-import { WindowButton } from "../design/window-button.tsx";
+import { IconButton } from "../design/icon-button.tsx";
 import { Wordmark } from "../design/wordmark.tsx";
 import "./top-bar.css";
 
@@ -19,9 +19,22 @@ export function TopBar({ onHome }: TopBarProps) {
         <Button tone="quiet" icon="settings" ringed>
           Settings
         </Button>
-        <WindowButton icon="minimise" label="Minimise" onClick={() => getCurrentWindow().minimize()} />
-        <WindowButton icon="maximise" label="Maximise" onClick={() => getCurrentWindow().toggleMaximize()} />
-        <WindowButton icon="close" label="Close" onClick={() => getCurrentWindow().close()} />
+        <IconButton
+          tone="quiet"
+          icon="minimise"
+          size={16}
+          label="Minimise"
+          onClick={() => getCurrentWindow().minimize()}
+        />
+        {/* The square fills its box more than the lines do, so it is a little smaller. */}
+        <IconButton
+          tone="quiet"
+          icon="maximise"
+          size={15}
+          label="Maximise"
+          onClick={() => getCurrentWindow().toggleMaximize()}
+        />
+        <IconButton tone="quiet" icon="close" size={16} label="Close" onClick={() => getCurrentWindow().close()} />
       </div>
     </header>
   );

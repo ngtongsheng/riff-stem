@@ -1,9 +1,10 @@
 // The modal dialogs and the export popup, filled as on the boards. `&open=white`, `yellow`, `popup` or `saving` opens
 // one on load, for pictures.
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
+import { Columns } from "../design/columns.tsx";
 import { Dialog } from "../design/dialog.tsx";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
@@ -67,11 +68,11 @@ function AddSongs() {
 
 function ChooseModel() {
   return (
-    <div className="gallery-models">
+    <Columns>
       {COLUMNS.map((column) => (
-        <div key={column[0].group} className="gallery-column">
+        <Fragment key={column[0].group}>
           {column.map(({ group, rows }) => (
-            <div key={group} className="gallery-column">
+            <Fragment key={group}>
               <Heading level="section">{group}</Heading>
               {rows.map(([name, sub]) => {
                 const selected = name === "Fast · KUIELab";
@@ -88,11 +89,11 @@ function ChooseModel() {
                   />
                 );
               })}
-            </div>
+            </Fragment>
           ))}
-        </div>
+        </Fragment>
       ))}
-    </div>
+    </Columns>
   );
 }
 
@@ -134,13 +135,7 @@ function ExportChoices({ saving }: { saving: boolean }) {
       <Segments label="Format" options={["WAV", "FLAC", "MP3", "M4A"]} value={format} onPick={setFormat} />
       <Heading level="section">To</Heading>
       <PathField text="Music\Stems\Midnight Drive" onBrowse={press} />
-      {saving ? (
-        <div className="gallery-saving">
-          <ProgressBar label="Saving" tone="saving" value={0.6} />
-        </div>
-      ) : (
-        <Button tone="black">Save</Button>
-      )}
+      {saving ? <ProgressBar label="Saving" tone="saving" value={0.6} /> : <Button tone="black">Save</Button>}
     </>
   );
 }

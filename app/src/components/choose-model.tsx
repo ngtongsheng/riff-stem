@@ -8,12 +8,12 @@ import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
 import { Notice } from "../design/notice.tsx";
 import { cardAction, findModel, modelColumns, pickModel } from "./model-choice.ts";
-import type { useModelFiles } from "./use-model-files.ts";
+import type { ModelFiles } from "./use-model-files.ts";
 
 interface ChooseModelProps {
   state: AppState;
   models: readonly CatalogModel[];
-  files: ReturnType<typeof useModelFiles>;
+  files: ModelFiles;
   reloadModels: () => Promise<void>;
   onChange: (split: SplitSettings) => void;
   onClose: () => void;

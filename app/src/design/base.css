@@ -41,6 +41,6 @@ input {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--danger);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }

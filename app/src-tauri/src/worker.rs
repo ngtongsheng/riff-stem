@@ -4,6 +4,8 @@ use std::{io, thread};
 
 use sstem_batch::{Backend, Batch, Event, Input};
 
+use crate::catch_panic::catch_panic;
+use crate::model_download::fetch_progress;
 use crate::placement::place;
 use crate::queue::{Job, Queue, Run};
 use crate::song_source::Source;
@@ -15,24 +17,32 @@ pub fn start<B: Backend>(queue: Queue, backend: impl Fn() -> B + Send + 'static)
         .name("split".to_owned())
         .spawn(move || {
             while let Some(run) = queue.next_run() {
-                split_run(&queue, &run, backend());
+                split_run(&queue, &run, &backend);
             }
             queue.worker_stopped();
         })?;
     Ok(())
 }
 
-fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: B) {
-    let mut batch = Batch::new(
-        backend,
-        sstem_batch::Run {
-            options: run.split.options(),
-            sample: run.split.sample,
-            ..Default::default()
-        },
-    );
+fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: &impl Fn() -> B) {
+    let new_batch = || {
+        Batch::new(
+            backend(),
+            sstem_batch::Run {
+                options: run.split.options(),
+                sample: run.split.sample,
+                ..Default::default()
+            },
+        )
+    };
+    let mut batch = new_batch();
     while let Some(job) = queue.next_song(run) {
-        let state = split_song(queue, run, &mut batch, &job);
+        let state =
+            catch_panic(|| split_song(queue, run, &mut batch, &job)).unwrap_or_else(|reason| {
+                // The next song loads the model again rather than use what the panic left.
+                batch = new_batch();
+                SongState::Failed { reason }
+            });
         queue.finish(&job, state);
     }
 }
@@ -77,15 +87,14 @@ fn report(queue: &Queue, job: &Job, event: Event) {
             SongState::Downloading { progress: None }
         }
         Event::Progress { fraction, .. } => SongState::Splitting { progress: fraction },
-        Event::Runtime(Runtime::Download { done, total, .. }) => SongState::Downloading {
-            progress: (total > 0).then(|| done as f64 / total as f64),
-        },
-        Event::Runtime(Runtime::Convert { .. }) => SongState::Downloading { progress: None },
         // Another process holds the device.
         Event::Runtime(Runtime::Queued { .. }) => SongState::Ready,
         Event::Runtime(Runtime::Fallback { reason, .. }) => {
             return queue.fell_back_to_cpu(job, reason);
         }
+        Event::Runtime(fetch) => SongState::Downloading {
+            progress: fetch_progress(&fetch).flatten(),
+        },
     };
     queue.update(job, state);
 }

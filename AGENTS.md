@@ -6,7 +6,7 @@ stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory
 
 Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`.
-Read `docs/design.md` before any change in `app/`.
+Read `docs/design.md` before any change in `app/`; how the app is built is in `docs/architecture.md` (Desktop app).
 
 ## Layout
 | Path | Crate | Holds |
@@ -28,7 +28,9 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`. CI runs it on Linux, Windows, macOS.
 - On Windows with `CI` unset it ends with `bash scripts/check-app.sh`: `cargo fmt`, clippy and tests in
   `app/src-tauri`, and Biome, typecheck, tests and build in `app/`. CI does not check the app yet.
-  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273).
+  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273); build its exe with `pnpm --dir app tauri build --no-bundle`.
+  Parts: `pnpm --dir app gallery`. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
+  `app/src/preview/boards.ts`.
 - `unsafe` is forbidden workspace-wide. Fix lint causes; never silence lints to pass.
 - Version-sensitive crates (`ort`, `symphonia`, `rubato`, `realfft`, `clap`): read the resolved version's docs
   (docs.rs or `cargo doc`) before use. `ort` is pinned to `=2.0.0-rc.15`.

@@ -34,10 +34,12 @@ pub trait Backend {
         events: &mut dyn FnMut(Event),
     ) -> sstem_core::Result<Separator>;
 
-    /// Resolves yt-dlp; `yt_dlp` replaces the managed one. Called once per batch, on the first URL.
+    /// Resolves yt-dlp; `yt_dlp` replaces the managed one, kept in `cache` (`None`: `Cache::from_env()`). Called once
+    /// per batch, on the first URL.
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>>;
 }
@@ -57,9 +59,11 @@ impl Backend for RealBackend {
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
-        let tool = YtDlp::resolve(&Cache::from_env()?, yt_dlp, events)?;
+        let cache = cache.cloned().map_or_else(Cache::from_env, Ok)?;
+        let tool = YtDlp::resolve(&cache, yt_dlp, events)?;
         Ok(Box::new(tool))
     }
 }

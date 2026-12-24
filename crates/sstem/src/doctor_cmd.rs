@@ -2,10 +2,10 @@
 
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use comfy_table::ColumnConstraint;
-use sstem_runtime::{Cache, Ffmpeg, Probe, find_ffmpeg, on_path, probe};
+use sstem_runtime::{Cache, Ffmpeg, Probe, bytes_under, find_ffmpeg, on_path, probe};
 
 use crate::contract::{
     CacheUsage, DoctorReport, GpuDevice, GpuInfo, PendingDownload, Status, ToolsInfo,
@@ -66,21 +66,6 @@ pub fn run(cache: &Cache) -> sstem_runtime::Result<DoctorReport> {
         tools: tools(cache, ffmpeg),
         error: None,
     })
-}
-
-/// Size of the files under `dir`; links are not followed and unreadable entries count as nothing.
-fn bytes_under(dir: &Path) -> u64 {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return 0;
-    };
-    entries
-        .filter_map(io::Result::ok)
-        .map(|entry| match entry.metadata() {
-            Ok(meta) if meta.is_dir() => bytes_under(&entry.path()),
-            Ok(meta) => meta.len(),
-            Err(_) => 0,
-        })
-        .sum()
 }
 
 /// What would run, without downloading anything. For URL inputs the managed copy first, then PATH; ffmpeg the other

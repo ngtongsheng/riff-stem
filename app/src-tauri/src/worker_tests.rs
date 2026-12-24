@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use sstem_batch::{Backend, UrlSource};
 use sstem_core::audio::{self, Format, Pcm};
 use sstem_core::{ChunkParams, EngineError, Network, Options, RoformerChunk, Separator, SpecChunk};
-use sstem_runtime::{Event, SourceMeta};
+use sstem_runtime::{Cache, Event, SourceMeta};
 use tempfile::TempDir;
 
 use crate::app_settings;
@@ -126,6 +126,7 @@ impl Backend for Fake {
     fn url_source(
         &self,
         _yt_dlp: Option<&Path>,
+        _cache: Option<&Cache>,
         _events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
         Ok(Box::new(FakeSource))

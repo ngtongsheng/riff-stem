@@ -4,6 +4,7 @@ mod archive;
 mod cache;
 mod convert;
 pub mod cuda;
+mod disk;
 mod download;
 mod error;
 mod event;
@@ -23,6 +24,7 @@ mod uv;
 mod vr_layout;
 
 pub use cache::Cache;
+pub use disk::{CachePart, CacheSizes, Cleared, Sweep, bytes_under};
 pub use download::download;
 pub use error::{Error, ErrorKind, Result};
 pub use event::Event;

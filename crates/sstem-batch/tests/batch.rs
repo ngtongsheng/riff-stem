@@ -1,6 +1,6 @@
 //! The per-input API through a fake backend: tiny synthetic WAVs, no ONNX Runtime, no downloads.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,7 @@ use sstem_core::{
     CancellationToken, ChunkParams, EngineError, Network, Options, RoformerChunk, Separator,
     SpecChunk,
 };
-use sstem_runtime::SourceMeta;
+use sstem_runtime::{Cache, SourceMeta};
 use tempfile::TempDir;
 
 struct Identity;
@@ -45,6 +45,8 @@ fn meta(url: &str) -> SourceMeta {
 #[derive(Default)]
 struct Fake<'a> {
     loads: Option<&'a Cell<usize>>,
+    /// The cache the URL source was asked for.
+    url_cache: Option<&'a RefCell<Option<PathBuf>>>,
 }
 
 impl Backend for Fake<'_> {
@@ -69,8 +71,12 @@ impl Backend for Fake<'_> {
     fn url_source(
         &self,
         _yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         _events: &mut dyn FnMut(sstem_runtime::Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
+        if let Some(asked) = self.url_cache {
+            asked.replace(cache.map(|cache| cache.root().to_owned()));
+        }
         Ok(Box::new(FakeSource))
     }
 }
@@ -114,6 +120,7 @@ fn the_model_is_reused_until_it_is_unloaded() {
     let mut batch = Batch::new(
         Fake {
             loads: Some(&loads),
+            ..Fake::default()
         },
         Run::default(),
     );
@@ -143,6 +150,7 @@ fn a_cancelled_input_leaves_no_files_and_the_next_one_runs() {
     let mut batch = Batch::new(
         Fake {
             loads: Some(&loads),
+            ..Fake::default()
         },
         Run::default(),
     );
@@ -204,4 +212,70 @@ fn a_url_is_placed_by_its_title_and_the_sidecar_names_its_input() {
     ));
     assert_eq!(recorded_input(&folder, "A title"), Some(sha256));
     assert_eq!(recorded_input(&folder, "Another"), None);
+}
+
+// The platforms where a missing ffmpeg is fetched into the cache.
+#[cfg(any(windows, all(target_os = "linux", target_arch = "x86_64")))]
+#[test]
+fn the_cache_of_the_run_is_used_instead_of_the_environment_s() {
+    const NAME: &str = "the_cache_of_the_run_is_used_instead_of_the_environment_s";
+    const CHILD: &str = "SSTEM_BATCH_CACHE_TEST";
+    if let Some(dir) = std::env::var_os(CHILD) {
+        return use_the_cache_of_the_run(Path::new(&dir));
+    }
+    let dir = TempDir::new().unwrap();
+    // Files, not folders: nothing can be installed into them, so nothing is downloaded and the error names the one used.
+    std::fs::write(dir.path().join("chosen"), "").unwrap();
+    std::fs::write(dir.path().join("environment"), "").unwrap();
+    // A child process: its environment can differ, and an ffmpeg on PATH would hide the cache.
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([NAME, "--exact"])
+        .env(CHILD, dir.path())
+        .env("SSTEM_CACHE", dir.path().join("environment"))
+        .env("PATH", dir.path())
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&child.stdout);
+    assert!(child.status.success() && out.contains("1 passed"), "{out}");
+}
+
+#[cfg(any(windows, all(target_os = "linux", target_arch = "x86_64")))]
+fn use_the_cache_of_the_run(dir: &Path) {
+    use sstem_core::audio::Format;
+
+    let chosen = dir.join("chosen");
+    let url_cache = RefCell::new(None);
+    let failure = |input: Input<'_>, format| {
+        let options = Options {
+            format,
+            cache: Some(Cache::new(&chosen)),
+            ..Options::default()
+        };
+        let backend = Fake {
+            url_cache: Some(&url_cache),
+            ..Fake::default()
+        };
+        let run = Run {
+            options,
+            ..Run::default()
+        };
+        Batch::new(backend, run)
+            .separate(
+                input,
+                |_| target(dir, "out"),
+                &CancellationToken::new(),
+                &mut |_| {},
+            )
+            .unwrap_err()
+            .to_string()
+    };
+    let used = chosen.join("tools").display().to_string();
+
+    // Only ffmpeg could read this, for the decode.
+    let decode = failure(Input::Bytes(b"not audio".to_vec()), Format::Wav);
+    assert!(decode.contains(&used), "{decode}");
+    // M4A needs ffmpeg before the separation; the URL source comes first.
+    let write = failure(Input::Url("https://fake.test/song"), Format::M4a);
+    assert!(write.contains(&used), "{write}");
+    assert_eq!(url_cache.borrow().as_deref(), Some(chosen.as_path()));
 }

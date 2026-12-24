@@ -4,7 +4,7 @@ use std::path::Path;
 
 use sstem_batch::UrlSource;
 use sstem_core::{CancellationToken, Options, Separator};
-use sstem_runtime::Event;
+use sstem_runtime::{Cache, Event};
 
 use crate::interrupt;
 
@@ -23,6 +23,7 @@ pub trait Backend {
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>>;
 }
@@ -39,9 +40,10 @@ impl sstem_batch::Backend for &dyn Backend {
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
-        Backend::url_source(*self, yt_dlp, events)
+        Backend::url_source(*self, yt_dlp, cache, events)
     }
 }
 
@@ -64,8 +66,9 @@ impl Backend for RealBackend {
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
-        sstem_batch::Backend::url_source(&sstem_batch::RealBackend, yt_dlp, events)
+        sstem_batch::Backend::url_source(&sstem_batch::RealBackend, yt_dlp, cache, events)
     }
 }

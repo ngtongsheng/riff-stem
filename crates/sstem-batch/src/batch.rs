@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use sstem_core::audio::{self, Pcm};
 use sstem_core::{CancellationToken, Device, Options, Precision, Separator, StemAudio, Stems};
-use sstem_runtime::{Registry, SourceMeta};
+use sstem_runtime::{Cache, Registry, SourceMeta};
 
 use crate::progress::Throttle;
 use crate::{Backend, Error, ErrorKind, Result, UrlSource, sidecar};
@@ -116,10 +116,14 @@ impl Audio<'_> {
         }
     }
 
-    fn decode(&self, events: &mut dyn FnMut(sstem_runtime::Event)) -> Result<Pcm> {
+    fn decode(
+        &self,
+        cache: Option<&Cache>,
+        events: &mut dyn FnMut(sstem_runtime::Event),
+    ) -> Result<Pcm> {
         Ok(match self {
-            Self::File(path) => audio::load_path_with(path, None, events),
-            Self::Bytes(bytes) => audio::load_bytes_with(bytes, None, events),
+            Self::File(path) => audio::load_path_with(path, cache, events),
+            Self::Bytes(bytes) => audio::load_bytes_with(bytes, cache, events),
         }?)
     }
 }
@@ -210,13 +214,13 @@ impl<B: Backend> Batch<B> {
         }
         let mut runtime_events = |event| events(Event::Runtime(event));
         // Decoded before the load, so an unreadable input never costs a model download.
-        let mut pcm = audio.decode(&mut runtime_events)?;
+        let mut pcm = audio.decode(options.cache.as_ref(), &mut runtime_events)?;
         drop(audio);
         if self.run.sample {
             pcm.keep_middle(SAMPLE_FRAMES);
         }
         let format = options.format;
-        audio::prepare_write(format, None, &mut runtime_events)?;
+        audio::prepare_write(format, options.cache.as_ref(), &mut runtime_events)?;
         // The load can download a model.
         check(cancel)?;
         let separator = self.separator(&mut runtime_events)?;
@@ -256,9 +260,11 @@ impl<B: Backend> Batch<B> {
     ) -> Result<(SourceMeta, Vec<u8>)> {
         let mut runtime_events = |event| events(Event::Runtime(event));
         if let Downloader::Unresolved = self.downloader {
-            let resolved = self
-                .backend
-                .url_source(self.run.yt_dlp.as_deref(), &mut runtime_events);
+            let resolved = self.backend.url_source(
+                self.run.yt_dlp.as_deref(),
+                self.run.options.cache.as_ref(),
+                &mut runtime_events,
+            );
             self.downloader = match resolved {
                 Ok(source) => Downloader::Ready(source),
                 Err(e) => Downloader::Failed(e.into()),

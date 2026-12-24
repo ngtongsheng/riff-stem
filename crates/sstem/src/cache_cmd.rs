@@ -1,10 +1,9 @@
 //! `cache dir` and `cache clear` (D13).
 
-use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use sstem_runtime::Cache;
+use sstem_runtime::{Cache, Sweep};
 
 use crate::contract::{CacheAction, CacheReport, ErrorInfo, ErrorKind, Status};
 
@@ -50,58 +49,14 @@ pub fn clear(cache: &Cache) -> CacheReport {
     }
 }
 
-#[derive(Default)]
-struct Sweep {
-    freed: u64,
-    failed: Vec<PathBuf>,
-}
-
-impl Sweep {
-    /// Empties `dir`. Only reading `dir` itself is an error; anything below that fails is recorded and skipped.
-    fn clear(&mut self, dir: &Path) -> io::Result<()> {
-        for entry in fs::read_dir(dir)? {
-            let path = match entry {
-                Ok(entry) => entry.path(),
-                Err(_) => {
-                    self.failed.push(dir.to_path_buf());
-                    continue;
-                }
-            };
-            // symlink_metadata: a link is deleted, never followed.
-            match fs::symlink_metadata(&path) {
-                Ok(meta) if meta.is_dir() => self.remove_dir(&path),
-                // Windows removes a directory link, such as uv's Python junction, only as a directory.
-                Ok(meta) => {
-                    match fs::remove_file(&path).or_else(|e| fs::remove_dir(&path).map_err(|_| e)) {
-                        Ok(()) => self.freed += meta.len(),
-                        Err(_) => self.failed.push(path),
-                    }
-                }
-                Err(_) => self.failed.push(path),
-            }
-        }
-        Ok(())
-    }
-
-    fn remove_dir(&mut self, dir: &Path) {
-        let before = self.failed.len();
-        // A directory still holding an entry that failed is not listed again; the entry already is.
-        let failed = match self.clear(dir) {
-            Err(_) => true,
-            Ok(()) => self.failed.len() == before && fs::remove_dir(dir).is_err(),
-        };
-        if failed {
-            self.failed.push(dir.to_path_buf());
-        }
-    }
-}
-
 fn display(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     #[cfg(windows)]
     use sstem_runtime::hidden_command;
 

@@ -12,7 +12,7 @@ use sstem_core::{
     CancellationToken, ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator,
     SpecChunk, VrBand, VrChunk, VrLayout,
 };
-use sstem_runtime::{Event, Registry, SourceMeta};
+use sstem_runtime::{Cache, Event, Registry, SourceMeta};
 use tempfile::TempDir;
 
 struct Identity;
@@ -148,6 +148,7 @@ impl Backend for Fake {
     fn url_source(
         &self,
         _yt_dlp: Option<&Path>,
+        _cache: Option<&Cache>,
         _events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
         self.resolves.set(self.resolves.get() + 1);

@@ -152,9 +152,10 @@ impl Backend for AppBackend {
     fn url_source(
         &self,
         yt_dlp: Option<&Path>,
+        cache: Option<&Cache>,
         events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
-        RealBackend.url_source(yt_dlp, events)
+        RealBackend.url_source(yt_dlp, cache, events)
     }
 }
 

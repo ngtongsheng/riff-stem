@@ -19,4 +19,6 @@ thiserror = "2.0.21"
 
 [dev-dependencies]
 hound = "3.5.1"
+# A test downloads nothing but must see the cache that the managed ffmpeg would go into.
+sstem-runtime = { workspace = true, features = ["managed-tools"] }
 tempfile = "3.27.0"

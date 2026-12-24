@@ -78,6 +78,11 @@ Licence details: `docs/models.md` in the sstem repo. Other flags: `--force`, `--
 
 The first uncached run downloads the model and, on NVIDIA, about 1.4 GB of GPU libraries. Allow for it in your timeout.
 
+`sstem --json models pull <id>` fetches all of it ahead of time: the model (converted if it is a VR model), the
+libraries of the device `auto` picks here, and ffmpeg when PATH has none. After it, `separate` with that model on
+that device needs no network for local files. Running it again downloads nothing. It reports the same `download` and
+`convert` events as `separate`.
+
 ## Reading stdout
 
 ```json

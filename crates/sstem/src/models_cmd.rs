@@ -6,8 +6,7 @@ use std::path::Path;
 
 use comfy_table::{ColumnConstraint, Table};
 use sstem_runtime::{
-    Cache, Error, Event, ModelEntry, Precision, Registry, UnsupportedModel, default_precision,
-    models, probe,
+    Cache, Error, Event, Host, ModelEntry, Registry, UnsupportedModel, gpu, models,
 };
 
 use crate::cli::{ModelsCommand, PrecisionArg};
@@ -44,11 +43,11 @@ fn pull(
     events: &mut dyn FnMut(Event),
 ) -> Result<ModelsReport, ErrorInfo> {
     let model = find(registry, name)?;
-    let precision = match precision.precision() {
-        Some(precision) => precision,
-        None => auto_precision(cache, model)?,
+    let host = Host {
+        registry: registry.clone(),
+        gpu: gpu::detect(),
     };
-    models::pull(cache, registry, &model.id, precision, events)
+    host.pull(cache, &model.id, precision.precision(), events)
         .map_err(|e| exit::runtime_error(&e))?;
     let models = infos(cache, registry, Some(&model.id));
     Ok(report(ModelsAction::Pull, models, None))
@@ -68,16 +67,6 @@ fn rm(cache: &Cache, registry: &Registry, name: &str) -> Result<ModelsReport, Er
 
 fn find<'a>(registry: &'a Registry, name: &str) -> Result<&'a ModelEntry, ErrorInfo> {
     registry.find(name).map_err(|e| exit::runtime_error(&e))
-}
-
-/// The precision `auto` would load here: the device's default, else whatever file the model has (P7).
-fn auto_precision(cache: &Cache, model: &ModelEntry) -> Result<Precision, ErrorInfo> {
-    let wanted = default_precision(probe(cache).map_err(|e| exit::runtime_error(&e))?.auto);
-    if model.files.contains_key(&wanted) {
-        return Ok(wanted);
-    }
-    // The registry rejects a model with no files.
-    Ok(model.files.keys().next().copied().unwrap_or(wanted))
 }
 
 fn count_files(dir: &Path) -> u64 {

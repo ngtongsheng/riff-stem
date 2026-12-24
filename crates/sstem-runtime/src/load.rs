@@ -1,11 +1,14 @@
 //! The entry point core uses: GPU facts, the device chain, managed libraries, the model and the device lock in one
-//! call (P10, P11, P15, D5, D8).
+//! call (P10, P11, P15, D5, D8). `pull` fetches the same things without loading them.
 
 use crate::gpu::{self, Gpu, Nvidia};
 use crate::ort_lib::{self, OrtSet};
 use crate::plan::{self, DeviceRequest};
 use crate::registry::{ModelEntry, Precision, Registry};
-use crate::{Cache, Device, DeviceLock, Engine, Error, Event, Options, Result, cuda, models};
+use crate::{
+    Cache, Device, DeviceLock, Engine, Error, Event, Ffmpeg, Options, Result, cuda, ffmpeg,
+    find_ffmpeg, models,
+};
 
 /// Model `probe` counts toward the bytes still to download: the default preset.
 const DEFAULT_PRESET: &str = "best";
@@ -64,7 +67,19 @@ pub struct Probe {
     pub downloads: Vec<(String, u64)>,
 }
 
-/// The machine facts `load` and `probe` decide from. `detect` reads them; tests build their own.
+/// A part of the runtime that `pull` fetches beside the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// ONNX Runtime, plus the CUDA libraries with the CUDA set.
+    Libraries(OrtSet),
+    /// For M4A output and the formats sstem cannot read itself.
+    Ffmpeg,
+}
+
+/// How `pull` gets a [`Part`]; tests record the calls instead of downloading.
+type FetchPart<'a> = dyn FnMut(&Cache, Part, &mut dyn FnMut(Event)) -> Result<()> + 'a;
+
+/// The machine facts `load`, `probe` and `pull` decide from. `detect` reads them; tests build their own.
 #[derive(Debug, Clone)]
 pub struct Host {
     pub registry: Registry,
@@ -167,17 +182,55 @@ impl Host {
         unreachable!("the device chain is never empty")
     }
 
-    pub fn probe(&self, cache: &Cache) -> Probe {
-        let auto = plan::chain(DeviceRequest::Auto)
+    /// Fetches what a run of `model_id` on the device `auto` picks needs, so that run works without the network:
+    /// the model (converted when it is a VR one), the device's libraries, and ffmpeg when PATH has none. Nothing
+    /// cached is fetched again.
+    pub fn pull(
+        &self,
+        cache: &Cache,
+        model_id: &str,
+        precision: Option<Precision>,
+        events: &mut dyn FnMut(Event),
+    ) -> Result<()> {
+        let ffmpeg = find_ffmpeg(cache);
+        self.pull_with(cache, model_id, precision, ffmpeg, events, &mut fetch_part)
+    }
+
+    /// `pull` with the runtime's state and downloader passed in, which tests replace.
+    fn pull_with(
+        &self,
+        cache: &Cache,
+        model_id: &str,
+        precision: Option<Precision>,
+        ffmpeg: Ffmpeg,
+        events: &mut dyn FnMut(Event),
+        fetch: &mut FetchPart,
+    ) -> Result<()> {
+        let device = self.auto_device();
+        let model = self.registry.get(model_id)?;
+        let precision = choose_precision(model, precision, device)?;
+        models::pull(cache, &self.registry, &model.id, precision, events)?;
+        let set = ort_set(device);
+        if !ort_lib::missing(cache, set).is_empty() {
+            fetch(cache, Part::Libraries(set), events)?;
+        }
+        if matches!(ffmpeg, Ffmpeg::Download(_)) {
+            fetch(cache, Part::Ffmpeg, events)?;
+        }
+        Ok(())
+    }
+
+    /// The first device of the `auto` chain that this machine can try.
+    fn auto_device(&self) -> Device {
+        plan::chain(DeviceRequest::Auto)
             .into_iter()
             .find(|&d| d != Device::Cuda || self.cuda_gpu().is_ok())
-            .unwrap_or(Device::Cpu);
-        let set = if auto == Device::Cuda {
-            OrtSet::Cuda
-        } else {
-            OrtSet::Base
-        };
-        let mut downloads: Vec<(String, u64)> = ort_lib::missing(cache, set)
+            .unwrap_or(Device::Cpu)
+    }
+
+    pub fn probe(&self, cache: &Cache) -> Probe {
+        let auto = self.auto_device();
+        let mut downloads: Vec<(String, u64)> = ort_lib::missing(cache, ort_set(auto))
             .into_iter()
             .map(|(what, bytes)| (what.to_owned(), bytes))
             .collect();
@@ -251,6 +304,31 @@ impl Host {
     }
 }
 
+/// The CUDA library also has the CPU provider, so only CUDA needs that set.
+fn ort_set(device: Device) -> OrtSet {
+    if device == Device::Cuda {
+        OrtSet::Cuda
+    } else {
+        OrtSet::Base
+    }
+}
+
+/// Downloads and unpacks `part` without loading it.
+fn fetch_part(cache: &Cache, part: Part, events: &mut dyn FnMut(Event)) -> Result<()> {
+    match part {
+        Part::Libraries(set) => {
+            ort_lib::ensure(cache, set, events)?;
+            if set == OrtSet::Cuda {
+                cuda::ensure(cache, events)?;
+            }
+        }
+        Part::Ffmpeg => {
+            ffmpeg(cache, events)?;
+        }
+    }
+    Ok(())
+}
+
 /// Loads ONNX Runtime once per process (D5): the CUDA set when CUDA is tried, since it also carries the CPU
 /// provider; the base set otherwise. `ort` is the set this load already initialised.
 fn init_libraries(
@@ -297,5 +375,96 @@ fn choose_precision(
             id: model.id.clone(),
             precision: wanted.to_string(),
         }),
+    }
+}
+
+#[cfg(all(test, any(windows, target_os = "linux")))]
+mod tests {
+    use std::fs;
+
+    use sha2::{Digest, Sha256};
+
+    use super::*;
+    use crate::gpu::CudaVersion;
+
+    /// A CUDA machine whose only model is already in the cache, so the model itself needs no server.
+    fn cuda_host_with_cached_model(cache: &Cache) -> Host {
+        let bytes = b"model";
+        let dir = cache.models().join("tiny");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("tiny.onnx"), bytes).unwrap();
+        let sha256: String = Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let registry = Registry::parse(&format!(
+            r#"
+            [[model]]
+            id = "tiny"
+            arch = "mel-band-roformer"
+            stems = ["a", "b"]
+            licence = "MIT"
+            source = "test"
+            status = "runtime-tested"
+            chunk = {{ n_fft = 256, hop = 64, dim_t = 129, num_overlap = 1 }}
+            [model.files.fp32]
+            file = "tiny.onnx"
+            url = "http://127.0.0.1:9/tiny.onnx"
+            size = {size}
+            sha256 = "{sha256}"
+            vram_per_chunk_mib = 100
+            "#,
+            size = bytes.len(),
+        ))
+        .unwrap();
+        Host {
+            registry,
+            gpu: Ok(Nvidia {
+                driver: "621.40".to_owned(),
+                cuda_version: CudaVersion {
+                    major: 13,
+                    minor: 5,
+                },
+                gpus: vec![Gpu {
+                    name: "Test GPU".to_owned(),
+                    memory_total_mib: 16311,
+                    memory_free_mib: 15900,
+                }],
+            }),
+        }
+    }
+
+    #[test]
+    fn pull_requests_the_runtime_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let cache = Cache::new(temp.path());
+        let host = cuda_host_with_cached_model(&cache);
+        let pull = |ffmpeg| {
+            let mut requested = Vec::new();
+            host.pull_with(
+                &cache,
+                "tiny",
+                None,
+                ffmpeg,
+                &mut |_| {},
+                &mut |cache, part, _| {
+                    requested.push(part);
+                    // What a real fetch leaves behind.
+                    if let Part::Libraries(set) = part {
+                        fs::create_dir_all(ort_lib::dir(cache, set)).unwrap();
+                        fs::create_dir_all(cuda::dir(cache)).unwrap();
+                    }
+                    Ok(())
+                },
+            )
+            .unwrap();
+            requested
+        };
+
+        assert_eq!(
+            pull(Ffmpeg::Download(1)),
+            [Part::Libraries(OrtSet::Cuda), Part::Ffmpeg]
+        );
+        assert_eq!(pull(Ffmpeg::Cached("ffmpeg".into())), []);
     }
 }

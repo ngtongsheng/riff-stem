@@ -136,7 +136,7 @@ pub enum ModelsCommand {
         #[arg(long)]
         all: bool,
     },
-    /// Download a model (by id or preset).
+    /// Download a model (by id or preset) and the runtime it needs: device libraries, and ffmpeg when PATH has none.
     Pull {
         model: String,
         /// `auto`: the precision this machine would use.

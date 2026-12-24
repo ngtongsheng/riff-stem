@@ -11,7 +11,7 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
 5. Model zoo breadth: MDX23C, SCNet, VR6 (UVR model_repo) where licences allow
 6. Tuning flags: segment size (needs UVR's PyTorch conversion of MDX-Net graphs) and post-process threshold
 7. Custom model import: user `.onnx` plus a params file (and a separate converter for `.ckpt`/`.pth`)
-8. MP3 output and loudness normalisation
+8. Loudness normalisation (LUFS), beyond the peak normalisation of v0.1
 9. Align tool: subtract an official instrumental from the mix to get clean vocals (UVR "Align")
 10. `karaoke` preset, slipped from v0.1 on licence (evidence: `docs/models.md`). Unblocked by a written MIT, Apache-2.0 or
     CC-BY-4.0 grant from the author of one of: aufr33 + viperx Mel-Band karaoke (both authors), becruily Mel-Band karaoke,
@@ -21,9 +21,10 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
     from unwa for Resurrection (unwa + viperx for Revive, a viperx fine-tune), or from Gabox for BS vocals. Not evaluated,
     outside audio-separator 0.49.1's list, but tagged MIT in UVR's `uvr6/data/model_catalog.json` on 2026-12-16: ZFTurbo
     BS-Polarformer vocals and XLANCE MSR vocals
+12. GUI and stem player (program loops 13-14)
 
 ## Beat UVR
-1. Upscaling (AudioSR) behind its own spike: diffusion speed, ONNX export, licence (P28)
+1. Upscaling (program loop 15 spikes Apollo; AudioSR not evaluated) behind its own spike: diffusion speed, ONNX export, licence (P28)
 2. TensorRT execution provider for NVIDIA: likely the largest speed gain
 3. Warm daemon `sstem serve`: model stays loaded between calls
 4. MCP server for agents that prefer tools to shell commands

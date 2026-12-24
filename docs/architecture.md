@@ -31,7 +31,7 @@ only to [convert a VR checkpoint](#vr-converter), once per model; separation is 
    - hashes the audio and compares it with the [sidecar](../crates/sstem/src/sidecar.rs). A match returns
      `cached` without loading a model;
    - decodes to 44.1 kHz stereo ([`audio/`](../crates/sstem-core/src/audio/mod.rs): symphonia, rubato, and an
-     `ffmpeg` already on PATH for what symphonia cannot read). Decoding comes first so a bad input never costs a
+     ffmpeg for what symphonia cannot read: the one on PATH, else a pinned build). Decoding comes first so a bad input never costs a
      model download.
 4. The first input that needs the model loads it through
    [`separator.rs`](../crates/sstem-core/src/separator.rs) and
@@ -40,7 +40,7 @@ only to [convert a VR checkpoint](#vr-converter), once per model; separation is 
    [`pipeline.rs`](../crates/sstem-core/src/pipeline.rs) runs the chunks in three stages: STFT of the next batch and
    iSTFT of the previous one on their own threads while the model runs the current one. An out-of-memory batch is split
    in half and retried.
-6. The model predicts one stem; the other is the mix minus that stem. Each file is written to `.part` and renamed. The
+6. The model predicts one stem; the other is the mix minus that stem. Each file is written to `.part` in the `--format` (WAV, FLAC, MP3 or M4A, the last encoded by ffmpeg) and renamed. The
    old sidecar is removed before the stems are written and the new one is written after them, so an interrupted run
    never looks finished.
 7. The CLI prints one report with a result per input; [`exit.rs`](../crates/sstem/src/exit.rs) maps it to the
@@ -60,7 +60,7 @@ Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take 
    batch is split in half and retried.
 3. `--aggression` sharpens the mask and `--post-process` merges leftover artefacts (threshold 0.2).
 4. The model's stem is the masked spectrogram and the other stem is the rest. Each is inverted band by band, returned to
-   44.1 kHz with rubato when the model runs at 32000 or 33075 Hz, and peak-normalised.
+   44.1 kHz with rubato when the model runs at 32000 or 33075 Hz, and peak-normalised unless `--no-normalize`.
 
 ## VR converter
 

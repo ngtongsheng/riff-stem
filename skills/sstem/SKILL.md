@@ -86,7 +86,7 @@ that device needs no network for local files. Running it again downloads nothing
 ## Reading stdout
 
 ```json
-{"schema_version": "1.1.0", "command": "separate", "status": "partial", "results": [
+{"schema_version": "1.2.0", "command": "separate", "status": "partial", "results": [
   {"input": "a.mp3", "status": "ok", "cached": false, "model": "mel-roformer-vocals", "device": "cuda", "precision": "fp16",
    "stems": [{"name": "vocals", "path": "stems/a.vocals.wav"}, {"name": "instrumental", "path": "stems/a.instrumental.wav"}],
    "sidecar": "stems/a.sstem.json"},

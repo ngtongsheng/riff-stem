@@ -110,7 +110,7 @@ sstem separate other.mp3 --settings kara
 ```
 
 - `--save-as <NAME>` saves the output folder, format, preset or model, stems, overlap, denoise, window, aggression,
-  tta, post-process, device and precision, then runs. A name that exists is replaced. Inputs, `--sample`, `--force`, `--max-memory` and `--yt-dlp` are not saved.
+  tta, post-process, `--no-normalize`, device and precision, then runs. A name that exists is replaced. Inputs, `--sample`, `--force`, `--max-memory` and `--yt-dlp` are not saved.
 - `--settings <NAME>` applies them. A flag on the command line wins; `--model` or `--preset` also drops the saved stems
   and method settings (overlap, denoise, window, aggression, tta, post-process). A saved denoise, tta or post-process
   cannot be switched off by a flag. An unknown name exits 2.
@@ -140,13 +140,14 @@ sstem cache clear
 
 - Quote globs; sstem expands them itself and loads the model once for the whole batch.
 - `-` reads audio from stdin and names the outputs `stdin.*`.
-- Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC, 320 kbps CBR MP3 or 256 kbps AAC-LC M4A (`--format`).
+- Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC, 320 kbps CBR MP3 or 256 kbps AAC-LC M4A (`--format`). Stems are scaled down to a peak of 0.9 unless `--no-normalize` keeps the input's level; FLAC and M4A can clip above 1.0 then.
 - `--sample` separates only 30 s from the middle of the track, to try a model or setting quickly. Outputs are named
   `<name>.sample.<stem>.<ext>` and do not replace the full track's.
 - A `<name>.sstem.json` file is written beside the stems. Running the same command again returns at once;
   `--force` separates again.
 - `--device` and `--precision` pin what `auto` would choose. A forced device never falls back.
 - `cache clear` deletes everything downloaded, without asking.
+- `models pull` also fetches the runtime for that machine: the device libraries, and ffmpeg when PATH has none.
 
 ### `separate` flags
 
@@ -161,6 +162,7 @@ sstem cache clear
 | `--aggression <N>` | 5 | -100 to 100; VR models only |
 | `--tta` | off | VR models only |
 | `--post-process` | off | VR models only |
+| `--no-normalize` | off | keep the stems at the input's level instead of a peak of 0.9 |
 | `--sample` | off | 30 s from the middle of the track |
 | `--out <OUT>` | current directory | output directory |
 | `--format <FORMAT>` | `wav` | `wav`, `flac`, `mp3` or `m4a` |

@@ -164,6 +164,7 @@ pub fn bytes_under(dir: &Path) -> u64 {
     entries
         .filter_map(io::Result::ok)
         .map(|entry| match entry.metadata() {
+            Ok(meta) if meta.is_symlink() => 0,
             Ok(meta) if meta.is_dir() => bytes_under(&entry.path()),
             Ok(meta) => meta.len(),
             Err(_) => 0,

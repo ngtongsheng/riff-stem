@@ -47,7 +47,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
 
   return (
     <main className="app-screen player">
-      <div className="player-head" data-tauri-drag-region>
+      <div className="app-screen-head" data-tauri-drag-region>
         <IconButton tone="quiet" icon="arrow-left" label="Back" onClick={onBack} />
         <div className="player-title" data-tauri-drag-region>
           <Heading level="page">{song.name}</Heading>

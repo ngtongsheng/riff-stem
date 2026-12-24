@@ -8,15 +8,22 @@ import "./top-bar.css";
 
 interface TopBarProps {
   onHome: () => void;
+  onSettings: () => void;
+  settingsOpen: boolean;
 }
 
-export function TopBar({ onHome }: TopBarProps) {
+export function TopBar({ onHome, onSettings, settingsOpen }: TopBarProps) {
   return (
     <header className="top-bar" data-tauri-drag-region>
       <Wordmark onClick={onHome} />
       <div className="top-bar-end" data-tauri-drag-region>
-        {/* The Settings screen is not built yet (docs/debt.md). */}
-        <Button tone="quiet" icon="settings" ringed>
+        <Button
+          tone="quiet"
+          icon="settings"
+          ringed
+          aria-current={settingsOpen ? "page" : undefined}
+          onClick={onSettings}
+        >
           Settings
         </Button>
         <IconButton

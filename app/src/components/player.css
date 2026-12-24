@@ -3,14 +3,6 @@
   flex-direction: column;
 }
 
-.player-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--gap-wide);
-  padding: var(--pad-title-top) 0 var(--pad-title-bottom);
-}
-
 /* Takes the room left, so that a long title is cut and the rest stays at the right edge. */
 .player-title {
   flex: 1;

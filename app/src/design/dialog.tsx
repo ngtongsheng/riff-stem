@@ -13,10 +13,12 @@ interface DialogProps {
   size: "narrow" | "wide";
   /** The close button or Escape. */
   onClose: () => void;
+  /** While something goes on that closing would not stop: the close button is grey and Escape does nothing. */
+  locked?: boolean;
   children: ReactNode;
 }
 
-export function Dialog({ title, tone, size, onClose, children }: DialogProps) {
+export function Dialog({ title, tone, size, onClose, locked, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -33,6 +35,8 @@ export function Dialog({ title, tone, size, onClose, children }: DialogProps) {
       className={`ui-dialog ui-dialog-${tone} ui-dialog-${size}`}
       aria-label={title}
       tabIndex={-1}
+      // Without it a second Escape closes the dialog whatever `onCancel` says.
+      closedby={locked ? "none" : "closerequest"}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -44,7 +48,7 @@ export function Dialog({ title, tone, size, onClose, children }: DialogProps) {
     >
       <header className="ui-dialog-head">
         <Heading level="page">{title}</Heading>
-        <IconButton icon="close" label="Close" size={16} onClick={onClose} />
+        <IconButton icon="close" label="Close" size={16} disabled={locked} onClick={onClose} />
       </header>
       <div className="ui-dialog-body">{children}</div>
     </dialog>

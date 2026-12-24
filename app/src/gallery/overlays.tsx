@@ -1,5 +1,5 @@
-// The modal dialogs and the export popup, filled as on the boards. `&open=white`, `yellow`, `popup` or `saving` opens
-// one on load, for pictures.
+// The modal dialogs and the export popup, filled as on the boards. `&open=white`, `yellow`, `locked`, `popup` or
+// `saving` opens one on load, for pictures.
 
 import { Fragment, useState } from "react";
 import { Button } from "../design/button.tsx";
@@ -109,6 +109,9 @@ export function DialogStates() {
         <Button tone="black" onClick={() => setShown("yellow")}>
           Yellow, wide
         </Button>
+        <Button tone="black" onClick={() => setShown("locked")}>
+          Locked
+        </Button>
       </div>
       {shown === "white" && (
         <Dialog title="Add songs" tone="white" size="narrow" onClose={close}>
@@ -118,6 +121,17 @@ export function DialogStates() {
       {shown === "yellow" && (
         <Dialog title="Choose a model" tone="yellow" size="wide" onClose={close}>
           <ChooseModel />
+        </Dialog>
+      )}
+      {shown === "locked" && (
+        <Dialog title="Clear cache?" tone="white" size="narrow" locked onClose={close}>
+          <Button tone="black" disabled>
+            Clear cache
+          </Button>
+          {/* A locked dialog has no way out of its own. */}
+          <Button tone="quiet" onClick={close}>
+            Unlock
+          </Button>
         </Dialog>
       )}
     </>

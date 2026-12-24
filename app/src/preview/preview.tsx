@@ -7,7 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "../App.tsx";
-import { BOARDS } from "./boards.ts";
+import { BOARDS, CACHE, GPU } from "./boards.ts";
 import catalog from "./catalog.json";
 import { mockDecoding, toneBytes } from "./tones.ts";
 
@@ -31,6 +31,10 @@ mockIPC(
       return toneBytes(SEEDS[String((args as { stem?: unknown }).stem)] ?? 1);
     }
     if (command === "get_state") return board.state;
+    if (command === "gpu_info") return board.settings?.gpu ?? GPU;
+    if (command === "cache_info") return board.settings?.cache ?? CACHE;
+    // Nothing is in use, and the sizes stay as the board has them.
+    if (command === "clear_cache") return { bytesFreed: 0, kept: [] };
     if (command === "export_song") {
       (args as { onProgress: Channel<number> }).onProgress.onmessage(0.6);
       return new Promise((end) => {
@@ -109,6 +113,14 @@ if (player) {
 // The main screen's model button is the only card until the window is open.
 if (board.chooseModel) {
   whenThere(() => document.querySelector(".ui-model-card-pick"), press);
+}
+
+const { settings } = board;
+if (settings) {
+  whenThere(buttonOf("Settings"), (button) => {
+    press(button);
+    if (settings.clear) whenThere(buttonOf("Clear cache"), press);
+  });
 }
 
 const paths = board.addSongs;

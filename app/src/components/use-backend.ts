@@ -24,10 +24,15 @@ export function useBackend() {
 
   const reloadModels = useCallback(() => listModels().then(setModels, report), [report]);
 
-  const run: Run = (command) => {
-    setError(undefined);
-    command.catch(report);
-  };
+  const run: Run = useCallback(
+    (command) => {
+      setError(undefined);
+      command.catch(report);
+    },
+    [report],
+  );
+
+  const dismissError = useCallback(() => setError(undefined), []);
 
   useEffect(() => {
     reloadModels();
@@ -53,5 +58,5 @@ export function useBackend() {
     });
   };
 
-  return { state, models, reloadModels, error, run, add, changeSplit };
+  return { state, models, reloadModels, error, dismissError, run, add, changeSplit };
 }

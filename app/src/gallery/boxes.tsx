@@ -8,6 +8,7 @@ import { Columns } from "../design/columns.tsx";
 import { Heading } from "../design/heading.tsx";
 import { Hint } from "../design/hint.tsx";
 import { IconButton } from "../design/icon-button.tsx";
+import { Paragraph } from "../design/paragraph.tsx";
 import { PlayButton } from "../design/play-button.tsx";
 import { ProgressBar } from "../design/progress-bar.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
@@ -85,6 +86,19 @@ export function HintStates() {
     <States ground="surface">
       <State name="nothing yet" width={376}>
         <Hint>No songs yet. Choose "Add songs" to start.</Hint>
+      </State>
+    </States>
+  );
+}
+
+export function ParagraphStates() {
+  return (
+    <States ground="surface">
+      <State name="one line" width={376}>
+        <Paragraph>Your stems and settings stay.</Paragraph>
+      </State>
+      <State name="more than one line" width={376}>
+        <Paragraph>In the default folder this also clears them for the sstem command, which shares it.</Paragraph>
       </State>
     </States>
   );

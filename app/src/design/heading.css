@@ -31,3 +31,8 @@
   gap: var(--gap-wide);
   min-width: 0;
 }
+
+/* A fact beside the figure does not tick, so its digits keep their own widths, as drawn. */
+.ui-heading-row > .ui-caption {
+  font-variant-numeric: normal;
+}

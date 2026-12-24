@@ -51,6 +51,7 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Lists side by side, each scrolling | `Columns` | one child per column |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |
 | Where there is nothing yet | `Hint` | one line of text |
+| A sentence or two on a card or in a dialog | `Paragraph` | one string, wraps |
 | Song status | `Badge` | `tone`: `StatusTone` |
 | How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown; saving is as high as the button it replaces |
 | Play a song | `PlayButton` | `playing`, `label`, `disabled` |
@@ -62,7 +63,7 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |
 | Info note | `Tooltip` | `text`, `label`, `open` (for pictures) |
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
-| Modal window; mount to open | `Dialog` | `title`, `tone`: white, yellow; `size`: narrow 520, wide 1040 px; `onClose` |
+| Modal window; mount to open | `Dialog` | `title`, `tone`: white, yellow; `size`: narrow 520, wide 1040 px; `onClose`, `locked` while it cannot be left |
 | Window above its button; mount to open, in the positioned box that holds the button | `Popup` | `label`, `onClose` |
 | Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `roomy`, `onBrowse` |
 | One line of text input | `TextField` | `label`, `error`, and `input`'s |

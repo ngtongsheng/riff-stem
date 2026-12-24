@@ -1,6 +1,6 @@
 // What the mocked backend holds for each board: the songs and values on the design PNGs.
 
-import type { AppState, Song, SplitSettings } from "../api.ts";
+import type { AppState, CacheInfo, GpuInfo, Song, SplitSettings } from "../api.ts";
 
 export interface Board {
   state: AppState;
@@ -18,6 +18,8 @@ export interface Board {
   player?: { position?: number; volumes?: readonly number[]; export?: "open" | "saving" | "left" };
   /** The player's stems cannot be read. */
   unreadable?: boolean;
+  /** Opens Settings on these facts; `clear` presses "Clear cache" there. */
+  settings?: { gpu?: GpuInfo; cache?: CacheInfo; clear?: boolean };
 }
 
 const SPLIT: SplitSettings = {
@@ -80,6 +82,27 @@ const DRAWN_MODELS = [
   "17_HP-Wind_Inst-UVR",
 ];
 
+export const GPU: GpuInfo = {
+  state: "usable",
+  name: "RTX 5060 Ti",
+  cuda: "13.5",
+  driver: "621.40",
+  totalMib: 16 * 1024,
+  usedMib: 3 * 1024,
+};
+
+const GIB = 1024 ** 3;
+
+export const CACHE: CacheInfo = {
+  folder: "C:\\Users\\Me\\AppData\\Local\\Stem",
+  nextFolder: null,
+  modelsBytes: 0.6 * GIB,
+  runtimeBytes: 1.6 * GIB,
+  toolsBytes: 0.9 * GIB,
+};
+
+const LIMITED: AppState = { ...IDLE, split: { ...SPLIT, maxMemoryGb: 14 } };
+
 export const BOARDS: Record<string, Board> = {
   "main-idle": { state: IDLE },
   "add-songs": { state: IDLE, addSongs: [] },
@@ -117,4 +140,11 @@ export const BOARDS: Record<string, Board> = {
     },
   },
   "main-cpu": { state: { ...IDLE, cpuFallback: "CUDA is not available: no NVIDIA driver" } },
+  settings: { state: LIMITED, settings: {} },
+  "settings-no-gpu": {
+    state: LIMITED,
+    settings: { gpu: { state: "unusable", reason: "nvidia-smi not found: no NVIDIA driver installed" } },
+  },
+  "settings-clear": { state: LIMITED, settings: { clear: true } },
+  "settings-changed": { state: LIMITED, settings: { cache: { ...CACHE, nextFolder: "D:\\Audio\\sstem" } } },
 };

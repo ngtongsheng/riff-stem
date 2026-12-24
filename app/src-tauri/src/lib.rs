@@ -1,4 +1,6 @@
 mod app_settings;
+mod cache_folder;
+mod cache_use;
 mod catalog;
 #[cfg(test)]
 mod catalog_tests;
@@ -28,6 +30,8 @@ use std::time::Duration;
 
 use tauri::{App, Emitter, Manager, Window, WindowEvent};
 
+use crate::cache_folder::CacheFolder;
+use crate::cache_use::CacheGate;
 use crate::export_turns::ExportTurns;
 use crate::model_download::{AppBackend, Downloads};
 use crate::queue::Queue;
@@ -35,9 +39,9 @@ use crate::queue::Queue;
 /// How long closing the window waits for the running song to stop (D19).
 const CLOSE_LIMIT: Duration = Duration::from_secs(5);
 
-/// How long it then waits for an export to finish the file it is on. Long, because stopping halfway leaves a `.part`
-/// file, and nobody sees the wait.
-const EXPORT_LIMIT: Duration = Duration::from_secs(60);
+/// How long it then waits for an export to finish the file it is on, or for the cache to be cleared. Long, because
+/// stopping halfway leaves a `.part` file or half a cache folder, and nobody sees the wait.
+const DISK_LIMIT: Duration = Duration::from_secs(60);
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -56,6 +60,10 @@ pub fn run() -> tauri::Result<()> {
             commands::list_models,
             commands::download_model,
             commands::remove_model,
+            cache_folder::cache_info,
+            cache_folder::set_cache_folder,
+            cache_folder::open_cache_folder,
+            cache_folder::clear_cache,
             gpu::gpu_info,
             stem_audio::stem_audio,
             export::export_song,
@@ -68,9 +76,14 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let music = app.path().audio_dir().or_else(|_| app.path().home_dir())?;
     let (window, states) = mpsc::channel();
     let queue = Queue::new(settings, music.join("Stems"), window);
+    let folder = CacheFolder::settle(queue.cache_folder())?;
     let downloads = Downloads::default();
     let for_runs = downloads.clone();
-    worker::start(queue.clone(), move || AppBackend(for_runs.clone()))?;
+    worker::start(queue.clone(), folder.cache().clone(), move || {
+        AppBackend(for_runs.clone())
+    })?;
+    app.manage(folder);
+    app.manage(CacheGate::default());
     app.manage(downloads);
     app.manage(ExportTurns::default());
     // Its own thread, so that nobody holds the queue while the window takes a state.
@@ -93,7 +106,8 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         let app = window.app_handle().clone();
         thread::spawn(move || {
             app.state::<Queue>().close(CLOSE_LIMIT);
-            app.state::<ExportTurns>().close(EXPORT_LIMIT);
+            app.state::<ExportTurns>().close(DISK_LIMIT);
+            app.state::<CacheGate>().close(DISK_LIMIT);
             app.exit(0);
         });
     }

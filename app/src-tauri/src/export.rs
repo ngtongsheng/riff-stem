@@ -12,6 +12,8 @@ use sstem_runtime::{Cache, Ffmpeg, find_ffmpeg};
 use tauri::State;
 use tauri::ipc::Channel;
 
+use crate::cache_folder::CacheFolder;
+use crate::cache_use::{CacheGate, CacheUse};
 use crate::export_turns::ExportTurns;
 use crate::model_download::Downloads;
 use crate::queue::Queue;
@@ -56,6 +58,8 @@ pub struct ExportRequest {
 #[tauri::command]
 pub async fn export_song(
     queue: State<'_, Queue>,
+    folder: State<'_, CacheFolder>,
+    gate: State<'_, CacheGate>,
     downloads: State<'_, Downloads>,
     turns: State<'_, ExportTurns>,
     request: ExportRequest,
@@ -67,7 +71,9 @@ pub async fn export_song(
         destination,
         gains,
     } = request;
-    let export = Export::new(&queue.state(), id, choice, destination, &gains)?;
+    let cache = folder.cache();
+    let export = Export::new(&queue.state(), cache, id, choice, destination, &gains)?;
+    let in_use = gate.enter(CacheUse::Export)?;
     queue.set_export_choice(choice);
     let downloads = downloads.inner().clone();
     let turns = turns.inner().clone();
@@ -77,26 +83,33 @@ pub async fn export_song(
             let _ = on_progress.send(progress);
         };
         if choice.format == FormatChoice::M4a {
-            fetch_ffmpeg(&downloads, &send)?;
+            fetch_ffmpeg(&export.cache, &downloads, &send)?;
         }
-        turns.take(|closing| export.run(closing, &mut |progress| send(Some(progress))))
+        turns.take(&in_use, |closing| {
+            export.run(closing, &mut |progress| send(Some(progress)))
+        })
     })
     .await
     .map_err(|e| format!("the export stopped: {e}"))?
 }
 
 /// M4A needs ffmpeg. When it has to be fetched, that takes its turn with the other downloads.
-fn fetch_ffmpeg(downloads: &Downloads, progress: &dyn Fn(Option<f64>)) -> Result<(), String> {
-    let cache = Cache::from_env().map_err(|e| e.to_string())?;
-    let _turn = matches!(find_ffmpeg(&cache), Ffmpeg::Download(_))
+fn fetch_ffmpeg(
+    cache: &Cache,
+    downloads: &Downloads,
+    progress: &dyn Fn(Option<f64>),
+) -> Result<(), String> {
+    let _turn = matches!(find_ffmpeg(cache), Ffmpeg::Download(_))
         .then(|| downloads.turn(|| progress(None)));
-    audio::prepare_write(Format::M4a, Some(&cache), &mut |_| progress(None))
+    audio::prepare_write(Format::M4a, Some(cache), &mut |_| progress(None))
         .map_err(|e| e.to_string())
 }
 
 /// One export of a done song.
 #[derive(Debug)]
 pub struct Export {
+    /// Where the ffmpeg for M4A is.
+    cache: Cache,
     stems: Vec<Stem>,
     /// The name of the song's folder, which every file name starts with (D7).
     base: OsString,
@@ -115,6 +128,7 @@ struct Stem {
 impl Export {
     pub fn new(
         state: &AppState,
+        cache: &Cache,
         id: SongId,
         choice: ExportChoice,
         destination: PathBuf,
@@ -146,6 +160,7 @@ impl Export {
             })
             .collect::<Result<_, String>>()?;
         Ok(Self {
+            cache: cache.clone(),
             stems,
             base: done.base()?.to_os_string(),
             destination,
@@ -244,7 +259,8 @@ impl Export {
             return Err("the app is closing".to_owned());
         }
         let format = self.choice.format.into();
-        audio::write_with(target, pcm, format, None, &mut |_| {}).map_err(|e| e.to_string())
+        audio::write_with(target, pcm, format, Some(&self.cache), &mut |_| {})
+            .map_err(|e| e.to_string())
     }
 }
 

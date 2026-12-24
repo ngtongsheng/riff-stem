@@ -8,6 +8,7 @@ use sstem_runtime::{Cache, Device, Precision, Registry};
 use tempfile::TempDir;
 
 use crate::app_settings;
+use crate::cache_use::{CacheGate, CacheUse};
 use crate::catalog::{self, CatalogModel, Group};
 use crate::model_download::Downloads;
 use crate::preview_fixture::assert_preview;
@@ -143,6 +144,24 @@ fn size_and_disk_state_are_of_the_file_this_machine_would_use() {
 }
 
 #[test]
+fn after_a_clear_no_model_is_on_disk_and_a_users_file_is_still_there() {
+    let temp = Temp::new();
+    temp.put_on_disk("mdx-kuielab-a-vocals", Precision::Fp32);
+    let own = temp.cache.root().join("notes.txt");
+    fs::write(&own, "mine").unwrap();
+    let on_disk = || temp.list(Device::Cpu).iter().any(|model| model.on_disk);
+    assert!(on_disk());
+
+    let cleared = CacheGate::default()
+        .clear(|| temp.cache.clear_parts())
+        .unwrap();
+
+    assert_eq!(cleared.kept, []);
+    assert!(!on_disk());
+    assert_eq!(fs::read(&own).unwrap(), b"mine");
+}
+
+#[test]
 fn groups_lead_with_the_drawn_models() {
     let catalog = Temp::new().list(Device::Cpu);
     let group = |group| {
@@ -200,7 +219,8 @@ fn the_selected_model_and_the_one_a_run_uses_are_not_removed() {
     // No worker takes the run, so it stays on.
     select(&queue, "best");
     queue.add(vec![Source::File(temp.dir.path().join("song.wav"))]);
-    queue.split();
+    let gate = CacheGate::default();
+    queue.split(gate.enter(CacheUse::Split).unwrap());
     select(&queue, "fast");
 
     assert_eq!(
@@ -214,7 +234,9 @@ fn the_selected_model_and_the_one_a_run_uses_are_not_removed() {
     assert!(temp.cache.models().join("mel-roformer-vocals").exists());
     assert!(temp.cache.models().join("mdx-kuielab-a-vocals").exists());
 
+    assert!(gate.clear(|| ()).is_err());
     queue.cancel_all();
+    gate.clear(|| ()).unwrap();
     remove("mel-roformer-vocals").unwrap();
     assert!(!temp.cache.models().join("mel-roformer-vocals").exists());
 }

@@ -3,6 +3,8 @@
 use std::{io, thread};
 
 use sstem_batch::{Backend, Batch, Event, Input};
+use sstem_core::Options;
+use sstem_runtime::Cache;
 
 use crate::catch_panic::catch_panic;
 use crate::gpu::MemoryLimited;
@@ -13,19 +15,23 @@ use crate::song_source::Source;
 use crate::state::{SongState, Stems};
 
 /// Splits the queue's runs until the app closes. `backend` makes one per run.
-pub fn start<B: Backend>(queue: Queue, backend: impl Fn() -> B + Send + 'static) -> io::Result<()> {
+pub fn start<B: Backend>(
+    queue: Queue,
+    cache: Cache,
+    backend: impl Fn() -> B + Send + 'static,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("split".to_owned())
         .spawn(move || {
             while let Some(run) = queue.next_run() {
-                split_run(&queue, &run, &backend);
+                split_run(&queue, &run, &cache, &backend);
             }
             queue.worker_stopped();
         })?;
     Ok(())
 }
 
-fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: &impl Fn() -> B) {
+fn split_run<B: Backend>(queue: &Queue, run: &Run, cache: &Cache, backend: &impl Fn() -> B) {
     let new_batch = || {
         Batch::new(
             MemoryLimited {
@@ -33,7 +39,10 @@ fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: &impl Fn() -> B) {
                 limit_gb: run.split.max_memory_gb,
             },
             sstem_batch::Run {
-                options: run.split.options(),
+                options: Options {
+                    cache: Some(cache.clone()),
+                    ..run.split.options()
+                },
                 sample: run.split.sample,
                 ..Default::default()
             },

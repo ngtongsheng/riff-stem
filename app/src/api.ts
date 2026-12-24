@@ -40,6 +40,37 @@ export type GpuInfo =
 /** Asks the driver each time. */
 export const gpuInfo = () => invoke<GpuInfo>("gpu_info");
 
+/** What the cache folder takes on disk. Mirrors `src-tauri/src/cache_folder.rs`. */
+export interface CacheInfo {
+  /** The folder in use until Stem closes. */
+  folder: string;
+  /** The folder from the next start on, null when it stays the same. */
+  nextFolder: string | null;
+  modelsBytes: number;
+  runtimeBytes: number;
+  toolsBytes: number;
+}
+
+export interface ClearedCache {
+  bytesFreed: number;
+  /** What stayed because it is in use; the runtime can be until Stem closes. */
+  kept: ("models" | "runtime" | "tools")[];
+}
+
+/** Reads every folder of the cache each time. */
+export const cacheInfo = () => invoke<CacheInfo>("cache_info");
+
+/**
+ * Keeps the cache in `picked`, in a folder "sstem" there, from the next start on. Resolves to that folder, or to null
+ * when it is the one in use. Rejects with a text when it cannot be used. Moves and deletes nothing.
+ */
+export const setCacheFolder = (picked: string) => invoke<string | null>("set_cache_folder", { picked });
+
+export const openCacheFolder = () => invoke<void>("open_cache_folder");
+
+/** Rejects with a text during a split, a download or an export. Call `listModels` again afterwards. */
+export const clearCache = () => invoke<ClearedCache>("clear_cache");
+
 export interface ExportChoice {
   kind: "separate" | "mix";
   format: "wav" | "flac" | "mp3" | "m4a";
@@ -85,7 +116,10 @@ export type ModelDownload = { id: string } & (
 /** Grouped and in the dialog's order; `preview/catalog.json` is a real one. */
 export const listModels = () => invoke<CatalogModel[]>("list_models");
 
-/** Starts a download in the background; asking again while it runs does nothing. */
+/**
+ * Starts a download in the background; asking again while it runs does nothing. Rejects with a text while the cache is
+ * being cleared.
+ */
 export const downloadModel = (id: string) => invoke<void>("download_model", { id });
 
 export const watchDownloads = (onDownload: (download: ModelDownload) => void): Promise<UnlistenFn> =>
@@ -130,6 +164,7 @@ export const addSongs = (paths: string[], links: string[]) => invoke<string[]>("
 
 export const removeSong = (id: number) => invoke<void>("remove_song", { id });
 
+/** Rejects with a text while the cache is being cleared. */
 export const split = () => invoke<void>("split");
 
 export const cancelAll = () => invoke<void>("cancel_all");

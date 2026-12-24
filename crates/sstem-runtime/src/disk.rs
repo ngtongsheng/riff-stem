@@ -45,7 +45,7 @@ pub struct CacheSizes {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Cleared {
     pub bytes_freed: u64,
-    /// Still whole and in their place: they could not be moved aside.
+    /// Still whole and in their place, because something in them is in use.
     pub kept: Vec<CachePart>,
 }
 
@@ -102,6 +102,10 @@ impl Cache {
                 Ok(meta) if meta.is_file() => continue,
                 _ => {}
             }
+            if holds_loaded_file(&dir) {
+                kept.push(part);
+                continue;
+            }
             let aside = dir.with_file_name(format!("{prefix}{stamp}"));
             match fs::rename(&dir, &aside) {
                 Ok(()) => sweep.remove(&aside),
@@ -113,6 +117,43 @@ impl Cache {
             kept,
         }
     }
+}
+
+/// Whether a program or library under `dir` is loaded. Windows renames a folder with one in it, but does not delete the
+/// file, so the rename alone does not tell.
+#[cfg(windows)]
+fn holds_loaded_file(dir: &Path) -> bool {
+    /// What opening a loaded file for writing fails with.
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    entries.filter_map(io::Result::ok).any(|entry| {
+        let path = entry.path();
+        // Of the entry itself: a link is not followed.
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => holds_loaded_file(&path),
+            Ok(kind) if kind.is_file() => {
+                let loadable = path.extension().is_some_and(|extension| {
+                    ["dll", "exe", "pyd"]
+                        .iter()
+                        .any(|e| extension.eq_ignore_ascii_case(e))
+                });
+                loadable
+                    && fs::OpenOptions::new()
+                        .write(true)
+                        .open(&path)
+                        .is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION))
+            }
+            _ => false,
+        }
+    })
+}
+
+/// Elsewhere a loaded file can be deleted.
+#[cfg(not(windows))]
+fn holds_loaded_file(_dir: &Path) -> bool {
+    false
 }
 
 /// Size of the files under `dir`; links are not followed and unreadable entries count as nothing.
@@ -317,7 +358,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn a_folder_with_a_running_program_is_never_left_half_there() {
+    fn a_folder_with_a_running_program_stays_whole_and_is_named() {
         use std::process::Stdio;
 
         let temp = tempfile::tempdir().unwrap();
@@ -337,13 +378,12 @@ mod tests {
         let cache = Cache::new(root);
 
         let cleared = cache.clear_parts();
-        let in_place = root.join("tools").exists();
         let whole = program.is_file() && root.join("tools/data").is_file();
         child.kill().unwrap();
         child.wait().unwrap();
 
-        assert_eq!(in_place, cleared.kept == [CachePart::Tools]);
-        assert!(!in_place || whole);
+        assert_eq!(cleared.kept, [CachePart::Tools]);
+        assert!(whole);
         assert_eq!(cache.clear_parts().kept, []);
         assert_eq!(names(root), Vec::<String>::new());
     }

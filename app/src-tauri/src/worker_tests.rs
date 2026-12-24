@@ -15,6 +15,7 @@ use sstem_runtime::{Cache, Event, SourceMeta};
 use tempfile::TempDir;
 
 use crate::app_settings;
+use crate::cache_use::{CacheGate, CacheUse};
 use crate::queue::Queue;
 use crate::song_source::Source;
 use crate::split_settings::SplitSettings;
@@ -110,6 +111,7 @@ impl Backend for Fake {
         options: &Options,
         events: &mut dyn FnMut(Event),
     ) -> sstem_core::Result<Separator> {
+        assert!(options.cache.is_some(), "a run uses the app's cache");
         self.loads.fetch_add(1, Ordering::SeqCst);
         self.events.iter().cloned().for_each(events);
         let chunk = ChunkParams::Roformer(RoformerChunk {
@@ -126,9 +128,10 @@ impl Backend for Fake {
     fn url_source(
         &self,
         _yt_dlp: Option<&Path>,
-        _cache: Option<&Cache>,
+        cache: Option<&Cache>,
         _events: &mut dyn FnMut(Event),
     ) -> sstem_runtime::Result<Box<dyn UrlSource>> {
+        assert!(cache.is_some(), "a link uses the app's cache");
         Ok(Box::new(FakeSource))
     }
 }
@@ -149,6 +152,7 @@ struct App {
     dir: TempDir,
     fake: Fake,
     queue: Queue,
+    gate: CacheGate,
     states: Receiver<AppState>,
 }
 
@@ -163,11 +167,13 @@ impl App {
         let settings = dir.path().join(app_settings::FILE);
         let queue = Queue::new(settings, dir.path().join("Stems"), window);
         let backend = fake.clone();
-        worker::start(queue.clone(), move || backend.clone()).unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        worker::start(queue.clone(), cache, move || backend.clone()).unwrap();
         Self {
             dir,
             fake,
             queue,
+            gate: CacheGate::default(),
             states,
         }
     }
@@ -195,17 +201,21 @@ impl App {
         self.states_until(wanted).pop().unwrap()
     }
 
+    fn split(&self) {
+        self.queue.split(self.gate.enter(CacheUse::Split).unwrap());
+    }
+
     /// Starts a run whose first song stops inside the model.
     fn split_and_hold(&self) {
         self.fake.gate.set_closed(true);
-        self.queue.split();
+        self.split();
         self.fake.gate.wait_until_reached();
         // Only what happens from here on is of interest.
         while self.states.try_recv().is_ok() {}
     }
 
     fn split_to_the_end(&self) -> AppState {
-        self.queue.split();
+        self.split();
         self.wait(|state| state.running);
         self.wait(|state| !state.running)
     }
@@ -245,7 +255,7 @@ fn songs_are_split_in_order_through_one_model() {
     for (name, pitch) in [("one.wav", 0.05), ("two.wav", 0.06), ("three.wav", 0.07)] {
         app.add(name, pitch);
     }
-    app.queue.split();
+    app.split();
     app.wait(|state| state.running);
     let mut steps: Vec<Vec<&str>> = Vec::new();
     for state in app.states_until(|state| !state.running) {
@@ -297,7 +307,7 @@ fn cancel_all_frees_the_rows_at_once_and_the_next_run_works() {
         (vec!["ready", "ready"], false)
     );
     // The model still stands in the cancelled song when the next run is asked for.
-    app.queue.split();
+    app.split();
     app.fake.gate.set_closed(false);
     let end = app.wait(|state| kinds(state) == ["done", "done"] && !state.running);
     assert_eq!(done(&end, 0).stems, ["vocals", "instrumental"]);
@@ -437,7 +447,7 @@ fn a_link_shows_its_title_once_known_and_is_added_once() {
     app.queue.add(vec![link.clone(), link.clone()]);
     app.queue.add(vec![link]);
     assert_eq!(app.queue.state().songs.len(), 1);
-    app.queue.split();
+    app.split();
     let states = app.states_until(|state| state.running && kinds(state) == ["done"]);
     let fetching = SongState::Downloading { progress: None };
     let names: Vec<_> = states
@@ -463,7 +473,7 @@ fn loading_shows_downloads_and_leaves_a_waiting_song_ready() {
         download(1, 0),
     ]);
     app.add("one.wav", 0.05);
-    app.queue.split();
+    app.split();
     let mut steps = Vec::new();
     for state in app.states_until(|state| kinds(state) == ["done"]) {
         let step = state.songs[0].state.clone();
@@ -528,4 +538,25 @@ fn closing_cancels_the_run_and_waits_for_the_worker_up_to_the_limit() {
     let started = Instant::now();
     app.queue.close(PATIENCE);
     assert!(started.elapsed() < PATIENCE);
+}
+
+#[test]
+fn the_cache_is_in_use_until_the_worker_lets_go_of_the_model() {
+    let app = App::new(Vec::new());
+    app.add("one.wav", 0.05);
+    app.split_and_hold();
+    assert!(app.gate.clear(|| ()).is_err());
+
+    // The row is free at once, but the model still stands in the cancelled song.
+    app.queue.cancel_all();
+    assert!(!app.queue.state().running);
+    assert!(app.gate.clear(|| ()).is_err());
+
+    app.fake.gate.set_closed(false);
+    let started = Instant::now();
+    while app.gate.clear(|| ()).is_err() {
+        assert!(started.elapsed() < PATIENCE);
+        std::thread::yield_now();
+    }
+    assert_eq!(kinds(&app.split_to_the_end()), ["done"]);
 }

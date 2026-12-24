@@ -8,10 +8,17 @@ use std::time::Duration;
 use sstem_batch::FormatChoice;
 use sstem_core::CancellationToken;
 use sstem_core::audio::{self, Format, Pcm};
+use sstem_runtime::Cache;
 
+use crate::cache_use::{CacheGate, CacheUse};
 use crate::export::{Export, ExportChoice, ExportKind};
 use crate::export_turns::ExportTurns;
 use crate::state::{AppState, SongState, Stems};
+
+/// Never read: no test saves an M4A.
+fn cache() -> Cache {
+    Cache::new("unused")
+}
 
 const FRAMES: usize = 5_000;
 
@@ -52,7 +59,7 @@ fn export(
     gains: [f32; 2],
 ) -> Result<(), String> {
     let choice = ExportChoice { kind, format };
-    Export::new(state, 1, choice, destination.to_owned(), &gains)?
+    Export::new(state, &cache(), 1, choice, destination.to_owned(), &gains)?
         .run(&CancellationToken::new(), &mut |_| {})
 }
 
@@ -129,7 +136,7 @@ fn flac_into_the_songs_folder_leaves_the_split_files_as_they_are() {
         kind: ExportKind::Separate,
         format: FormatChoice::Flac,
     };
-    Export::new(&state, 1, choice, folder.clone(), &[1.0, 1.0])
+    Export::new(&state, &cache(), 1, choice, folder.clone(), &[1.0, 1.0])
         .unwrap()
         .run(&CancellationToken::new(), &mut |progress| last = progress)
         .unwrap();
@@ -188,13 +195,15 @@ fn closing_the_app_waits_for_the_file_being_written_and_starts_no_other() {
         kind: ExportKind::Separate,
         format: FormatChoice::Wav,
     };
-    let export = Export::new(&state, 1, choice, out.clone(), &[1.0, 1.0]).unwrap();
+    let export = Export::new(&state, &cache(), 1, choice, out.clone(), &[1.0, 1.0]).unwrap();
+    let gate = CacheGate::default();
+    let in_use = gate.enter(CacheUse::Export).unwrap();
     let turns = ExportTurns::default();
     let ended = AtomicBool::new(false);
     let (started, start) = mpsc::channel();
     thread::scope(|scope| {
         scope.spawn(|| {
-            let result = turns.take(|closing| {
+            let result = turns.take(&in_use, |closing| {
                 let result = export.run(closing, &mut |_| {
                     // Stands between the read and the write of a file until the app closes.
                     started.send(()).unwrap();
@@ -208,6 +217,7 @@ fn closing_the_app_waits_for_the_file_being_written_and_starts_no_other() {
             assert!(result.is_err());
         });
         start.recv_timeout(Duration::from_secs(20)).unwrap();
+        assert!(gate.clear(|| ()).is_err());
         turns.close(Duration::from_secs(20));
         assert!(ended.load(Ordering::SeqCst));
     });
@@ -223,7 +233,7 @@ fn what_cannot_be_saved_is_refused() {
         format: FormatChoice::Wav,
     };
     let new = |id, destination: &Path, gains: &[f32]| {
-        Export::new(&state, id, choice, destination.to_owned(), gains)
+        Export::new(&state, &cache(), id, choice, destination.to_owned(), gains)
     };
 
     assert!(new(1, dir.path(), &[0.0, 0.0]).is_err());

@@ -2,9 +2,11 @@
 
 use std::path::PathBuf;
 
-use sstem_runtime::{Cache, Host, Registry};
+use sstem_runtime::{Host, Registry};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::cache_folder::CacheFolder;
+use crate::cache_use::{CacheGate, CacheUse};
 use crate::catalog::{self, CatalogModel};
 use crate::model_download::Downloads;
 use crate::queue::Queue;
@@ -31,9 +33,11 @@ pub fn remove_song(queue: State<'_, Queue>, id: SongId) {
     queue.remove(id);
 }
 
+/// Refused while the cache is being cleared.
 #[tauri::command]
-pub fn split(queue: State<'_, Queue>) {
-    queue.split();
+pub fn split(queue: State<'_, Queue>, gate: State<'_, CacheGate>) -> Result<(), String> {
+    queue.split(gate.enter(CacheUse::Split)?);
+    Ok(())
 }
 
 #[tauri::command]
@@ -53,25 +57,29 @@ pub fn set_split_settings(queue: State<'_, Queue>, settings: SplitSettings) -> R
 
 /// Off the window's thread, because the first call asks the GPU driver.
 #[tauri::command(async)]
-pub fn list_models() -> Result<Vec<CatalogModel>, String> {
-    let (cache, registry) = model_store()?;
-    let device = catalog::machine_device(&cache);
-    Ok(catalog::list(&cache, &registry, device))
+pub fn list_models(folder: State<'_, CacheFolder>) -> Result<Vec<CatalogModel>, String> {
+    let cache = folder.cache();
+    let device = catalog::machine_device(cache);
+    Ok(catalog::list(cache, &registry()?, device))
 }
 
 /// Returns at once; `model-download` events tell how it goes.
 #[tauri::command]
 pub fn download_model(
     app: AppHandle,
+    folder: State<'_, CacheFolder>,
+    gate: State<'_, CacheGate>,
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
-    let (cache, registry) = model_store()?;
-    registry.get(&id).map_err(|e| e.to_string())?;
+    registry()?.get(&id).map_err(|e| e.to_string())?;
+    let in_use = gate.enter(CacheUse::Download)?;
+    let cache = folder.cache().clone();
     let model = id.clone();
     downloads
         .start(
             id,
+            in_use,
             // The same fetch as `sstem models pull`.
             move |events| {
                 Host::detect()
@@ -90,18 +98,18 @@ pub fn download_model(
 /// check and the delete.
 #[tauri::command]
 pub fn remove_model(
+    folder: State<'_, CacheFolder>,
+    gate: State<'_, CacheGate>,
     queue: State<'_, Queue>,
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
-    let (cache, registry) = model_store()?;
-    catalog::remove(&cache, &registry, &queue, &downloads, &id)
+    let _in_use = gate.enter(CacheUse::Removal)?;
+    catalog::remove(folder.cache(), &registry()?, &queue, &downloads, &id)
 }
 
-fn model_store() -> Result<(Cache, Registry), String> {
-    let cache = Cache::from_env().map_err(|e| e.to_string())?;
-    let registry = Registry::embedded().map_err(|e| e.to_string())?;
-    Ok((cache, registry))
+fn registry() -> Result<Registry, String> {
+    Registry::embedded().map_err(|e| e.to_string())
 }
 
 #[tauri::command]

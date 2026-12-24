@@ -20,6 +20,8 @@ pub struct AppSettings {
     pub split: SplitSettings,
     /// `None` until the user picks a folder: `Music\Stems`.
     pub save_to: Option<PathBuf>,
+    /// The cache folder from the next start on; `None` for the platform's (D3).
+    pub cache_folder: Option<PathBuf>,
     pub export: ExportChoice,
 }
 
@@ -31,6 +33,7 @@ impl Default for AppSettings {
             last_model: split.model.clone(),
             split,
             save_to: None,
+            cache_folder: None,
             export: ExportChoice::default(),
         }
     }
@@ -61,6 +64,9 @@ fn read(path: &Path) -> Result<AppSettings, String> {
         ));
     }
     settings.split.check()?;
+    if let Some(folder) = settings.cache_folder.as_ref().filter(|f| !f.is_absolute()) {
+        return Err(format!("{} is not a full folder path", folder.display()));
+    }
     Ok(settings)
 }
 
@@ -96,6 +102,7 @@ mod tests {
             r#"{"version": 2}"#,
             r#"{"split": {"model": "gone"}}"#,
             r#"{"split": {"model": "best", "window": 256}}"#,
+            r#"{"cacheFolder": "sstem"}"#,
         ] {
             fs::write(&path, text).unwrap();
             let (settings, notice) = load(&path);

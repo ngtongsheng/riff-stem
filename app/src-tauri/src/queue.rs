@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use sstem_core::CancellationToken;
 
 use crate::app_settings::{self, AppSettings};
+use crate::cache_use::InUse;
 use crate::export::ExportChoice;
 use crate::song_source::Source;
 use crate::split_settings::SplitSettings;
@@ -59,6 +60,10 @@ struct Inner {
     entries: Vec<Entry>,
     songs_added: SongId,
     run: Option<Run>,
+    /// The worker is on a run, which may be cancelled already.
+    working: bool,
+    /// Held while there is a run or the worker is on one.
+    cache_in_use: Option<InUse>,
     runs_started: u32,
     active: Option<Job>,
     settings: AppSettings,
@@ -81,6 +86,8 @@ impl Queue {
                 entries: Vec::new(),
                 songs_added: 0,
                 run: None,
+                working: false,
+                cache_in_use: None,
                 runs_started: 0,
                 active: None,
                 settings,
@@ -152,7 +159,7 @@ impl Queue {
     }
 
     /// Starts a run over every song that is not Done, unless one is on.
-    pub fn split(&self) {
+    pub fn split(&self, in_use: InUse) {
         let mut inner = self.lock();
         let done = |entry: &Entry| matches!(entry.song.state, SongState::Done(_));
         if inner.closing || inner.run.is_some() || inner.entries.iter().all(done) {
@@ -163,6 +170,8 @@ impl Queue {
                 entry.song.state = SongState::Ready;
             }
         }
+        // Still held when the worker is on a cancelled run.
+        inner.cache_in_use.get_or_insert(in_use);
         inner.runs_started += 1;
         inner.run = Some(Run {
             id: inner.runs_started,
@@ -220,6 +229,18 @@ impl Queue {
         Ok(())
     }
 
+    /// What `app.json` holds, which can be another folder than the one in use (D3).
+    pub fn cache_folder(&self) -> Option<PathBuf> {
+        self.lock().settings.cache_folder.clone()
+    }
+
+    /// Applies to the next start (D3).
+    pub fn set_cache_folder(&self, folder: Option<PathBuf>) {
+        let mut inner = self.lock();
+        inner.change_settings(|settings| settings.cache_folder = folder);
+        inner.send();
+    }
+
     pub fn set_export_choice(&self, export: ExportChoice) {
         let mut inner = self.lock();
         inner.change_settings(|settings| settings.export = export);
@@ -244,14 +265,18 @@ impl Queue {
 
 /// What the worker asks for and reports.
 impl Queue {
-    /// Waits for a run; `None` when the app closes.
+    /// Waits for a run; `None` when the app closes. The worker holds nothing of the run before it any more.
     pub fn next_run(&self) -> Option<Run> {
-        self.0
+        let mut inner = self.lock();
+        inner.working = false;
+        inner.release_cache();
+        let mut inner = self
+            .0
             .changed
-            .wait_while(self.lock(), |inner| !inner.closing && inner.run.is_none())
-            .unwrap_or_else(PoisonError::into_inner)
-            .run
-            .clone()
+            .wait_while(inner, |inner| !inner.closing && inner.run.is_none())
+            .unwrap_or_else(PoisonError::into_inner);
+        inner.working = inner.run.is_some();
+        inner.run.clone()
     }
 
     /// The run's next Ready song. `None` when it has no more, which ends it, or when it was cancelled.
@@ -383,6 +408,13 @@ impl Inner {
     fn cancel_run(&mut self) {
         self.run = None;
         self.drop_active();
+        self.release_cache();
+    }
+
+    fn release_cache(&mut self) {
+        if self.run.is_none() && !self.working {
+            self.cache_in_use = None;
+        }
     }
 
     /// Frees the row at once; the worker stops at its next check (D12).

@@ -11,6 +11,7 @@ use sstem_batch::{Backend, RealBackend, UrlSource};
 use sstem_core::{DeviceRequest, Options, Separator};
 use sstem_runtime::{Cache, Device, Event, Registry, models, ort_lib};
 
+use crate::cache_use::InUse;
 use crate::catalog;
 use crate::catch_panic::catch_panic;
 
@@ -56,6 +57,7 @@ impl Downloads {
     pub fn start(
         &self,
         id: String,
+        in_use: InUse,
         fetch: impl FnOnce(&mut dyn FnMut(Event)) -> Result<(), String> + Send + 'static,
         report: impl Fn(Download) + Send + 'static,
     ) -> io::Result<()> {
@@ -83,8 +85,9 @@ impl Downloads {
                     })
                 })
                 .flatten();
-                // Before the last report, so that the window can act on the model at once.
+                // Before the last report, so that the window can act on the model or the cache at once.
                 downloads.pending().remove(&id);
+                drop(in_use);
                 send(match result {
                     Ok(()) => DownloadState::Done,
                     Err(reason) => DownloadState::Failed { reason },
@@ -161,14 +164,14 @@ impl Backend for AppBackend {
 
 /// Whether loading has nothing to fetch. `false` when that cannot be told; the load then says why.
 fn is_cached(options: &Options) -> bool {
-    let (Ok(cache), Ok(registry)) = (Cache::from_env(), Registry::embedded()) else {
+    let (Some(cache), Ok(registry)) = (&options.cache, Registry::embedded()) else {
         return false;
     };
     let Ok(model) = registry.find(&options.model) else {
         return false;
     };
     let device = match options.device {
-        DeviceRequest::Auto => catalog::machine_device(&cache),
+        DeviceRequest::Auto => catalog::machine_device(cache),
         DeviceRequest::Forced(device) => device,
     };
     let set = if device == Device::Cuda {
@@ -177,8 +180,8 @@ fn is_cached(options: &Options) -> bool {
         ort_lib::OrtSet::Base
     };
     let precision = catalog::precision_for(model, device, options.precision);
-    models::path(&cache, &registry, &model.id, precision).is_some()
-        && ort_lib::missing(&cache, set).is_empty()
+    models::path(cache, &registry, &model.id, precision).is_some()
+        && ort_lib::missing(cache, set).is_empty()
 }
 
 #[cfg(test)]
@@ -187,18 +190,22 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::cache_use::{CacheGate, CacheUse};
 
     const PATIENCE: Duration = Duration::from_secs(20);
 
     #[test]
     fn a_download_reports_progress_and_its_end_once_per_model() {
         let downloads = Downloads::default();
+        let gate = CacheGate::default();
+        let in_use = || gate.enter(CacheUse::Download).unwrap();
         let (report, reports) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
         let to_window = report.clone();
         downloads
             .start(
                 "a".to_owned(),
+                in_use(),
                 move |events| {
                     released.recv_timeout(PATIENCE).unwrap();
                     events(Event::Download {
@@ -215,10 +222,12 @@ mod tests {
         downloads
             .start(
                 "a".to_owned(),
+                in_use(),
                 |_| panic!("a pending model is not fetched twice"),
                 |_| panic!("a dropped request reports nothing"),
             )
             .unwrap();
+        assert!(gate.clear(|| ()).is_err());
         release.send(()).unwrap();
 
         let next = || reports.recv_timeout(PATIENCE).unwrap().state;
@@ -236,5 +245,6 @@ mod tests {
             }
         );
         assert!(!downloads.is_pending("a"));
+        gate.clear(|| ()).unwrap();
     }
 }

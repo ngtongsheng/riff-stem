@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use sstem_core::CancellationToken;
 
+use crate::cache_use::InUse;
+
 #[derive(Clone, Default)]
 pub struct ExportTurns(Arc<Shared>);
 
@@ -18,7 +20,8 @@ struct Shared {
 
 impl ExportTurns {
     /// Runs `save` once no other export is saving. It is to start no file after the token it gets is cancelled.
-    pub fn take<T>(&self, save: impl FnOnce(&CancellationToken) -> T) -> T {
+    /// The cache stays as it is meanwhile: an M4A needs the ffmpeg in it.
+    pub fn take<T>(&self, _in_use: &InUse, save: impl FnOnce(&CancellationToken) -> T) -> T {
         let _turn = self.turn();
         save(&self.0.closing)
     }

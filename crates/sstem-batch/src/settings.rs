@@ -3,12 +3,11 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
+use sstem_core::Options;
 
-use crate::cli::{DeviceArg, FormatArg, PrecisionArg};
-use crate::contract::{ErrorInfo, ErrorKind};
+use crate::{DeviceChoice, Error, ErrorKind, FormatChoice, PrecisionChoice, Result, json_file};
 
 const FILE: &str = "settings.json";
 const VERSION: u32 = 1;
@@ -19,7 +18,7 @@ const MAX_NAME_CHARS: usize = 64;
 pub struct Setting {
     /// `None`: the current directory of the run that applies it.
     pub out: Option<PathBuf>,
-    pub format: FormatArg,
+    pub format: FormatChoice,
     /// A preset or a model id.
     pub model: String,
     pub stems: Option<Vec<String>>,
@@ -37,8 +36,8 @@ pub struct Setting {
     /// Absent in files written before it existed.
     #[serde(default)]
     pub no_normalize: bool,
-    pub device: DeviceArg,
-    pub precision: PrecisionArg,
+    pub device: DeviceChoice,
+    pub precision: PrecisionChoice,
 }
 
 /// The built-in defaults of `separate`.
@@ -46,7 +45,7 @@ impl Default for Setting {
     fn default() -> Self {
         Self {
             out: None,
-            format: FormatArg::Wav,
+            format: FormatChoice::Wav,
             model: "best".to_owned(),
             stems: None,
             overlap: None,
@@ -56,8 +55,29 @@ impl Default for Setting {
             tta: false,
             post_process: false,
             no_normalize: false,
-            device: DeviceArg::Auto,
-            precision: PrecisionArg::Auto,
+            device: DeviceChoice::Auto,
+            precision: PrecisionChoice::Auto,
+        }
+    }
+}
+
+impl Setting {
+    /// What to separate with; the output folder is not part of it.
+    pub fn options(&self) -> Options {
+        Options {
+            model: self.model.clone(),
+            device: self.device.into(),
+            precision: self.precision.precision(),
+            stems: self.stems.clone(),
+            overlap: self.overlap,
+            denoise: self.denoise,
+            window: self.window,
+            aggression: self.aggression,
+            tta: self.tta,
+            post_process: self.post_process,
+            no_normalize: self.no_normalize,
+            format: self.format.into(),
+            ..Options::default()
         }
     }
 }
@@ -98,10 +118,14 @@ pub fn parse_name(name: &str) -> Result<String, String> {
 }
 
 /// The path of the user's `settings.json`.
-pub fn file_path() -> Result<PathBuf, ErrorInfo> {
+pub fn file_path() -> Result<PathBuf> {
+    config_dir().map(|dir| dir.join(FILE))
+}
+
+/// The folder `settings.json` lives in; it may not exist yet.
+pub fn config_dir() -> Result<PathBuf> {
     resolve_dir(|name| std::env::var_os(name))
-        .map(|dir| dir.join(FILE))
-        .ok_or_else(|| ErrorInfo::new(ErrorKind::Input, "no config directory; set SSTEM_CONFIG"))
+        .ok_or_else(|| Error::new(ErrorKind::Input, "no config directory; set SSTEM_CONFIG"))
 }
 
 fn resolve_dir(env: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
@@ -121,28 +145,16 @@ fn resolve_dir(env: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
 }
 
 /// The settings at `path`; a missing file is empty settings.
-pub fn load(path: &Path) -> Result<Settings, ErrorInfo> {
+pub fn load(path: &Path) -> Result<Settings> {
     let unreadable = |reason: String| {
-        ErrorInfo::new(
+        Error::new(
             ErrorKind::Input,
             format!("cannot read settings file {}: {reason}", path.display()),
         )
     };
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        // NotADirectory: the config directory is a file, which a save reports.
-        Err(e)
-            if matches!(
-                e.kind(),
-                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-            ) =>
-        {
-            return Ok(Settings::default());
-        }
-        Err(e) => return Err(unreadable(e.to_string())),
-    };
-    let settings: Settings =
-        serde_json::from_slice(&bytes).map_err(|e| unreadable(e.to_string()))?;
+    let settings: Settings = json_file::read(path)
+        .map_err(|e| unreadable(e.to_string()))?
+        .unwrap_or_default();
     if settings.version != VERSION {
         return Err(unreadable(format!(
             "format version {} is not {VERSION}",
@@ -152,32 +164,19 @@ pub fn load(path: &Path) -> Result<Settings, ErrorInfo> {
     Ok(settings)
 }
 
-/// Replaces the file at `path` through a temp file beside it, so a stopped run leaves the old one whole.
-pub fn save(path: &Path, settings: &Settings) -> Result<(), ErrorInfo> {
-    write_replacing(path, settings).map_err(|e| {
-        ErrorInfo::new(
+pub fn save(path: &Path, settings: &Settings) -> Result<()> {
+    json_file::write(path, settings).map_err(|e| {
+        Error::new(
             ErrorKind::Output,
             format!("cannot write settings file {}: {e}", path.display()),
         )
     })
 }
 
-fn write_replacing(path: &Path, settings: &Settings) -> io::Result<()> {
-    let json = serde_json::to_vec_pretty(settings).map_err(io::Error::other)?;
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let part = path.with_extension(format!("{}.part", std::process::id()));
-    let result = fs::write(&part, json).and_then(|()| fs::rename(&part, path));
-    if result.is_err() {
-        // Best effort: the write error is the one worth reporting.
-        let _ = fs::remove_file(&part);
-    }
-    result
-}
-
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     fn env_of<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
@@ -248,12 +247,12 @@ mod tests {
         };
         let setting = Setting {
             out: Some(PathBuf::from("stems")),
-            format: FormatArg::Flac,
+            format: FormatChoice::Flac,
             stems: Some(vec!["vocals".to_owned()]),
             overlap: Some(0.5),
             denoise: true,
-            device: DeviceArg::Cpu,
-            precision: PrecisionArg::Fp32,
+            device: DeviceChoice::Cpu,
+            precision: PrecisionChoice::Fp32,
             ..Setting::default()
         };
         settings.presets.insert("karaoke".to_owned(), setting);

@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use sstem_core::Options;
 use sstem_core::audio::Format;
 
-use crate::contract::StemFile;
+use crate::{StemFile, json_file};
 
 const AUTO: &str = "auto";
 
@@ -131,7 +131,7 @@ pub fn path(out_dir: &Path, base: &str) -> PathBuf {
 /// The stems recorded at `path`, if its key matches and every one of them is still on disk. A sidecar that is
 /// missing or cannot be understood is a miss: the run that follows replaces it.
 pub fn read(path: &Path, requested: &Key) -> Option<Vec<StemFile>> {
-    let sidecar: Sidecar = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
+    let sidecar: Sidecar = json_file::read(path).ok()??;
     if sidecar.stems.is_empty() || !sidecar.key.matches(requested) {
         return None;
     }
@@ -142,12 +142,18 @@ pub fn read(path: &Path, requested: &Key) -> Option<Vec<StemFile>> {
         .map(|stem| {
             let file = out_dir.join(&stem.file);
             let plain = Path::new(&stem.file).file_name() == Some(OsStr::new(&stem.file));
-            (plain && file.is_file()).then(|| StemFile {
+            (plain && file.is_file()).then_some(StemFile {
                 name: stem.name,
-                path: file.display().to_string(),
+                path: file,
             })
         })
         .collect()
+}
+
+/// The SHA-256 of the input whose stems `out_dir` holds under `base`; `None` without a readable sidecar.
+pub fn recorded_input(out_dir: &Path, base: &str) -> Option<String> {
+    let sidecar: Sidecar = json_file::read(&path(out_dir, base)).ok()??;
+    Some(sidecar.key.input_sha256)
 }
 
 /// Deletes the sidecar, before its stems are overwritten: a run that stops halfway must not leave a hit behind.
@@ -166,27 +172,18 @@ pub fn remove(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Records `stems`, already written beside `path`, through `.part` and a rename.
+/// Records `stems`, already written beside `path`.
 pub fn write(path: &Path, key: Key, stems: &[StemFile]) -> io::Result<()> {
     let stems = stems
         .iter()
         .filter_map(|stem| {
             Some(Recorded {
                 name: stem.name.clone(),
-                file: Path::new(&stem.path).file_name()?.to_str()?.to_owned(),
+                file: stem.path.file_name()?.to_str()?.to_owned(),
             })
         })
         .collect();
-    let json = serde_json::to_vec_pretty(&Sidecar { key, stems }).map_err(io::Error::other)?;
-    let mut part = path.as_os_str().to_owned();
-    part.push(".part");
-    let part = PathBuf::from(part);
-    let result = fs::write(&part, json).and_then(|()| fs::rename(&part, path));
-    if result.is_err() {
-        // Best effort: the write error is the one worth reporting.
-        let _ = fs::remove_file(&part);
-    }
-    result
+    json_file::write(path, &Sidecar { key, stems })
 }
 
 #[cfg(test)]

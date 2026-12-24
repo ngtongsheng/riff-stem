@@ -14,6 +14,7 @@ Shortcuts: `docs/debt.md`.
 | `crates/sstem-engine` | `sstem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
 | `crates/sstem-runtime` | `sstem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp, deno and uv, VR converter (`converter/`), GPU lock |
 | `crates/sstem-core` | `sstem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
+| `crates/sstem-batch` | `sstem-batch` | one input at a time through one loaded model: URL fetch, sidecars, `settings.json`. Shared by the CLI and the app |
 | `crates/sstem` | `sstem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
 | `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |

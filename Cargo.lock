@@ -2395,9 +2395,24 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sstem-batch",
  "sstem-core",
  "sstem-runtime",
  "tempfile",
+]
+
+[[package]]
+name = "sstem-batch"
+version = "0.1.0"
+dependencies = [
+ "hound",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sstem-core",
+ "sstem-runtime",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

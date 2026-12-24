@@ -17,7 +17,7 @@ V=0.1.0
 
 ## 0. Bump the version (later releases only)
 
-1. `Cargo.toml`: `[workspace.package] version` and the four `sstem-*` versions in `[workspace.dependencies]`.
+1. `Cargo.toml`: `[workspace.package] version` and the five `sstem-*` versions in `[workspace.dependencies]`.
 2. `cargo update --workspace` to refresh `Cargo.lock`.
 3. `README.md`: the two installer one-liners name the version (`releases/download/vX.Y.Z/`).
 4. Commit on a branch and open a pull request to `dev` (step 3 checks it). Merge it before step 4.
@@ -143,9 +143,9 @@ cargo package --workspace --locked
 cargo publish --workspace --locked
 ```
 
-Cargo publishes the five crates in dependency order, but not atomically. If it stops part way, publish only the
+Cargo publishes the six crates in dependency order, but not atomically. If it stops part way, publish only the
 missing ones with `cargo publish -p <crate> --locked`, in this order: `sstem-dsp`, `sstem-engine`,
-`sstem-runtime`, `sstem-core`, `sstem`.
+`sstem-runtime`, `sstem-core`, `sstem-batch`, `sstem`.
 
 Afterwards return to your branch with `git switch -`.
 

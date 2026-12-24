@@ -67,12 +67,29 @@ pub fn runtime_kind(kind: sstem_runtime::ErrorKind) -> ErrorKind {
     }
 }
 
+pub fn batch_kind(kind: sstem_batch::ErrorKind) -> ErrorKind {
+    use sstem_batch::ErrorKind as K;
+    match kind {
+        K::Input => ErrorKind::Input,
+        K::Download => ErrorKind::Download,
+        K::DeviceForced => ErrorKind::DeviceForced,
+        K::OutOfMemory => ErrorKind::OutOfMemory,
+        K::Source => ErrorKind::Source,
+        K::Output => ErrorKind::Output,
+        K::Cancelled => ErrorKind::Cancelled,
+    }
+}
+
 pub fn core_error(error: &sstem_core::Error) -> ErrorInfo {
     ErrorInfo::new(core_kind(error.kind()), error.to_string())
 }
 
 pub fn runtime_error(error: &sstem_runtime::Error) -> ErrorInfo {
     ErrorInfo::new(runtime_kind(error.kind()), error.to_string())
+}
+
+pub fn batch_error(error: &sstem_batch::Error) -> ErrorInfo {
+    ErrorInfo::new(batch_kind(error.kind), error.message.as_str())
 }
 
 /// What `describe` lists.

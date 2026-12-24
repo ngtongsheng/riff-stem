@@ -5,11 +5,12 @@ licences and quality numbers are in [`models.md`](models.md).
 
 ## Layers
 
-Five crates. Calls go one way, downwards.
+Six crates. Calls go one way, downwards.
 
 | Crate | Calls | Holds |
 |---|---|---|
-| [`sstem`](../crates/sstem/src/lib.rs) | core, runtime | the CLI: commands, JSON contract, exit codes, sidecars |
+| [`sstem`](../crates/sstem/src/lib.rs) | batch, core, runtime | the CLI: commands, inputs, JSON contract, exit codes |
+| [`sstem-batch`](../crates/sstem-batch/src/lib.rs) | core, runtime | one input at a time through one loaded model: URL fetch, sidecars, saved settings; shared by the CLI and the app |
 | [`sstem-core`](../crates/sstem-core/src/lib.rs) | runtime, dsp | the library other apps import: decode, resample, chunk loop, write |
 | [`sstem-runtime`](../crates/sstem-runtime/src/lib.rs) | engine | registry, downloads, cache, managed libraries and tools, device choice, locks |
 | [`sstem-engine`](../crates/sstem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
@@ -26,9 +27,10 @@ only to [convert a VR checkpoint](#vr-converter), once per model; separation is 
    [guided run](#guided-run). [`run_options.rs`](../crates/sstem/src/run_options.rs) merges flags, saved settings and
    defaults.
 2. [`inputs.rs`](../crates/sstem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
-3. For each input, [`separate_cmd.rs`](../crates/sstem/src/separate_cmd.rs):
+3. For each input, [`separate_cmd.rs`](../crates/sstem/src/separate_cmd.rs) chooses the output name and calls
+   [`batch.rs`](../crates/sstem-batch/src/batch.rs), which:
    - reads a URL through [`source.rs`](../crates/sstem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
-   - hashes the audio and compares it with the [sidecar](../crates/sstem/src/sidecar.rs). A match returns
+   - hashes the audio and compares it with the [sidecar](../crates/sstem-batch/src/sidecar.rs). A match returns
      `cached` without loading a model;
    - decodes to 44.1 kHz stereo ([`audio/`](../crates/sstem-core/src/audio/mod.rs): symphonia, rubato, and an
      ffmpeg for what symphonia cannot read: the one on PATH, else a pinned build). Decoding comes first so a bad input never costs a
@@ -96,9 +98,9 @@ A new method adds its questions in `method_settings` and their flags in `Wizard:
 
 ## Saved settings
 
-[`settings.rs`](../crates/sstem/src/settings.rs) owns `settings.json`: named settings and the folders of the last
+[`settings.rs`](../crates/sstem-batch/src/settings.rs) owns `settings.json`: named settings and the folders of the last
 guided run. It lives in `SSTEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
-temporary file and renames it.
+temporary file and renames it ([`json_file.rs`](../crates/sstem-batch/src/json_file.rs)).
 
 ## Human output
 

@@ -3,12 +3,13 @@
 use std::path::Path;
 
 use clap::ValueEnum;
+use sstem_batch::FormatChoice;
+use sstem_batch::settings::Setting;
 use sstem_core::{DEFAULT_AGGRESSION, DEFAULT_WINDOW};
 use sstem_runtime::{ChunkParams, ModelEntry, Registry};
 
 use super::question::{Check, Choice, Kind, Question, Reply, Topic};
 use crate::cli::FormatArg;
-use crate::settings::Setting;
 
 /// The output folder `separate` uses without `--out`.
 const CURRENT_DIR: &str = ".";
@@ -220,7 +221,13 @@ fn out(last_dir: Option<&Path>) -> Question {
 }
 
 fn format() -> Question {
-    let choices = FormatArg::value_variants()
+    let formats = FormatArg::value_variants();
+    let default = Setting::default().format;
+    let default = formats
+        .iter()
+        .find(|&&format| FormatChoice::from(format) == default)
+        .map_or_else(String::new, |&format| format_value(format));
+    let choices = formats
         .iter()
         .map(|&format| {
             let hint = match format {
@@ -239,7 +246,7 @@ fn format() -> Question {
         .collect();
     let kind = Kind::Choice {
         choices,
-        default: format_value(Setting::default().format),
+        default,
         filterable: false,
     };
     question(Topic::Format, "Output format", "", kind)
@@ -453,9 +460,10 @@ mod tests {
     use std::convert::Infallible;
 
     use clap::Parser;
+    use sstem_batch::DeviceChoice;
 
     use super::*;
-    use crate::cli::{Cli, Command, DeviceArg, SeparateArgs};
+    use crate::cli::{Cli, Command, SeparateArgs};
     use crate::run_options;
     use crate::wizard;
 
@@ -559,12 +567,12 @@ mod tests {
         assert!(run.sample);
         let expected = Setting {
             out: Some("my stems".into()),
-            format: FormatArg::Mp3,
+            format: FormatChoice::Mp3,
             model: "UVR-MDX-NET-Voc_FT".to_owned(),
             stems: Some(vec!["vocals".to_owned()]),
             overlap: Some(0.5),
             denoise: true,
-            device: DeviceArg::Cpu,
+            device: DeviceChoice::Cpu,
             ..Setting::default()
         };
         assert_eq!(run.setting, expected);

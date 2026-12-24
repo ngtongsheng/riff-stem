@@ -6,8 +6,8 @@ use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use sstem::backend::UrlSource;
 use sstem::{Backend, Io, run};
+use sstem_batch::UrlSource;
 use sstem_core::{
     CancellationToken, ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator,
     SpecChunk, VrBand, VrChunk, VrLayout,

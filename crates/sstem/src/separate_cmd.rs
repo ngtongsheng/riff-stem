@@ -1,56 +1,38 @@
-//! `separate`: every input through one lazily loaded model (P13, D8), one result per input (P32).
+//! `separate`: every input of one batch, one result per input (P32).
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
-use sstem_core::audio::{self, Pcm};
-use sstem_core::{CancellationToken, Device, Options, Precision, Separator, StemAudio, Stems};
-use sstem_runtime::{Registry, SourceMeta};
+use sstem_batch::{Batch, Input as BatchInput, Run, Separated, Target, sanitize};
+use sstem_core::{CancellationToken, Options};
 
 use crate::Backend;
-use crate::backend::UrlSource;
 use crate::contract::{
-    ErrorInfo, ErrorKind, Event, InputResult, InputStatus, SeparateReport, SourceInfo, StemFile,
+    ErrorInfo, ErrorKind, Event, InputResult, InputStatus, SeparateReport, StemFile,
 };
 use crate::exit;
 use crate::inputs::{self, BaseNames, Input, Source};
 use crate::output::Output;
-use crate::progress::Throttle;
 use crate::run_options::RunOptions;
-use crate::{sanitize, sidecar};
-
-/// Length of the `--sample` excerpt.
-const SAMPLE_FRAMES: usize = 30 * audio::SAMPLE_RATE as usize;
 
 pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
     let cancel = CancellationToken::new();
     backend.watch_interrupt(&cancel);
-    let setting = run.setting;
-    let mut batch = Batch {
-        options: Options {
-            model: setting.model,
-            device: setting.device.into(),
-            precision: setting.precision.precision(),
-            max_memory_mib: run.max_memory,
-            stems: setting.stems,
-            overlap: setting.overlap,
-            denoise: setting.denoise,
-            window: setting.window,
-            aggression: setting.aggression,
-            tta: setting.tta,
-            post_process: setting.post_process,
-            no_normalize: setting.no_normalize,
-            format: setting.format.into(),
-            ..Options::default()
-        },
-        force: run.force,
+    let options = Options {
+        max_memory_mib: run.max_memory,
+        ..run.setting.options()
+    };
+    let mut separation = Separation {
+        batch: Batch::new(
+            backend,
+            Run {
+                options,
+                sample: run.sample,
+                force: run.force,
+                yt_dlp: run.yt_dlp,
+            },
+        ),
         sample: run.sample,
-        out_dir: setting.out.unwrap_or_else(|| PathBuf::from(".")),
-        backend,
-        model: Model::Unloaded,
-        yt_dlp: run.yt_dlp,
-        downloader: Downloader::Unresolved,
+        out_dir: run.setting.out.unwrap_or_else(|| PathBuf::from(".")),
         bases: BaseNames::default(),
         cancel,
     };
@@ -60,10 +42,10 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
         .into_iter()
         .enumerate()
         .map(|(index, input)| {
-            let result = match batch.separate(index, &input, out) {
-                Ok(done) => batch.succeeded(input.arg, done),
+            let result = match separation.separate(index, &input, out) {
+                Ok(done) => succeeded(input.arg, separation.batch.model_id(), done),
                 // Whatever broke after Ctrl+C, the caller stopped the run.
-                Err(error) => failed(input.arg, batch.check_cancel().err().unwrap_or(error)),
+                Err(error) => failed(input.arg, separation.check_cancel().err().unwrap_or(error)),
             };
             out.emit_event(&Event::Done {
                 input: index,
@@ -75,216 +57,71 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
     SeparateReport::new(results)
 }
 
-enum Model {
-    Unloaded,
-    Loaded(Box<Separator>),
-    /// Kept so later inputs fail the same way instead of loading again (D8).
-    Failed(ErrorInfo),
-}
-
-enum Downloader {
-    Unresolved,
-    Ready(Box<dyn UrlSource>),
-    /// Kept so later URLs fail the same way instead of resolving again.
-    Failed(ErrorInfo),
-}
-
-/// One input's stems on disk, separated now or found through the sidecar.
-struct Done {
-    source: Option<SourceInfo>,
-    stems: Vec<StemFile>,
-    sidecar: PathBuf,
-    cached: bool,
-    /// Where the model ran; `None` for a cached result.
-    placement: Option<(Device, Precision)>,
-}
-
-/// An input's encoded audio. Stdin is read once, for both the hash and the decode.
-enum Audio<'a> {
-    File(&'a Path),
-    Bytes(Vec<u8>),
-}
-
-impl Audio<'_> {
-    fn sha256(&self) -> Result<String, ErrorInfo> {
-        match self {
-            Self::File(path) => sidecar::hash_file(path).map_err(|e| {
-                ErrorInfo::new(
-                    ErrorKind::Input,
-                    format!("cannot read {}: {e}", path.display()),
-                )
-            }),
-            Self::Bytes(bytes) => Ok(sidecar::hash_bytes(bytes)),
-        }
-    }
-
-    fn decode(&self, events: &mut dyn FnMut(sstem_runtime::Event)) -> Result<Pcm, ErrorInfo> {
-        match self {
-            Self::File(path) => audio::load_path_with(path, None, events),
-            Self::Bytes(bytes) => audio::load_bytes_with(bytes, None, events),
-        }
-        .map_err(|e| exit::core_error(&e))
-    }
-}
-
-struct Batch<'a> {
-    options: Options,
-    force: bool,
+struct Separation<'a> {
+    batch: Batch<&'a dyn Backend>,
     sample: bool,
     out_dir: PathBuf,
-    backend: &'a dyn Backend,
-    model: Model,
-    yt_dlp: Option<PathBuf>,
-    downloader: Downloader,
     bases: BaseNames,
     cancel: CancellationToken,
 }
 
-impl Batch<'_> {
+impl Separation<'_> {
     fn separate(
         &mut self,
         index: usize,
         input: &Input,
         out: &mut Output<'_>,
-    ) -> Result<Done, ErrorInfo> {
+    ) -> Result<Separated, ErrorInfo> {
+        // Before stdin is read, which can block.
         self.check_cancel()?;
-        let mut source = None;
-        let (base, audio) = match &input.source {
+        // A URL's name is claimed once its title is known; the others here, so an input that fails keeps its name.
+        let (claimed, source) = match &input.source {
             Source::Invalid(message) => return Err(ErrorInfo::new(ErrorKind::Input, message)),
-            Source::Url => {
-                let (meta, bytes) = self.fetch(&input.arg, out)?;
-                let base = self.bases.claim(&sanitize::base_name(&meta.title));
-                source = Some(SourceInfo {
-                    url: meta.url,
-                    title: meta.title,
-                    duration: meta.duration,
-                });
-                (base, Audio::Bytes(bytes))
-            }
+            Source::Url => (None, BatchInput::Url(&input.arg)),
             Source::Stdin => {
                 let base = self.bases.claim("stdin");
                 let bytes = out.read_stdin().map_err(|e| {
                     ErrorInfo::new(ErrorKind::Input, format!("cannot read stdin: {e}"))
                 })?;
-                (base, Audio::Bytes(bytes))
+                (Some(base), BatchInput::Bytes(bytes))
             }
-            Source::File(path) => (self.bases.claim(&file_base(path)?), Audio::File(path)),
+            Source::File(path) => (
+                Some(self.bases.claim(&file_base(path)?)),
+                BatchInput::File(path),
+            ),
         };
-        // A sample run gets its own names, so it never replaces the full track's outputs.
-        let base = if self.sample {
-            format!("{base}.sample")
-        } else {
-            base
-        };
-        let key = sidecar::Key::new(
-            audio.sha256()?,
-            model_id(&self.options.model),
-            &self.options,
-            self.sample,
-        );
-        let sidecar = sidecar::path(&self.out_dir, &base);
-        if !self.force
-            && let Some(stems) = sidecar::read(&sidecar, &key)
-        {
-            return Ok(Done {
+        let Self {
+            batch,
+            sample,
+            out_dir,
+            bases,
+            cancel,
+        } = self;
+        batch
+            .separate(
                 source,
-                stems,
-                sidecar,
-                cached: true,
-                placement: None,
-            });
-        }
-        if let Model::Failed(error) = &self.model {
-            return Err(error.clone());
-        }
-        // Decoded before the load, so an unreadable input never costs a model download.
-        let mut pcm = audio.decode(&mut |event| out.emit_event(&event.into()))?;
-        drop(audio);
-        if self.sample {
-            pcm.keep_middle(SAMPLE_FRAMES);
-        }
-        audio::prepare_write(self.options.format, None, &mut |event| {
-            out.emit_event(&event.into());
-        })
-        .map_err(|e| exit::core_error(&e))?;
-        // The load can download a model.
-        self.check_cancel()?;
-        let cancel = self.cancel.clone();
-        let separator = self.separator(out)?;
-        let started = Instant::now();
-        let mut throttle = Throttle::default();
-        let mut progress = |fraction| {
-            if let Some(update) = throttle.update(fraction, started.elapsed()) {
-                out.emit_event(&Event::Progress {
-                    input: index,
-                    fraction: update.fraction,
-                    eta_seconds: update.eta_seconds,
-                });
-            }
-        };
-        let stems = separator
-            .separate_pcm(&pcm, &mut progress, &cancel)
-            .map_err(|e| exit::core_error(&e))?;
-        drop(pcm);
-        // The separator does not look at the token after its last batch.
-        self.check_cancel()?;
-        let format = self.options.format;
-        let Model::Loaded(separator) = &self.model else {
-            unreachable!("separation ran, so the model is loaded");
-        };
-        let placement = separator.placement();
-        sidecar::remove(&sidecar).map_err(|e| sidecar_error(&sidecar, &e))?;
-        let written = separator
-            .write_stems(stems, &self.out_dir, &base, format)
-            .map_err(|e| exit::core_error(&e))?;
-        let stems = stem_files(written);
-        sidecar::write(&sidecar, key, &stems).map_err(|e| sidecar_error(&sidecar, &e))?;
-        Ok(Done {
-            source,
-            stems,
-            sidecar,
-            cached: false,
-            placement,
-        })
-    }
-
-    /// All of `url`'s audio. yt-dlp is resolved on the first call.
-    fn fetch(
-        &mut self,
-        url: &str,
-        out: &mut Output<'_>,
-    ) -> Result<(SourceMeta, Vec<u8>), ErrorInfo> {
-        let mut events = |event: sstem_runtime::Event| out.emit_event(&event.into());
-        if let Downloader::Unresolved = self.downloader {
-            self.downloader = match self.backend.url_source(self.yt_dlp.as_deref(), &mut events) {
-                Ok(source) => Downloader::Ready(source),
-                Err(e) => Downloader::Failed(exit::runtime_error(&e)),
-            };
-        }
-        let source = match &self.downloader {
-            Downloader::Ready(source) => source,
-            Downloader::Failed(error) => return Err(error.clone()),
-            Downloader::Unresolved => unreachable!("the resolve above set the state"),
-        };
-        let (meta, mut stream) = source
-            .open(url, &mut events)
-            .map_err(|e| exit::runtime_error(&e))?;
-        let mut bytes = Vec::new();
-        let mut chunk = vec![0; 64 * 1024];
-        // The stream's end checks yt-dlp's exit status, so a read error is a failed download.
-        loop {
-            // yt-dlp gets no Ctrl+C of its own; dropping the stream stops it.
-            self.check_cancel()?;
-            match stream.read(&mut chunk) {
-                Ok(0) => return Ok((meta, bytes)),
-                Ok(read) => bytes.extend_from_slice(&chunk[..read]),
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => {
-                    let message = format!("cannot fetch {url}: {e}");
-                    return Err(ErrorInfo::new(ErrorKind::Source, message));
-                }
-            }
-        }
+                |track| {
+                    let title = || track.source.map_or("", |source| source.title.as_str());
+                    let base =
+                        claimed.unwrap_or_else(|| bases.claim(&sanitize::base_name(title())));
+                    Target {
+                        dir: out_dir.clone(),
+                        // A sample run gets its own names, so it never replaces the full track's outputs.
+                        base: if *sample {
+                            format!("{base}.sample")
+                        } else {
+                            base
+                        },
+                    }
+                },
+                cancel,
+                &mut |event| {
+                    if let Some(event) = contract_event(index, event) {
+                        out.emit_event(&event);
+                    }
+                },
+            )
+            .map_err(|e| exit::batch_error(&e))
     }
 
     fn check_cancel(&self) -> Result<(), ErrorInfo> {
@@ -293,47 +130,43 @@ impl Batch<'_> {
         }
         Ok(())
     }
+}
 
-    fn separator(&mut self, out: &mut Output<'_>) -> Result<&mut Separator, ErrorInfo> {
-        if let Model::Unloaded = self.model {
-            let loaded = self
-                .backend
-                .load(&self.options, &mut |event| out.emit_event(&event.into()));
-            self.model = match loaded {
-                Ok(separator) => Model::Loaded(Box::new(separator)),
-                Err(e) => Model::Failed(exit::core_error(&e)),
-            };
-        }
-        match &mut self.model {
-            Model::Loaded(separator) => Ok(separator),
-            Model::Failed(error) => Err(error.clone()),
-            Model::Unloaded => unreachable!("the load above set the state"),
-        }
-    }
-
-    fn succeeded(&self, input: String, done: Done) -> InputResult {
-        InputResult {
+/// `None` for what the contract does not report as an event: a URL's title is in the input's result.
+fn contract_event(input: usize, event: sstem_batch::Event) -> Option<Event> {
+    match event {
+        sstem_batch::Event::Runtime(event) => Some(event.into()),
+        sstem_batch::Event::Source(_) => None,
+        sstem_batch::Event::Progress {
+            fraction,
+            eta_seconds,
+        } => Some(Event::Progress {
             input,
-            status: InputStatus::Ok,
-            cached: done.cached,
-            model: Some(model_id(&self.options.model)),
-            device: done
-                .placement
-                .map(|(device, _)| device.name().to_ascii_lowercase()),
-            precision: done.placement.map(|(_, precision)| precision.to_string()),
-            stems: done.stems,
-            sidecar: Some(done.sidecar.display().to_string()),
-            source: done.source,
-            error: None,
-        }
+            fraction,
+            eta_seconds,
+        }),
     }
 }
 
-fn sidecar_error(path: &Path, error: &std::io::Error) -> ErrorInfo {
-    ErrorInfo::new(
-        ErrorKind::Output,
-        format!("cannot write {}: {error}", path.display()),
-    )
+fn succeeded(input: String, model_id: &str, done: Separated) -> InputResult {
+    let stems = done.stems.into_iter().map(|stem| StemFile {
+        name: stem.name,
+        path: stem.path.display().to_string(),
+    });
+    InputResult {
+        input,
+        status: InputStatus::Ok,
+        cached: done.cached,
+        model: Some(model_id.to_owned()),
+        device: done
+            .placement
+            .map(|(device, _)| device.name().to_ascii_lowercase()),
+        precision: done.placement.map(|(_, precision)| precision.to_string()),
+        stems: stems.collect(),
+        sidecar: Some(done.sidecar.display().to_string()),
+        source: done.source.map(Into::into),
+        error: None,
+    }
 }
 
 fn failed(input: String, error: ErrorInfo) -> InputResult {
@@ -372,27 +205,6 @@ fn file_base(path: &Path) -> Result<String, ErrorInfo> {
             format!("{} has no file name", path.display()),
         )),
     }
-}
-
-fn stem_files(stems: Stems) -> Vec<StemFile> {
-    stems
-        .into_iter()
-        .filter_map(|stem| match stem.audio {
-            StemAudio::File(path) => Some(StemFile {
-                name: stem.name,
-                path: path.display().to_string(),
-            }),
-            StemAudio::Pcm(_) => None,
-        })
-        .collect()
-}
-
-/// The registry id behind a preset or id. An unknown name stays as it is; the load rejects it.
-fn model_id(name: &str) -> String {
-    let id = Registry::embedded()
-        .ok()
-        .and_then(|registry| registry.find(name).ok().map(|m| m.id.clone()));
-    id.unwrap_or_else(|| name.to_owned())
 }
 
 /// Terminal text: one line per input, then its stem paths or its error.

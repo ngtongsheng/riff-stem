@@ -3,12 +3,12 @@
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
+use sstem_batch::settings::{self, Settings};
 use sstem_runtime::Registry;
 
 use crate::cli::{Cli, Command, SeparateArgs};
 use crate::contract::{ErrorInfo, ErrorKind};
 use crate::exit;
-use crate::settings::{self, Settings};
 use crate::wizard::{self, Context, Shell};
 
 /// Prompts need a person: every stream on a terminal and no `--json` (D1).
@@ -25,10 +25,10 @@ pub fn ask(interactive: bool) -> Result<Box<SeparateArgs>, ErrorInfo> {
         ));
     }
     let registry = Registry::embedded().map_err(|e| exit::runtime_error(&e))?;
-    let path = settings::file_path();
+    let path = settings::file_path().map_err(|e| exit::batch_error(&e));
     // Read before the questions: an unreadable file stops here instead of being replaced afterwards.
     let saved = match &path {
-        Ok(path) => settings::load(path)?,
+        Ok(path) => settings::load(path).map_err(|e| exit::batch_error(&e))?,
         Err(_) => Settings::default(),
     };
     let answers = wizard::prompt(&Context {
@@ -57,14 +57,14 @@ fn parse(answers: &[String]) -> Result<Box<SeparateArgs>, ErrorInfo> {
 
 /// Stores the run's input and output folders for the next guided run.
 fn remember(path: &Path, args: &SeparateArgs) -> Result<(), ErrorInfo> {
-    let mut settings = settings::load(path)?;
+    let mut settings = settings::load(path).map_err(|e| exit::batch_error(&e))?;
     if let Some(dir) = args.inputs.first().and_then(|input| input_folder(input)) {
         settings.last_input_dir = Some(dir);
     }
     if let Ok(dir) = std::path::absolute(args.out.as_deref().unwrap_or(Path::new("."))) {
         settings.last_output_dir = Some(dir);
     }
-    settings::save(path, &settings)
+    settings::save(path, &settings).map_err(|e| exit::batch_error(&e))
 }
 
 /// The folder of a file or glob; `None` for a URL, which names none.

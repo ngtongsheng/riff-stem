@@ -3,12 +3,8 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use serde::{Deserialize, Serialize};
-use sstem_core::audio::Format;
+use sstem_batch::{DeviceChoice, FormatChoice, PrecisionChoice, settings};
 use sstem_core::{check_aggression, check_window};
-use sstem_runtime::{Device, DeviceRequest, Precision};
-
-use crate::settings;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -155,8 +151,7 @@ pub enum CacheCommand {
     Clear,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum FormatArg {
     Wav,
     Flac,
@@ -166,7 +161,7 @@ pub enum FormatArg {
     M4a,
 }
 
-impl From<FormatArg> for Format {
+impl From<FormatArg> for FormatChoice {
     fn from(format: FormatArg) -> Self {
         match format {
             FormatArg::Wav => Self::Wav,
@@ -177,8 +172,7 @@ impl From<FormatArg> for Format {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum DeviceArg {
     Auto,
     Cuda,
@@ -186,32 +180,30 @@ pub enum DeviceArg {
     Cpu,
 }
 
-impl From<DeviceArg> for DeviceRequest {
+impl From<DeviceArg> for DeviceChoice {
     fn from(device: DeviceArg) -> Self {
         match device {
             DeviceArg::Auto => Self::Auto,
-            DeviceArg::Cuda => Self::Forced(Device::Cuda),
-            DeviceArg::Coreml => Self::Forced(Device::CoreMl),
-            DeviceArg::Cpu => Self::Forced(Device::Cpu),
+            DeviceArg::Cuda => Self::Cuda,
+            DeviceArg::Coreml => Self::Coreml,
+            DeviceArg::Cpu => Self::Cpu,
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum PrecisionArg {
     Auto,
     Fp32,
     Fp16,
 }
 
-impl PrecisionArg {
-    /// `None` lets the runtime pick per device (P7).
-    pub fn precision(self) -> Option<Precision> {
-        match self {
-            Self::Auto => None,
-            Self::Fp32 => Some(Precision::Fp32),
-            Self::Fp16 => Some(Precision::Fp16),
+impl From<PrecisionArg> for PrecisionChoice {
+    fn from(precision: PrecisionArg) -> Self {
+        match precision {
+            PrecisionArg::Auto => Self::Auto,
+            PrecisionArg::Fp32 => Self::Fp32,
+            PrecisionArg::Fp16 => Self::Fp16,
         }
     }
 }

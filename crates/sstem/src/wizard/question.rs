@@ -2,9 +2,10 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use sstem_batch::settings;
+
 use crate::cli::parse_aggression;
 use crate::inputs::{self, Source};
-use crate::settings;
 
 /// What a question is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

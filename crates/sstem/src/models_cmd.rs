@@ -5,6 +5,7 @@ use std::io;
 use std::path::Path;
 
 use comfy_table::{ColumnConstraint, Table};
+use sstem_batch::PrecisionChoice;
 use sstem_runtime::{
     Cache, Error, Event, Host, ModelEntry, Registry, UnsupportedModel, gpu, models,
 };
@@ -47,8 +48,13 @@ fn pull(
         registry: registry.clone(),
         gpu: gpu::detect(),
     };
-    host.pull(cache, &model.id, precision.precision(), events)
-        .map_err(|e| exit::runtime_error(&e))?;
+    host.pull(
+        cache,
+        &model.id,
+        PrecisionChoice::from(precision).precision(),
+        events,
+    )
+    .map_err(|e| exit::runtime_error(&e))?;
     let models = infos(cache, registry, Some(&model.id));
     Ok(report(ModelsAction::Pull, models, None))
 }

@@ -371,6 +371,16 @@ pub enum Event {
     },
 }
 
+impl From<sstem_runtime::SourceMeta> for SourceInfo {
+    fn from(meta: sstem_runtime::SourceMeta) -> Self {
+        Self {
+            url: meta.url,
+            title: meta.title,
+            duration: meta.duration,
+        }
+    }
+}
+
 impl From<sstem_runtime::Event> for Event {
     fn from(event: sstem_runtime::Event) -> Self {
         use sstem_runtime::Event as E;

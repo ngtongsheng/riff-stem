@@ -2,13 +2,12 @@
 
 use std::path::PathBuf;
 
-use sstem_core::Options;
+use sstem_batch::settings::{self, Setting, Settings};
 use sstem_runtime::Registry;
 
 use crate::cli::SeparateArgs;
 use crate::contract::{ErrorInfo, ErrorKind};
 use crate::exit;
-use crate::settings::{self, Setting, Settings};
 
 /// What a run does: the savable choices plus what only this run takes.
 #[derive(Debug)]
@@ -27,8 +26,8 @@ pub fn prepare(args: SeparateArgs) -> Result<RunOptions, ErrorInfo> {
     if apply.is_none() && save_as.is_none() {
         return Ok(merge(args, None));
     }
-    let path = settings::file_path()?;
-    let mut settings = settings::load(&path)?;
+    let path = settings::file_path().map_err(|e| exit::batch_error(&e))?;
+    let mut settings = settings::load(&path).map_err(|e| exit::batch_error(&e))?;
     let applied = match apply {
         Some(name) => Some(named(&settings, &name)?),
         None => None,
@@ -36,7 +35,7 @@ pub fn prepare(args: SeparateArgs) -> Result<RunOptions, ErrorInfo> {
     let options = merge(args, applied);
     if let Some(name) = save_as {
         settings.presets.insert(name, savable(&options.setting)?);
-        settings::save(&path, &settings)?;
+        settings::save(&path, &settings).map_err(|e| exit::batch_error(&e))?;
     }
     Ok(options)
 }
@@ -74,7 +73,7 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
         inputs: args.inputs,
         setting: Setting {
             out: args.out.or(base.out),
-            format: args.format.unwrap_or(base.format),
+            format: args.format.map_or(base.format, Into::into),
             model: model.unwrap_or(base.model),
             stems: args.stems.or(base.stems),
             overlap: args.overlap.or(base.overlap),
@@ -84,8 +83,8 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
             tta: args.tta || base.tta,
             post_process: args.post_process || base.post_process,
             no_normalize: args.no_normalize || base.no_normalize,
-            device: args.device.unwrap_or(base.device),
-            precision: args.precision.unwrap_or(base.precision),
+            device: args.device.map_or(base.device, Into::into),
+            precision: args.precision.map_or(base.precision, Into::into),
         },
         sample: args.sample,
         force: args.force,
@@ -101,17 +100,10 @@ fn savable(setting: &Setting) -> Result<Setting, ErrorInfo> {
     let model = registry
         .find(&setting.model)
         .map_err(|e| exit::runtime_error(&e))?;
-    let options = Options {
-        stems: setting.stems.clone(),
-        overlap: setting.overlap,
-        denoise: setting.denoise,
-        window: setting.window,
-        aggression: setting.aggression,
-        tta: setting.tta,
-        post_process: setting.post_process,
-        ..Options::default()
-    };
-    options.check(model).map_err(|e| exit::core_error(&e))?;
+    setting
+        .options()
+        .check(model)
+        .map_err(|e| exit::core_error(&e))?;
     let out = setting
         .out
         .as_ref()
@@ -132,9 +124,10 @@ fn savable(setting: &Setting) -> Result<Setting, ErrorInfo> {
 #[cfg(test)]
 mod tests {
     use clap::Parser;
+    use sstem_batch::{DeviceChoice, FormatChoice, PrecisionChoice};
 
     use super::*;
-    use crate::cli::{Cli, Command, DeviceArg, FormatArg, PrecisionArg};
+    use crate::cli::{Cli, Command};
 
     fn args(flags: &[&str]) -> SeparateArgs {
         let argv = [&["sstem", "separate", "song.wav"][..], flags].concat();
@@ -147,7 +140,7 @@ mod tests {
     fn saved() -> Setting {
         Setting {
             out: Some(PathBuf::from("saved-out")),
-            format: FormatArg::Flac,
+            format: FormatChoice::Flac,
             model: "fast".to_owned(),
             stems: Some(vec!["vocals".to_owned()]),
             overlap: Some(0.5),
@@ -157,8 +150,8 @@ mod tests {
             tta: true,
             post_process: true,
             no_normalize: true,
-            device: DeviceArg::Cpu,
-            precision: PrecisionArg::Fp32,
+            device: DeviceChoice::Cpu,
+            precision: PrecisionChoice::Fp32,
         }
     }
 
@@ -194,13 +187,13 @@ mod tests {
         ];
         let expected = Setting {
             out: Some(PathBuf::from("o")),
-            format: FormatArg::Mp3,
+            format: FormatChoice::Mp3,
             stems: Some(vec!["instrumental".to_owned()]),
             overlap: Some(0.1),
             window: Some(1024),
             aggression: Some(-100),
-            device: DeviceArg::Auto,
-            precision: PrecisionArg::Fp16,
+            device: DeviceChoice::Auto,
+            precision: PrecisionChoice::Fp16,
             ..saved()
         };
         assert_eq!(merge(args(&flags), Some(saved())).setting, expected);

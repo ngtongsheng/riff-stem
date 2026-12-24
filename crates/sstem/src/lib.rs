@@ -12,13 +12,9 @@ mod inputs;
 mod interrupt;
 mod models_cmd;
 pub mod output;
-mod progress;
 mod progress_bars;
 mod run_options;
-mod sanitize;
 mod separate_cmd;
-mod settings;
-mod sidecar;
 mod table;
 mod wizard;
 

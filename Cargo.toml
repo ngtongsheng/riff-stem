@@ -10,6 +10,7 @@ repository = "https://github.com/ngtongsheng/sstem"
 
 # Versions let each crate publish on its own; paths keep the workspace build local (D1).
 [workspace.dependencies]
+sstem-batch = { path = "crates/sstem-batch", version = "0.1.0" }
 sstem-core = { path = "crates/sstem-core", version = "0.1.0" }
 sstem-dsp = { path = "crates/sstem-dsp", version = "0.1.0" }
 sstem-engine = { path = "crates/sstem-engine", version = "0.1.0" }

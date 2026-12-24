@@ -1,5 +1,9 @@
 /target
 /scratch
+/app/node_modules
+/app/dist
+/app/src-tauri/target
+/app/src-tauri/gen
 .venv/
 __pycache__/
 *.onnx

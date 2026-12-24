@@ -1,0 +1,27 @@
+[package]
+name = "stem-app"
+description = "Stem desktop app for sstem"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ngtongsheng/sstem"
+publish = false
+
+# Its own workspace: the root one is checked on Linux and macOS and built by `dist` (D2).
+[workspace]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+sstem-batch = { path = "../../crates/sstem-batch" }
+sstem-core = { path = "../../crates/sstem-core" }
+sstem-runtime = { path = "../../crates/sstem-runtime", default-features = false, features = ["managed-tools"] }
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2"

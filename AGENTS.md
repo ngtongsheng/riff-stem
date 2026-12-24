@@ -16,6 +16,7 @@ Shortcuts: `docs/debt.md`.
 | `crates/sstem-core` | `sstem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
 | `crates/sstem-batch` | `sstem-batch` | one input at a time through one loaded model: URL fetch, sidecars, `settings.json`. Shared by the CLI and the app |
 | `crates/sstem` | `sstem` | the CLI binary: commands, JSON contract, exit codes |
+| `app` | `stem-app` | the Windows desktop app "Stem": React and Vite in `src/`, Tauri in `src-tauri/`, its own Cargo workspace and lockfile |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
 | `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |
 
@@ -24,6 +25,9 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
 ## Checks
 - `bash scripts/check.sh` before every commit: `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`. CI runs it on Linux, Windows, macOS.
+- On Windows with `CI` unset it ends with `bash scripts/check-app.sh`: `cargo fmt`, clippy and tests in
+  `app/src-tauri`, and Biome, typecheck, tests and build in `app/`. CI does not check the app yet.
+  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273).
 - `unsafe` is forbidden workspace-wide. Fix lint causes; never silence lints to pass.
 - Version-sensitive crates (`ort`, `symphonia`, `rubato`, `realfft`, `clap`): read the resolved version's docs
   (docs.rs or `cargo doc`) before use. `ort` is pinned to `=2.0.0-rc.15`.

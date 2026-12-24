@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Stem</title>
+  <rect width="1024" height="1024" rx="224" fill="#16211e"/>
+  <rect x="192" y="304" width="640" height="160" rx="56" fill="#ffcb52"/>
+  <rect x="192" y="560" width="480" height="160" rx="56" fill="#93d3bd"/>
+</svg>

@@ -11,3 +11,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ORT_DYLIB_PATH="$(cargo run -q -p sstem-runtime --example ort-path)"
 export ORT_DYLIB_PATH
 cargo test --workspace
+# The app builds on Windows only for now, and CI does not check it yet (D3).
+if [ "${OS:-}" = Windows_NT ] && [ -z "${CI:-}" ]; then
+  bash scripts/check-app.sh
+fi

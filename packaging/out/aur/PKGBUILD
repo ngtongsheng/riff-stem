@@ -1,0 +1,21 @@
+# Maintainer: ngtongsheng
+pkgname=riff-stem-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Agent-first CLI that splits songs into stems'
+arch=('x86_64')
+url='https://github.com/ngtongsheng/riff-stem'
+license=('MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc' 'yt-dlp' 'deno')
+provides=('riff-stem')
+conflicts=('riff-stem')
+options=('!strip' '!debug')
+source_x86_64=("$pkgname-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/riff-stem-packaged-x86_64-unknown-linux-gnu.tar.gz")
+sha256sums_x86_64=('d20b76ca8c52d6507cf7458269286cacf3e652808ee0f2652bac927913e3e4a2')
+
+package() {
+  cd "$srcdir/riff-stem-packaged-x86_64-unknown-linux-gnu"
+  install -Dm755 riff-stem "$pkgdir/usr/bin/riff-stem"
+  install -Dm644 SKILL.md "$pkgdir/usr/share/riff-stem/SKILL.md"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE-APACHE LICENSE-MIT
+}

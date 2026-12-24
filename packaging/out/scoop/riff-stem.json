@@ -1,0 +1,31 @@
+{
+    "version": "0.1.0",
+    "description": "Agent-first CLI that splits songs into stems.",
+    "homepage": "https://github.com/ngtongsheng/riff-stem",
+    "license": "MIT|Apache-2.0",
+    "depends": [
+        "deno",
+        "yt-dlp"
+    ],
+    "suggest": {
+        "vcredist": "extras/vcredist2022"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/ngtongsheng/riff-stem/releases/download/v0.1.0/riff-stem-packaged-x86_64-pc-windows-msvc.zip",
+            "hash": "d854b9c4b35000ecba8cc2a5523dccc39cdd2f5acd3e808d34d724c442bec537"
+        }
+    },
+    "bin": "riff-stem.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ngtongsheng/riff-stem/releases/download/v$version/riff-stem-packaged-x86_64-pc-windows-msvc.zip",
+                "hash": {
+                    "url": "$url.sha256"
+                }
+            }
+        }
+    }
+}

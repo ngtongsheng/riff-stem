@@ -25,6 +25,16 @@ Windows (x86-64), in PowerShell:
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/download/v0.1.0/riff-stem-installer.ps1 | iex"
 ```
 
+Package managers, once published (the owner submits these after v0.1.0):
+
+```sh
+winget install ngtongsheng.riff-stem
+scoop bucket add riff-stem https://github.com/ngtongsheng/scoop-bucket
+scoop install riff-stem
+brew install ngtongsheng/tap/riff-stem
+yay -S riff-stem-bin
+```
+
 With a current stable Rust toolchain:
 
 ```sh

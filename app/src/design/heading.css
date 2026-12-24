@@ -1,0 +1,13 @@
+.ui-heading {
+  margin: 0;
+}
+
+.ui-heading-page {
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+}
+
+.ui-heading-section {
+  font-size: var(--text-label);
+  font-weight: var(--weight-section);
+}

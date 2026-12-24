@@ -1,0 +1,30 @@
+.ui-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-tight);
+  height: var(--size-control);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.ui-button-black {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.ui-button-quiet {
+  /* The board's Settings button keeps room for a ring, which makes it 4px wider. */
+  border: 2px solid transparent;
+  background: var(--neutral);
+}
+
+.ui-button:disabled {
+  background: var(--track);
+  color: var(--ink-disabled);
+}

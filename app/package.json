@@ -6,10 +6,12 @@
   "packageManager": "pnpm@12.16.1",
   "scripts": {
     "dev": "vite",
+    "gallery": "vite --port 5298 --strictPort --bypass-lock --open /gallery.html",
     "build": "tsc -b && vite build",
     "check": "biome check .",
+    "check:design": "node scripts/check-design.mjs",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --reporter=verbose",
     "tauri": "tauri"
   },
   "dependencies": {

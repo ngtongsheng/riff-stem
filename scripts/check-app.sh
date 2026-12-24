@@ -8,6 +8,7 @@ fi
 cargo fmt --manifest-path app/src-tauri/Cargo.toml --check
 pnpm --dir app install --frozen-lockfile
 pnpm --dir app check
+pnpm --dir app check:design
 pnpm --dir app typecheck
 pnpm --dir app test
 # Before the Rust checks: `tauri::generate_context!` embeds app/dist.

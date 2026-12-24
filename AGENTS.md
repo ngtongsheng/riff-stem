@@ -6,6 +6,7 @@ stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory
 
 Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`.
+Read `docs/design.md` before any change in `app/`.
 
 ## Layout
 | Path | Crate | Holds |

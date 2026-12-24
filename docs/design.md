@@ -1,0 +1,78 @@
+# Design rules
+
+Read before any change in `app/`. The look lives in code: tokens in `app/src/design/tokens.css`, parts in
+`app/src/design/`, every part in every state in the gallery (`app/gallery.html`). The approved screens in
+`~/friday/docs/8-riff-stem/programs/3-app-and-sing/assets/design/` are the reference for look and behaviour; the code
+wins once it ships. The style base is riff-mix's design system; where they differ, the screens win.
+
+## Principles
+- One main action per card, black. Every other button is grey or only an icon.
+- All controls are 44 px high with 12 px corners.
+- A state shows as a picture: a coloured badge of fixed width and a progress bar. No percentages, no times, no captions.
+- Colour means something: it marks a status or a stem lane. Grounds and bars are neutral.
+- A control that cannot act yet is grey with `--ink-disabled`, not hidden.
+- Font is Bricolage Grotesque Variable from the npm package, never a web URL.
+- Reduced motion stops movement, never the state change.
+
+## Tokens (`app/src/design/tokens.css`)
+Use `var(--name)` outside `app/src/design/`. A screen's own layout length or width is a token too.
+
+| Role | Tokens |
+|---|---|
+| Text | `--ink`, `--ink-disabled` |
+| Grounds | `--page`, `--surface` (cards), `--neutral` (quiet buttons), `--group` (rows on a card), `--track` |
+| Status | `--status-downloading`, `--status-splitting`, `--status-done`, `--danger`; Ready uses `--track` |
+| Over other content | `--wave-faded`, `--scrim` |
+| Type | `--font-app`; `--text-badge` 12, `--text-label` 13, `--text-title` 22 px; `--weight-label` 700, `--weight-section` 750, `--weight-title` 800 |
+| Sizes | `--size-control` 44, `--size-bar` 10 px |
+| Corners | `--radius-bar` 4, `--radius-control` 12, `--radius-group` 16, `--radius-card` 20 px, `--radius-pill` |
+| Spacing | `--gap-tight` 8, `--gap-wide` 12, `--pad-card` 16 px |
+| Motion | `--motion-slide`, `--motion-sweep`; 0 ms under reduced motion |
+
+A part's own dimensions (the 112 x 26 badge) stay in its CSS; they become a token when a second file needs them.
+
+## Parts (`app/src/design/`)
+One file per part, its CSS in a file of the same name. The gallery shows each one.
+
+| Job | Part | Main props |
+|---|---|---|
+| Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
+| Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled` |
+| Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18 |
+| Minimise, maximise, close the window | `WindowButton` | `icon`, `label`, `onClick` |
+| Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card) |
+| Card title, section name | `Heading` | `level`: page, section |
+| Song status | `Badge` | `tone`: `StatusTone` |
+| How far a song or a save is | `ProgressBar` | `label`, `tone`: `StatusTone` or saving; `value` 0 to 1, left out while unknown |
+| Play a song | `PlayButton` | `playing`, `label`, `disabled` |
+
+Not parts: `base.css` (page ground, font, focus ring; each part imports it), `class-names.ts`, `status-tone.ts`.
+
+## Adding a part
+1. Write `app/src/design/<name>.tsx` with `<name>.css`. Export one capitalised component. Import `base.css`. Colours, fonts
+   and shared sizes come from tokens.
+2. Add its states to `app/src/gallery/` (`controls.tsx` for what is pressed, `boxes.tsx` for what holds or shows) and
+   register it in `app/src/gallery/parts.ts`.
+3. Run `pnpm --dir app test`: `parts.test.ts` fails when a part exported from `design/` has no gallery section, or a
+   section has no part.
+4. Check the gallery at `pnpm --dir app gallery`, section by section: `gallery.html?section=<Name>`.
+5. Add the part to the table above.
+
+## Do
+- Compose screens from parts. CSS beside a screen is layout only.
+- Extend a part when it needs a new state, and show that state in the gallery first.
+- Use a token for every colour, font, length and motion time outside `design/`.
+
+## Do not
+- No raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>` or `<progress>` in a screen.
+- No ignore comments for `check:design`. A needed value becomes a token.
+- No second copy of a part's CSS, and no screen styling that overrides a part's look.
+- No generic AI look: no purple gradients, no glass blur, no emoji as icons.
+- No Storybook, no CSS framework, no token build step.
+
+## Checks
+- `pnpm --dir app check:design` (run by `bash scripts/check-app.sh`): everywhere outside `design/` it finds colour
+  literals, `font-size` and `font-family`. Outside `design/` and `gallery/` it also finds `px`, `rem` and `em` lengths
+  (bare numbers in a TSX style count) and raw controls. Tests: `app/scripts/check-design.test.mjs`.
+- `pnpm --dir app test`: includes the gallery coverage test.
+- `pnpm --dir app check` (Biome), `typecheck` and `build`, all in `scripts/check-app.sh`.

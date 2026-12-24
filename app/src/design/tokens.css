@@ -1,0 +1,61 @@
+/* Visual values that parts and screens share, named by role. scripts/check-design.mjs keeps colours, fonts and lengths
+   out of the rest of src/; a part's own dimensions stay in its CSS. */
+
+:root {
+  /* Text */
+  --ink: #16211e;
+  --ink-disabled: #8b9691;
+
+  /* Grounds */
+  --page: #f1f3f1;
+  --surface: #ffffff;
+  --neutral: #e6ebe8; /* quiet buttons */
+  --group: #eef2ef; /* a group of rows on a card */
+  --track: #dfe5e1; /* progress track, the Ready badge and disabled controls */
+
+  /* Status */
+  --status-downloading: #ffcb52;
+  --status-splitting: #a9c6f5;
+  --status-done: #1c7a58;
+  --danger: #b3341a;
+
+  /* Over other content */
+  --wave-faded: rgb(22 33 30 / 38%);
+  --scrim: rgb(22 33 30 / 50%);
+
+  /* Type */
+  --font-app: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --text-badge: 12px;
+  --text-label: 13px;
+  --text-title: 22px;
+  --weight-label: 700;
+  --weight-section: 750;
+  --weight-title: 800;
+
+  /* Sizes */
+  --size-control: 44px;
+  --size-bar: 10px;
+
+  /* Corners */
+  --radius-bar: 4px;
+  --radius-control: 12px;
+  --radius-group: 16px;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --gap-tight: 8px;
+  --gap-wide: 12px;
+  --pad-card: 16px;
+
+  /* Motion */
+  --motion-slide: 220ms; /* a progress fill moving to a new value */
+  --motion-sweep: 1200ms; /* one pass of an indeterminate bar */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-slide: 0ms;
+    --motion-sweep: 0ms;
+  }
+}

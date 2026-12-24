@@ -1,0 +1,19 @@
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ui-card-surface {
+  gap: var(--gap-wide);
+  padding: var(--pad-card);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ui-card-group {
+  padding: 4px 12px;
+  border-radius: var(--radius-group);
+  background: var(--group);
+}

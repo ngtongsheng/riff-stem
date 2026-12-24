@@ -1,0 +1,59 @@
+.ui-progress {
+  --progress-fill: var(--track);
+
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--size-bar);
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-bar);
+  background: var(--track);
+}
+
+.ui-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.ui-progress::-webkit-progress-value {
+  border-radius: var(--radius-bar);
+  background: var(--progress-fill);
+  transition: inline-size var(--motion-slide) ease-out;
+}
+
+.ui-progress-downloading {
+  --progress-fill: var(--status-downloading);
+}
+
+.ui-progress-splitting {
+  --progress-fill: var(--status-splitting);
+}
+
+.ui-progress-done {
+  --progress-fill: var(--status-done);
+}
+
+.ui-progress-failed {
+  --progress-fill: var(--danger);
+}
+
+.ui-progress-saving {
+  --progress-fill: var(--ink);
+}
+
+/* A third of the bar passes over the track; with reduced motion it rests in the middle. */
+.ui-progress:indeterminate {
+  background: linear-gradient(var(--progress-fill), var(--progress-fill)) 50% 0 / 33% 100% no-repeat var(--track);
+  animation: ui-progress-sweep var(--motion-sweep) linear infinite;
+}
+
+@keyframes ui-progress-sweep {
+  from {
+    background-position-x: -50%;
+  }
+
+  to {
+    background-position-x: 150%;
+  }
+}

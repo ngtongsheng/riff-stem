@@ -1,0 +1,108 @@
+/* The gallery's own layout. Parts get nothing from here. */
+
+.gallery-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-tight);
+  padding: 16px 24px 0;
+}
+
+.gallery-nav a {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: inherit;
+  font-size: var(--text-label);
+  text-decoration: none;
+}
+
+.gallery-nav a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.gallery-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+.gallery-main :is(h1, section > h2, p) {
+  margin: 0 0 12px;
+}
+
+.gallery-main h1 {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.gallery-main section > h2 {
+  font-size: var(--text-label);
+}
+
+.gallery-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.gallery-ground-surface {
+  padding: var(--pad-card);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.gallery-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-tight);
+  min-width: 0;
+  margin: 0;
+}
+
+.gallery-state figcaption {
+  font-size: var(--text-badge);
+}
+
+/* For parts that take their container's width. */
+.gallery-state-stretch {
+  align-items: stretch;
+}
+
+.gallery-swatch {
+  height: 56px;
+  border: 1px solid var(--ink-disabled);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gallery-swatch > div {
+  height: 100%;
+}
+
+.gallery-sample {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.gallery-sample code {
+  flex: none;
+  width: 240px;
+  font-size: var(--text-label);
+}
+
+.gallery-length {
+  height: 14px;
+  background: var(--ink);
+}
+
+.gallery-corner {
+  width: 120px;
+  height: 56px;
+  background: var(--ink);
+}

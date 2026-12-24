@@ -55,6 +55,9 @@ pub struct Key {
     tta: bool,
     #[serde(default)]
     post_process: bool,
+    /// Absent in sidecars written before `--no-normalize` existed.
+    #[serde(default)]
+    no_normalize: bool,
     /// Absent in sidecars written before `--sample` existed.
     #[serde(default)]
     sample: bool,
@@ -80,6 +83,7 @@ impl Key {
             aggression: options.aggression,
             tta: options.tta,
             post_process: options.post_process,
+            no_normalize: options.no_normalize,
             sample,
             format: match options.format {
                 Format::Wav => "wav",
@@ -252,6 +256,7 @@ mod tests {
         fields.remove("aggression");
         fields.remove("tta");
         fields.remove("post_process");
+        fields.remove("no_normalize");
         fields.remove("sample");
         let old: Key = serde_json::from_value(json).unwrap();
         assert!(old.matches(&key(None)));

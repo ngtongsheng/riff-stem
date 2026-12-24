@@ -34,6 +34,9 @@ pub struct Setting {
     pub tta: bool,
     #[serde(default)]
     pub post_process: bool,
+    /// Absent in files written before it existed.
+    #[serde(default)]
+    pub no_normalize: bool,
     pub device: DeviceArg,
     pub precision: PrecisionArg,
 }
@@ -52,6 +55,7 @@ impl Default for Setting {
             aggression: None,
             tta: false,
             post_process: false,
+            no_normalize: false,
             device: DeviceArg::Auto,
             precision: PrecisionArg::Auto,
         }
@@ -261,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn a_setting_saved_before_the_vr_options_loads_with_their_defaults() {
+    fn a_setting_saved_before_the_newer_options_loads_with_their_defaults() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(FILE);
         let old = r#"{"version": 1, "presets": {"kara": {"out": null, "format": "wav", "model": "best",

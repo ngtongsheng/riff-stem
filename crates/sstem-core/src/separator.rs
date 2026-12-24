@@ -38,6 +38,8 @@ pub struct Options {
     pub tta: bool,
     /// Give long passages that belong wholly to the model's own stem to it without leftovers; VR models only.
     pub post_process: bool,
+    /// Keep the stems at the input's level instead of scaling peaks above 0.9 down to it. FLAC still clips above 1.0.
+    pub no_normalize: bool,
     pub format: Format,
     /// `None`: `Cache::from_env()`.
     pub cache: Option<Cache>,
@@ -57,6 +59,7 @@ impl Default for Options {
             aggression: None,
             tta: false,
             post_process: false,
+            no_normalize: false,
             format: Format::Wav,
             cache: None,
         }
@@ -98,12 +101,12 @@ enum Method {
 }
 
 impl Method {
-    fn split(&self, input: &Pcm, stage: ModelStage) -> Result<[Pcm; 2]> {
+    fn split(&self, input: &Pcm, no_normalize: bool, stage: ModelStage) -> Result<[Pcm; 2]> {
         match self {
-            Self::Chunks(scheme) => {
-                scheme.split(input, |plan, audio| pipeline::demix(plan, audio, stage))
-            }
-            Self::Vr(vr) => vr.split(input, stage),
+            Self::Chunks(scheme) => scheme.split(input, no_normalize, |plan, audio| {
+                pipeline::demix(plan, audio, stage)
+            }),
+            Self::Vr(vr) => vr.split(input, no_normalize, stage),
         }
     }
 }
@@ -116,6 +119,7 @@ pub struct Separator {
     names: [String; 2],
     keep: [bool; 2],
     batch: usize,
+    no_normalize: bool,
     format: Format,
     placement: Option<(Device, Precision)>,
 }
@@ -158,7 +162,7 @@ impl Separator {
     }
 
     /// A separator around any [`Network`]; `stems` are the model's two stem names, network stem first. Uses
-    /// `options.stems`, `options.format` and the method options only.
+    /// `options.stems`, `options.format`, `options.no_normalize` and the method options only.
     pub fn with_network(
         network: Box<dyn Network>,
         chunk: &ChunkParams,
@@ -184,6 +188,7 @@ impl Separator {
             names,
             keep: keep(stems, options.stems.as_deref())?,
             batch: batch.max(1),
+            no_normalize: options.no_normalize,
             format: options.format,
             placement: None,
         })
@@ -231,6 +236,7 @@ impl Separator {
             network,
             method,
             batch,
+            no_normalize,
             ..
         } = self;
         let stage = ModelStage {
@@ -239,7 +245,7 @@ impl Separator {
             progress: &mut *progress,
             cancel,
         };
-        let separated = method.split(pcm, stage)?;
+        let separated = method.split(pcm, *no_normalize, stage)?;
         progress(1.0);
         Ok(separated
             .into_iter()

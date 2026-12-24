@@ -95,16 +95,26 @@ impl Vr {
         })
     }
 
-    /// The network's stem and what it leaves, each as long as `input` and peak-normalised.
-    pub(crate) fn split(&self, input: &Pcm, stage: ModelStage) -> Result<[Pcm; 2]> {
+    /// The network's stem and what it leaves, each as long as `input` and peak-normalised unless `no_normalize`.
+    pub(crate) fn split(
+        &self,
+        input: &Pcm,
+        no_normalize: bool,
+        stage: ModelStage,
+    ) -> Result<[Pcm; 2]> {
         let len = input.frames();
         let spec = self.spectrogram(input)?;
         let mask = self.mask(&spec, stage)?;
         // A long song's spectrograms take hundreds of megabytes each, so each one goes as soon as it is used.
-        let first = self.stem(mask.primary(&spec)?, len)?;
+        let mut first = self.stem(mask.primary(&spec)?, len)?;
         let rest = mask.secondary(&spec)?;
         drop((spec, mask));
-        let second = self.stem(rest, len)?;
+        let mut second = self.stem(rest, len)?;
+        // The input is never scaled here, so without this step the stems are at its level.
+        if !no_normalize {
+            normalise(&mut first);
+            normalise(&mut second);
+        }
         Ok([first, second])
     }
 
@@ -192,7 +202,6 @@ impl Vr {
         for channel in &mut stem.channels {
             channel.resize(len, 0.0);
         }
-        normalise(&mut stem);
         Ok(stem)
     }
 }

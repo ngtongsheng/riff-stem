@@ -49,15 +49,17 @@ impl Scheme {
         })
     }
 
-    /// The model's stem and the residual, each peak-normalised. `demix` runs the chunk loop.
+    /// The model's stem and the residual, each peak-normalised, or at the input's level with `no_normalize`. `demix`
+    /// runs the chunk loop.
     pub(crate) fn split(
         &self,
         input: &Pcm,
+        no_normalize: bool,
         demix: impl FnOnce(&ChunkPlan, &[&[f32]]) -> Result<Vec<Vec<f32>>>,
     ) -> Result<[Pcm; 2]> {
         let len = input.frames();
         let mut mix = input.clone();
-        normalise(&mut mix);
+        let gain = normalise(&mut mix);
         let (first, compensate) = match self {
             Self::Roformer(chunks) => {
                 let size = chunks.chunk_size();
@@ -75,7 +77,9 @@ impl Scheme {
             Self::Mdx { chunks, compensate } => {
                 let audio = [mix.channels[0].as_slice(), mix.channels[1].as_slice()];
                 let out = demix(&chunks.plan(len), &audio)?;
-                (stereo(out, len, peak(input)), *compensate)
+                // audio-separator's scaling, which puts the stem at another level than the mix unless the peak is 1.
+                let level = if no_normalize { 1.0 } else { peak(input) };
+                (stereo(out, len, level), *compensate)
             }
         };
         let mut second = Pcm {
@@ -88,8 +92,14 @@ impl Scheme {
             }),
         };
         let mut first = first;
-        normalise(&mut first);
-        normalise(&mut second);
+        if no_normalize {
+            // Both stems are at the scaled mix's level here.
+            scale(&mut first, gain.recip());
+            scale(&mut second, gain.recip());
+        } else {
+            normalise(&mut first);
+            normalise(&mut second);
+        }
         Ok([first, second])
     }
 }
@@ -113,11 +123,17 @@ fn peak(pcm: &Pcm) -> f32 {
         .fold(0.0, |m, x| m.max(x.abs()))
 }
 
-/// Scales audio louder than [`PEAK`] down to it.
-pub(crate) fn normalise(pcm: &mut Pcm) {
+/// Scales audio louder than [`PEAK`] down to it and returns the gain it applied.
+pub(crate) fn normalise(pcm: &mut Pcm) -> f32 {
     let peak = peak(pcm);
-    if peak > PEAK {
-        let gain = PEAK / peak;
-        pcm.channels.iter_mut().flatten().for_each(|x| *x *= gain);
+    if peak <= PEAK {
+        return 1.0;
     }
+    let gain = PEAK / peak;
+    scale(pcm, gain);
+    gain
+}
+
+fn scale(pcm: &mut Pcm, gain: f32) {
+    pcm.channels.iter_mut().flatten().for_each(|x| *x *= gain);
 }

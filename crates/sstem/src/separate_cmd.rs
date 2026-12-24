@@ -38,6 +38,7 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
             aggression: setting.aggression,
             tta: setting.tta,
             post_process: setting.post_process,
+            no_normalize: setting.no_normalize,
             format: setting.format.into(),
             ..Options::default()
         },

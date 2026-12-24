@@ -83,6 +83,7 @@ fn merge(args: SeparateArgs, saved: Option<Setting>) -> RunOptions {
             aggression: args.aggression.or(base.aggression),
             tta: args.tta || base.tta,
             post_process: args.post_process || base.post_process,
+            no_normalize: args.no_normalize || base.no_normalize,
             device: args.device.unwrap_or(base.device),
             precision: args.precision.unwrap_or(base.precision),
         },
@@ -155,6 +156,7 @@ mod tests {
             aggression: Some(-5),
             tta: true,
             post_process: true,
+            no_normalize: true,
             device: DeviceArg::Cpu,
             precision: PrecisionArg::Fp32,
         }
@@ -205,12 +207,18 @@ mod tests {
     }
 
     #[test]
-    fn the_vr_flags_are_off_without_a_value_and_turn_on_by_flag() {
-        let flags = ["--tta", "--post-process", "--aggression=-5"];
+    fn switches_are_off_by_default_and_turn_on_by_flag() {
+        let flags = [
+            "--tta",
+            "--post-process",
+            "--no-normalize",
+            "--aggression=-5",
+        ];
         let expected = Setting {
             aggression: Some(-5),
             tta: true,
             post_process: true,
+            no_normalize: true,
             ..Setting::default()
         };
         assert_eq!(merge(args(&flags), None).setting, expected);

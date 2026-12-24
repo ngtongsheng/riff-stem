@@ -437,6 +437,35 @@ fn another_format_reruns() {
 }
 
 #[test]
+fn no_normalize_reruns_and_keeps_the_level() {
+    let dir = TempDir::new().unwrap();
+    let a = dir.path().join("a.wav");
+    let spec = hound::WavSpec {
+        channels: 2,
+        sample_rate: 44_100,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut writer = hound::WavWriter::create(&a, spec).unwrap();
+    for i in 0..1_400 {
+        writer.write_sample((i as f32 * 0.05).sin()).unwrap();
+    }
+    writer.finalize().unwrap();
+    let vocals_peak = || {
+        hound::WavReader::open(dir.path().join("out/a.vocals.wav"))
+            .unwrap()
+            .samples::<f32>()
+            .fold(0.0f32, |peak, x| peak.max(x.unwrap().abs()))
+    };
+
+    assert_separated(dir.path(), &[text(&a)]);
+    assert!((vocals_peak() - 0.9).abs() < 1e-3, "{}", vocals_peak());
+    assert_separated(dir.path(), &[text(&a), "--no-normalize"]);
+    assert!((vocals_peak() - 1.0).abs() < 1e-3, "{}", vocals_peak());
+    assert_cached(dir.path(), &[text(&a), "--no-normalize"]);
+}
+
+#[test]
 fn another_vr_setting_reruns() {
     let dir = TempDir::new().unwrap();
     let a = song(dir.path(), "a.wav");

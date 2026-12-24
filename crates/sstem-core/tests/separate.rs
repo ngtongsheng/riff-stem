@@ -736,6 +736,110 @@ fn vr_options_are_rejected_on_other_models_and_outside_their_range() {
     }
 }
 
+// --- no_normalize ---
+
+/// [`signal`] scaled to a peak of `level`.
+fn signal_at(level: f32, len: usize) -> Pcm {
+    let mut pcm = signal(len);
+    let gain = level / peak(&pcm);
+    pcm.channels.iter_mut().flatten().for_each(|x| *x *= gain);
+    pcm
+}
+
+fn chunk_stems(params: &ChunkParams, no_normalize: bool, input: &Pcm) -> Vec<Pcm> {
+    let options = Options {
+        no_normalize,
+        ..Options::default()
+    };
+    let stems = Separator::with_network(Box::new(Fake::default()), params, &names(), 2, &options)
+        .unwrap()
+        .separate_pcm(input, &mut |_| {}, &CancellationToken::new())
+        .unwrap();
+    pcm_stems(stems)
+}
+
+/// The largest difference between `want` and the sum of `parts` over `range`.
+fn worst_error(want: &Pcm, parts: &[&Pcm], range: std::ops::Range<usize>) -> f32 {
+    let mut worst = 0.0f32;
+    for (c, channel) in want.channels.iter().enumerate() {
+        for i in range.clone() {
+            let sum: f32 = parts.iter().map(|part| part.channels[c][i]).sum();
+            worst = worst.max((sum - channel[i]).abs());
+        }
+    }
+    worst
+}
+
+fn mdx_params_without_compensation() -> ChunkParams {
+    let ChunkParams::Mdx(chunk) = mdx_params() else {
+        unreachable!("mdx_params is MDX-Net");
+    };
+    ChunkParams::Mdx(MdxChunk {
+        compensate: 1.0,
+        ..chunk
+    })
+}
+
+#[test]
+fn no_normalize_stems_add_back_to_the_input_at_every_level() {
+    for params in [roformer_params(), mdx_params_without_compensation()] {
+        for level in [0.5, 1.0, 1.5] {
+            let input = signal_at(level, LEN);
+            let stems = chunk_stems(&params, true, &input);
+            let error = worst_error(&input, &[&stems[0], &stems[1]], 0..LEN);
+            assert!(error < 1e-4, "{params:?} at {level}: {error}");
+        }
+    }
+}
+
+#[test]
+fn no_normalize_stems_follow_the_input_level() {
+    // The fake network is linear, so twice the input is twice each stem.
+    for params in [roformer_params(), mdx_params()] {
+        let quiet = chunk_stems(&params, true, &signal_at(0.5, LEN));
+        let loud = chunk_stems(&params, true, &signal_at(1.0, LEN));
+        for (quiet, loud) in quiet.iter().zip(&loud) {
+            let error = worst_error(loud, &[quiet, quiet], 0..LEN);
+            assert!(error < 1e-4, "{params:?}: {error}");
+        }
+    }
+    // Nothing is scaled at 0.5, so the Roformer stems are the default ones.
+    let quiet = signal_at(0.5, LEN);
+    assert_eq!(
+        chunk_stems(&roformer_params(), true, &quiet),
+        chunk_stems(&roformer_params(), false, &quiet)
+    );
+}
+
+#[test]
+fn default_stems_stay_under_the_ceiling() {
+    for params in [roformer_params(), mdx_params_without_compensation()] {
+        for stem in chunk_stems(&params, false, &signal_at(1.0, LEN)) {
+            assert!(peak(&stem) <= 0.9 + 1e-6, "{params:?}: {}", peak(&stem));
+        }
+    }
+}
+
+#[test]
+fn vr_no_normalize_stems_add_back_to_the_input() {
+    let input = signal_at(1.0, VR_LEN);
+    let with = |no_normalize| {
+        let options = Options {
+            aggression: Some(0),
+            no_normalize,
+            ..Options::default()
+        };
+        vr_stems(constant(0.95), "vocals", 2, &options, &input)
+    };
+    let middle = 200..VR_LEN - 200;
+    let kept = with(true);
+    let error = worst_error(&input, &[&kept[0], &kept[1]], middle.clone());
+    assert!(error < 1e-4, "{error}");
+    let default = with(false);
+    assert!(peak(&default[0]) <= 0.9 + 1e-6);
+    assert!(worst_error(&input, &[&default[0], &default[1]], middle) > 0.01);
+}
+
 // --- MDX-Net pipeline golden (D6: peak normalisation, compensate, second stem) ---
 
 fn read_f32(name: &str, len: usize) -> Vec<f32> {

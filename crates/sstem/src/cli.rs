@@ -75,6 +75,9 @@ pub struct SeparateArgs {
     /// only). Default: off.
     #[arg(long)]
     pub post_process: bool,
+    /// Keep the stems at the input's level instead of scaling loud ones down to a peak of 0.9. FLAC clips above 1.0.
+    #[arg(long)]
+    pub no_normalize: bool,
     /// Process only 30 s from the middle of the track; outputs are named `<name>.sample.<stem>.<ext>`.
     #[arg(long)]
     pub sample: bool,
@@ -93,7 +96,8 @@ pub struct SeparateArgs {
     /// Apply the settings saved under NAME; a flag given here wins over them.
     #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
     pub settings: Option<String>,
-    /// Save this run's output folder, format, model and its method settings, stems, device and precision as NAME.
+    /// Save this run's output folder, format, model and its method settings, stems, --no-normalize, device and
+    /// precision as NAME.
     #[arg(long, value_name = "NAME", value_parser = settings::parse_name)]
     pub save_as: Option<String>,
     /// Separate again even when matching outputs exist.

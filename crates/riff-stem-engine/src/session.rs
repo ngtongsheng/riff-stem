@@ -2,7 +2,10 @@ use std::path::Path;
 
 use ndarray::{Array4, ArrayView4, Ix4};
 use ort::{
-    session::{Session, builder::SessionBuilder},
+    session::{
+        Session,
+        builder::{AutoDevicePolicy, SessionBuilder},
+    },
     value::TensorRef,
 };
 
@@ -31,26 +34,7 @@ impl Engine {
     /// Loads `path` on `device`. A provider that cannot register is an error; there is no CPU fallback. Needs
     /// [`init`](crate::init) first.
     pub fn load(path: impl AsRef<Path>, device: Device, options: &Options) -> Result<Self> {
-        let mut builder =
-            Session::builder(&environment()?).map_err(ort_error("creating a session"))?;
-        if let Some(provider) = device.provider(options)? {
-            builder = builder.with_execution_providers([provider]).map_err(|e| {
-                Error::ProviderRegistration {
-                    device,
-                    source: ort::Error::new(e.message()),
-                }
-            })?;
-        }
-        if device == Device::DirectMl {
-            // DirectML needs sequential execution without the memory-pattern optimisation.
-            builder = builder
-                .with_memory_pattern(false)
-                .map_err(builder_error("configuring DirectML"))?;
-            builder = builder
-                .with_parallel_execution(false)
-                .map_err(builder_error("configuring DirectML"))?;
-        }
-        let session = builder
+        let session = session_builder(device, options)?
             .commit_from_file(path)
             .map_err(ort_error("loading the model"))?;
         let (inputs, outputs) = (session.inputs().len(), session.outputs().len());
@@ -86,6 +70,33 @@ impl Engine {
     }
 }
 
+/// A session builder that uses `device` and nothing else besides the CPU.
+fn session_builder(device: Device, options: &Options) -> Result<SessionBuilder> {
+    let mut builder = Session::builder(&environment()?).map_err(ort_error("creating a session"))?;
+    // ort's default policy adds CoreML on macOS to any session that names no provider, the CPU's included.
+    builder = builder
+        .with_auto_device(AutoDevicePolicy::PreferCPU)
+        .map_err(builder_error("turning off automatic device selection"))?;
+    if let Some(provider) = device.provider(options)? {
+        builder = builder.with_execution_providers([provider]).map_err(|e| {
+            Error::ProviderRegistration {
+                device,
+                source: ort::Error::new(e.message()),
+            }
+        })?;
+    }
+    if device == Device::DirectMl {
+        // DirectML needs sequential execution without the memory-pattern optimisation.
+        builder = builder
+            .with_memory_pattern(false)
+            .map_err(builder_error("configuring DirectML"))?;
+        builder = builder
+            .with_parallel_execution(false)
+            .map_err(builder_error("configuring DirectML"))?;
+    }
+    Ok(builder)
+}
+
 fn ort_error(context: &'static str) -> impl Fn(ort::Error) -> Error {
     move |source| classify(context, source)
 }
@@ -94,5 +105,44 @@ fn builder_error(context: &'static str) -> impl Fn(ort::Error<SessionBuilder>) -
     move |e| Error::Ort {
         context,
         source: ort::Error::new(e.message()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ONNX Runtime's profile names the provider of every node it ran.
+    #[test]
+    fn cpu_sessions_run_every_node_on_the_cpu() {
+        let dylib = std::env::var_os("ORT_DYLIB_PATH")
+            .expect("ORT_DYLIB_PATH must name the ONNX Runtime library; run bash scripts/check.sh");
+        crate::init(Path::new(&dylib), None).expect("ONNX Runtime loads");
+        let prefix = std::env::temp_dir().join(format!("riff-stem-cpu-{}", std::process::id()));
+        let model = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/onnx/tiny.onnx");
+        let session = session_builder(Device::Cpu, &Options::default())
+            .expect("CPU session builder")
+            .with_profiling(&prefix)
+            .expect("profiling")
+            .commit_from_file(model)
+            .expect("tiny model loads");
+        let mut engine = Engine {
+            session,
+            device: Device::Cpu,
+        };
+        let input = Array4::<f32>::ones((1, 258, 129, 2));
+        engine.run(input.view()).expect("run");
+        let path = engine.session.end_profiling().expect("profile");
+        let profile = std::fs::read_to_string(&path).expect("read profile");
+        std::fs::remove_file(&path).expect("remove profile");
+
+        let mut providers: Vec<&str> = profile
+            .split("\"provider\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').nth(1))
+            .collect();
+        providers.sort_unstable();
+        providers.dedup();
+        assert_eq!(providers, ["CPUExecutionProvider"]);
     }
 }

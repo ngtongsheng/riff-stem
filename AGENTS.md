@@ -2,7 +2,7 @@
 
 Agent-first Rust CLI that splits songs into stems (vocals, instrumental). Install, pass a file, a YouTube link or
 stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
-`MIT OR Apache-2.0`, repository `github.com/ngtongsheng/riff-stem`.
+`MIT OR Apache-2.0`, repository `github.com/ngtongsheng/sstem`.
 
 Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`.

@@ -6,7 +6,7 @@ members = ["crates/*"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/ngtongsheng/riff-stem"
+repository = "https://github.com/ngtongsheng/sstem"
 
 # Versions let each crate publish on its own; paths keep the workspace build local (D1).
 [workspace.dependencies]

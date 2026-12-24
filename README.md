@@ -16,13 +16,13 @@ terminal ([guided run](#guided-run)).
 macOS (Apple silicon) and Linux (x86-64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/riff-stem/releases/download/v0.1.0/riff-stem-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/download/v0.1.0/riff-stem-installer.sh | sh
 ```
 
 Windows (x86-64), in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/download/v0.1.0/riff-stem-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/download/v0.1.0/riff-stem-installer.ps1 | iex"
 ```
 
 Package managers, once published (the owner submits these after v0.1.0):

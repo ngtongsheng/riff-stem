@@ -1,7 +1,7 @@
 {
     "version": "{{version}}",
     "description": "Agent-first CLI that splits songs into stems.",
-    "homepage": "https://github.com/ngtongsheng/riff-stem",
+    "homepage": "https://github.com/ngtongsheng/sstem",
     "license": "MIT|Apache-2.0",
     "depends": [
         "deno",
@@ -12,7 +12,7 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ngtongsheng/riff-stem/releases/download/v{{version}}/sstem-packaged-x86_64-pc-windows-msvc.zip",
+            "url": "https://github.com/ngtongsheng/sstem/releases/download/v{{version}}/sstem-packaged-x86_64-pc-windows-msvc.zip",
             "hash": "{{sha256:x86_64-pc-windows-msvc}}"
         }
     },
@@ -21,7 +21,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/ngtongsheng/riff-stem/releases/download/v$version/sstem-packaged-x86_64-pc-windows-msvc.zip",
+                "url": "https://github.com/ngtongsheng/sstem/releases/download/v$version/sstem-packaged-x86_64-pc-windows-msvc.zip",
                 "hash": {
                     "url": "$url.sha256"
                 }

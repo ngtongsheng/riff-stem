@@ -40,13 +40,13 @@ Do these after a release is published; the script does not cover them.
 1. Installer one-liner, on Linux and macOS:
 
    ```sh
-   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/riff-stem/releases/latest/download/sstem-installer.sh | sh
+   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/latest/download/sstem-installer.sh | sh
    ```
 
    On Windows (PowerShell):
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/latest/download/sstem-installer.ps1 | iex"
+   powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/latest/download/sstem-installer.ps1 | iex"
    ```
 
    Then open a new shell and check `sstem --version`.

@@ -60,7 +60,7 @@ Going public also reveals these, none of them secrets. History is not rewritten,
 **Cannot be undone.**
 
 ```sh
-gh repo edit github.com/ngtongsheng/riff-stem --visibility public --accept-visibility-change-consequences
+gh repo edit github.com/ngtongsheng/sstem --visibility public --accept-visibility-change-consequences
 ```
 
 Installers, crates.io links and all four channels need public release assets. Fixing Actions billing alone would

@@ -1,6 +1,6 @@
 class Sstem < Formula
   desc "Agent-first CLI that splits songs into stems"
-  homepage "https://github.com/ngtongsheng/riff-stem"
+  homepage "https://github.com/ngtongsheng/sstem"
   version "{{version}}"
   license any_of: ["MIT", "Apache-2.0"]
 
@@ -10,14 +10,14 @@ class Sstem < Formula
   on_macos do
     depends_on arch: :arm64
 
-    url "https://github.com/ngtongsheng/riff-stem/releases/download/v{{version}}/sstem-packaged-aarch64-apple-darwin.tar.gz"
+    url "https://github.com/ngtongsheng/sstem/releases/download/v{{version}}/sstem-packaged-aarch64-apple-darwin.tar.gz"
     sha256 "{{sha256:aarch64-apple-darwin}}"
   end
 
   on_linux do
     depends_on arch: :x86_64
 
-    url "https://github.com/ngtongsheng/riff-stem/releases/download/v{{version}}/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz"
+    url "https://github.com/ngtongsheng/sstem/releases/download/v{{version}}/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz"
     sha256 "{{sha256:x86_64-unknown-linux-gnu}}"
   end
 

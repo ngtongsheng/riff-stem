@@ -1,7 +1,7 @@
 """Run a VR Architecture reference (audio-separator 0.49.1, PyTorch CPU) on the eval clip through the file path.
 
-Reads the checkpoint from $RIFF_STEM_SCRATCH/models/uvr, checks it against the registry's sha256 before it is loaded,
-and writes $RIFF_STEM_SCRATCH/ref/<out>/file-pipeline/ (16-bit WAV) and quick.json, which names each stem's file, the
+Reads the checkpoint from $SSTEM_SCRATCH/models/uvr, checks it against the registry's sha256 before it is loaded,
+and writes $SSTEM_SCRATCH/ref/<out>/file-pipeline/ (16-bit WAV) and quick.json, which names each stem's file, the
 model's own stem first. All band resampling is forced to polyphase, as audio-separator does on Apple silicon (L9 D7).
 
     uv run --project tools/reference python tools/reference/record_vr.py --model 6_HP-Karaoke-UVR
@@ -21,7 +21,7 @@ from paths import REPO, SCRATCH
 
 CHECKPOINTS = SCRATCH / "models" / "uvr"
 MODEL_DIR = SCRATCH / "models" / "audio-separator"
-REGISTRY = REPO / "crates" / "riff-stem-runtime" / "registry" / "uvr-models.toml"
+REGISTRY = REPO / "crates" / "sstem-runtime" / "registry" / "uvr-models.toml"
 RES_TYPE = "polyphase"
 
 args_parser = argparse.ArgumentParser()

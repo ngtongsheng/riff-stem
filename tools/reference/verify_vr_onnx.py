@@ -19,7 +19,7 @@ import torch
 
 from paths import REPO, SCRATCH
 
-RUNTIME = REPO / "crates" / "riff-stem-runtime"
+RUNTIME = REPO / "crates" / "sstem-runtime"
 CONVERTER = RUNTIME / "converter" / "convert.py"
 CHECKPOINTS = SCRATCH / "models" / "uvr"
 OUT_DIR = SCRATCH / "ref" / "vr-onnx"

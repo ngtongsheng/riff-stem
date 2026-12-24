@@ -2,10 +2,10 @@
 
 Two steps, both resumable; --only <id> redoes one model. Build the release binary first.
 
-    export RIFF_STEM_SCRATCH=<scratch> RIFF_STEM_CACHE=<scratch>/cache
+    export SSTEM_SCRATCH=<scratch> SSTEM_CACHE=<scratch>/cache
     run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_mdx.py"
     $run reference                      # audio-separator on the CPU, under a minute per model
-    bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+    bash scripts/gpu.sh $run compare    # sstem on CUDA, batch 1
 
 Then run tools/catalog/build.py to put status and VRAM into the registry.
 """

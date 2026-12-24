@@ -10,11 +10,11 @@ repository = "https://github.com/ngtongsheng/riff-stem"
 
 # Versions let each crate publish on its own; paths keep the workspace build local (D1).
 [workspace.dependencies]
-riff-stem-core = { path = "crates/riff-stem-core", version = "0.1.0" }
-riff-stem-dsp = { path = "crates/riff-stem-dsp", version = "0.1.0" }
-riff-stem-engine = { path = "crates/riff-stem-engine", version = "0.1.0" }
+sstem-core = { path = "crates/sstem-core", version = "0.1.0" }
+sstem-dsp = { path = "crates/sstem-dsp", version = "0.1.0" }
+sstem-engine = { path = "crates/sstem-engine", version = "0.1.0" }
 # No default features, so the CLI's `managed-tools` switch reaches the runtime (P27).
-riff-stem-runtime = { path = "crates/riff-stem-runtime", version = "0.1.0", default-features = false }
+sstem-runtime = { path = "crates/sstem-runtime", version = "0.1.0", default-features = false }
 
 # Release builds made by `dist` and by the packaged flavour.
 [profile.dist]

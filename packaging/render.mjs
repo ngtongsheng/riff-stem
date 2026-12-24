@@ -12,7 +12,7 @@ const archives = {
 };
 
 function readChecksum(dir, target) {
-  const file = join(dir, `riff-stem-packaged-${target}.${archives[target]}.sha256`);
+  const file = join(dir, `sstem-packaged-${target}.${archives[target]}.sha256`);
   // sha256sum format: "<hash>  <file name>".
   const [hash] = readFileSync(file, "utf8").trim().split(/\s+/);
   if (!/^[0-9a-f]{64}$/i.test(hash)) {

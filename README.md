@@ -1,14 +1,14 @@
-# riff-stem
+# sstem
 
-Split a song into vocals and instrumental with one command. riff-stem is a command-line tool written in Rust, built to
+Split a song into vocals and instrumental with one command. sstem is a command-line tool written in Rust, built to
 be called by scripts and coding agents as much as by people. It takes audio files, globs, links (YouTube and other
 sites yt-dlp supports) or stdin, and downloads the models, GPU libraries, yt-dlp, deno and uv it needs on first use.
 
 ```sh
-riff-stem separate song.mp3 --out stems
+sstem separate song.mp3 --out stems
 ```
 
-This writes `stems/song.vocals.wav` and `stems/song.instrumental.wav`. To be asked instead, type `riff-stem` alone in a
+This writes `stems/song.vocals.wav` and `stems/song.instrumental.wav`. To be asked instead, type `sstem` alone in a
 terminal ([guided run](#guided-run)).
 
 ## Install
@@ -28,20 +28,20 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-s
 Package managers, once published (the owner submits these after v0.1.0):
 
 ```sh
-winget install ngtongsheng.riff-stem
-scoop bucket add riff-stem https://github.com/ngtongsheng/scoop-bucket
-scoop install riff-stem
-brew install ngtongsheng/tap/riff-stem
-yay -S riff-stem-bin
+winget install ngtongsheng.sstem
+scoop bucket add sstem https://github.com/ngtongsheng/scoop-bucket
+scoop install sstem
+brew install ngtongsheng/tap/sstem
+yay -S sstem-bin
 ```
 
 With a current stable Rust toolchain:
 
 ```sh
-cargo install riff-stem
+cargo install sstem
 ```
 
-The installers put `riff-stem` in `~/.cargo/bin`. Open a new shell afterwards.
+The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
 
 ### Requirements
 
@@ -49,8 +49,8 @@ The installers put `riff-stem` in `~/.cargo/bin`. Open a new shell afterwards.
   neither the PowerShell installer nor `cargo install` installs it. Get it from
   <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 - **NVIDIA GPU (Windows, Linux):** a driver that reports CUDA 13.2 or newer (`nvidia-smi` shows the version). No CUDA
-  toolkit is needed. With an older driver, riff-stem runs on the CPU.
-- **ffmpeg on PATH, only for Opus:** riff-stem cannot decode Opus by itself. Links are fetched as AAC (M4A) or MP3
+  toolkit is needed. With an older driver, sstem runs on the CPU.
+- **ffmpeg on PATH, only for Opus:** sstem cannot decode Opus by itself. Links are fetched as AAC (M4A) or MP3
   when the site offers either, which YouTube does, so only Opus files and links with no such format need ffmpeg. MP3,
   FLAC, WAV, Ogg Vorbis and M4A files do not need it.
 
@@ -79,32 +79,32 @@ SHA-256. Later runs need no network for local files.
 | a [UVR VR model](#vr-architecture-models), GPU or CPU | 18 to 550 MB | 18 to 550 MB | 18 to 550 MB |
 | [VR converter](#first-use-conversion), once for all VR models | about 210 MB | not measured | not measured |
 
-A machine gets one of the two ONNX Runtime rows. The first link also downloads yt-dlp and deno. `riff-stem doctor`
+A machine gets one of the two ONNX Runtime rows. The first link also downloads yt-dlp and deno. `sstem doctor`
 shows the GPU, the device `auto` picks and what is still to be downloaded.
 
-The cache is `%LOCALAPPDATA%\\riff-stem` on Windows, `~/Library/Caches/riff-stem` on macOS and `~/.cache/riff-stem`
-(or `$XDG_CACHE_HOME/riff-stem`) on Linux. Set `RIFF_STEM_CACHE` to move it.
+The cache is `%LOCALAPPDATA%\\sstem` on Windows, `~/Library/Caches/sstem` on macOS and `~/.cache/sstem`
+(or `$XDG_CACHE_HOME/sstem`) on Linux. Set `SSTEM_CACHE` to move it.
 
 ## Use
 
 ### Guided run
 
 ```sh
-riff-stem
+sstem
 ```
 
-With no arguments in a terminal, riff-stem asks for the input, output folder, format, method, model (type to filter by
+With no arguments in a terminal, sstem asks for the input, output folder, format, method, model (type to filter by
 name or id), the method's settings, which stems to keep, whether to use the GPU, whether to run only a 30 s sample and a
-name to save the settings under. It then prints the same run as a `riff-stem separate` command and runs it, with
+name to save the settings under. It then prints the same run as a `sstem separate` command and runs it, with
 progress bars. It remembers the last input and output folders: a bare file name is also looked up in the first, and the
 second is the default output folder. Esc or Ctrl-C at a question runs nothing
-and exits 130. Without a terminal, or with `--json`, bare `riff-stem` asks nothing and exits 2.
+and exits 130. Without a terminal, or with `--json`, bare `sstem` asks nothing and exits 2.
 
 ### Saved settings
 
 ```sh
-riff-stem separate song.mp3 --model UVR_MDXNET_KARA_2 --stems instrumental --out stems --save-as kara
-riff-stem separate other.mp3 --settings kara
+sstem separate song.mp3 --model UVR_MDXNET_KARA_2 --stems instrumental --out stems --save-as kara
+sstem separate other.mp3 --settings kara
 ```
 
 - `--save-as <NAME>` saves the output folder, format, preset or model, stems, overlap, denoise, window, aggression,
@@ -112,36 +112,36 @@ riff-stem separate other.mp3 --settings kara
 - `--settings <NAME>` applies them. A flag on the command line wins; `--model` or `--preset` also drops the saved stems
   and method settings (overlap, denoise, window, aggression, tta, post-process). A saved denoise, tta or post-process
   cannot be switched off by a flag. An unknown name exits 2.
-- Saved settings and the guided run's folders are in `settings.json`, in `%APPDATA%\riff-stem` on Windows,
-  `~/Library/Application Support/riff-stem` on macOS and `~/.config/riff-stem` (or `$XDG_CONFIG_HOME/riff-stem`) on
-  Linux. Set `RIFF_STEM_CONFIG` to use another folder. Only `--save-as` and the guided run write it, and `cache clear` does not touch it.
+- Saved settings and the guided run's folders are in `settings.json`, in `%APPDATA%\sstem` on Windows,
+  `~/Library/Application Support/sstem` on macOS and `~/.config/sstem` (or `$XDG_CONFIG_HOME/sstem`) on
+  Linux. Set `SSTEM_CONFIG` to use another folder. Only `--save-as` and the guided run write it, and `cache clear` does not touch it.
 
 ### Commands
 
 ```sh
-riff-stem separate song.mp3 --out stems
-riff-stem separate "album/*.flac" --out stems
-riff-stem separate "https://www.youtube.com/watch?v=jNQXAC9IVRw" --out stems
-riff-stem separate song.mp3 --preset fast --out stems
-riff-stem separate song.mp3 --stems instrumental --format flac --out stems
-riff-stem separate song.mp3 --format mp3 --out stems
-riff-stem separate song.mp3 --model UVR-MDX-NET-Voc_FT --sample --out stems
-riff-stem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
-riff-stem doctor
-riff-stem models list
-riff-stem models list --all
-riff-stem models pull fast
-riff-stem models rm mdx-kuielab-a-vocals
-riff-stem cache dir
-riff-stem cache clear
+sstem separate song.mp3 --out stems
+sstem separate "album/*.flac" --out stems
+sstem separate "https://www.youtube.com/watch?v=jNQXAC9IVRw" --out stems
+sstem separate song.mp3 --preset fast --out stems
+sstem separate song.mp3 --stems instrumental --format flac --out stems
+sstem separate song.mp3 --format mp3 --out stems
+sstem separate song.mp3 --model UVR-MDX-NET-Voc_FT --sample --out stems
+sstem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
+sstem doctor
+sstem models list
+sstem models list --all
+sstem models pull fast
+sstem models rm mdx-kuielab-a-vocals
+sstem cache dir
+sstem cache clear
 ```
 
-- Quote globs; riff-stem expands them itself and loads the model once for the whole batch.
+- Quote globs; sstem expands them itself and loads the model once for the whole batch.
 - `-` reads audio from stdin and names the outputs `stdin.*`.
 - Output is 44.1 kHz stereo, as 32-bit float WAV, 24-bit FLAC or 320 kbps CBR MP3 (`--format`).
 - `--sample` separates only 30 s from the middle of the track, to try a model or setting quickly. Outputs are named
   `<name>.sample.<stem>.<ext>` and do not replace the full track's.
-- A `<name>.riff-stem.json` file is written beside the stems. Running the same command again returns at once;
+- A `<name>.sstem.json` file is written beside the stems. Running the same command again returns at once;
   `--force` separates again.
 - `--device` and `--precision` pin what `auto` would choose. A forced device never falls back.
 - `cache clear` deletes everything downloaded, without asking.
@@ -186,14 +186,14 @@ downloaded. It used about 6.4 GB of GPU memory per chunk; `fast` used about 1.3 
 
 ## UVR models
 
-Besides the two presets, riff-stem runs 56 models from the public download list of
+Besides the two presets, sstem runs 56 models from the public download list of
 [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) (UVR): 30 MDX-Net and 26
 [VR Architecture](#vr-architecture-models).
 
 ```sh
-riff-stem models list
-riff-stem separate song.mp3 --model UVR-MDX-NET-Voc_FT --out stems
-riff-stem separate song.mp3 --model Reverb_HQ_By_FoxJoy --stems no_reverb --overlap 0.5 --denoise --out stems
+sstem models list
+sstem separate song.mp3 --model UVR-MDX-NET-Voc_FT --out stems
+sstem separate song.mp3 --model Reverb_HQ_By_FoxJoy --stems no_reverb --overlap 0.5 --denoise --out stems
 ```
 
 - `--model` takes an id from `models list` and cannot be combined with `--preset`.
@@ -205,19 +205,19 @@ riff-stem separate song.mp3 --model Reverb_HQ_By_FoxJoy --stems no_reverb --over
 - Models are fp32 only, downloaded from UVR's GitHub release on first use and checked against a pinned SHA-256.
   MDX-Net models are 22 to 67 MB and use about 0.8 to 4.6 GB of GPU memory per chunk.
 - All 56 match [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) 0.49.1 to at least 40 dB SNR
-  on the test clip. That checks that riff-stem runs them correctly, not how well they separate.
-- `models list --all` also lists the other public UVR models, which riff-stem cannot run yet. `MGM_HIGHEND_v4` is one:
+  on the test clip. That checks that sstem runs them correctly, not how well they separate.
+- `models list --all` also lists the other public UVR models, which sstem cannot run yet. `MGM_HIGHEND_v4` is one:
   its checkpoint is in a pre-1.6 PyTorch format that cannot be loaded safely.
 
-riff-stem is not affiliated with or endorsed by UVR. See [licences](#model-licences-and-attribution) before you use
+sstem is not affiliated with or endorsed by UVR. See [licences](#model-licences-and-attribution) before you use
 these models.
 
 ### VR Architecture models
 
 ```sh
-riff-stem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
-riff-stem separate song.mp3 --model UVR-DeNoise-Lite --stems no_noise --window 512 --out stems
-riff-stem separate song.mp3 --model UVR-De-Echo-Normal --stems no_echo --aggression 10 --tta --post-process --sample --out stems
+sstem separate song.mp3 --model 6_HP-Karaoke-UVR --out stems
+sstem separate song.mp3 --model UVR-DeNoise-Lite --stems no_noise --window 512 --out stems
+sstem separate song.mp3 --model UVR-De-Echo-Normal --stems no_echo --aggression 10 --tta --post-process --sample --out stems
 ```
 
 | For | Model ids | Stems |
@@ -239,14 +239,14 @@ These flags work with VR models only; with another model they exit 2.
 | `--post-process` | on or off | off | gives long passages that belong wholly to the model's own stem to it without leftovers |
 
 VR checkpoints are 18 to 550 MB and use about 1.1 to 9.2 GB of GPU memory per chunk at window 320; larger windows use
-more. riff-stem sizes its batches from free GPU memory.
+more. sstem sizes its batches from free GPU memory.
 
 #### First-use conversion
 
-UVR publishes VR models as PyTorch `.pth` files, and riff-stem runs ONNX. So the first `separate` or `models pull` of a
+UVR publishes VR models as PyTorch `.pth` files, and sstem runs ONNX. So the first `separate` or `models pull` of a
 VR model converts it on your machine:
 
-1. Once for all VR models, riff-stem downloads [uv](https://github.com/astral-sh/uv) (pinned and checked against its
+1. Once for all VR models, sstem downloads [uv](https://github.com/astral-sh/uv) (pinned and checked against its
    SHA-256), which fetches Python 3.12, CPU [PyTorch](https://pytorch.org) and ONNX into the cache, with the packages
    checked against a committed lock file. About 210 MB to download and 850 MB on disk (measured on Windows). Your own
    Python, if any, is not used or changed.
@@ -255,15 +255,15 @@ VR model converts it on your machine:
 
 On the Windows desktop used for verification, the first pull of `UVR-DeNoise-Lite` into an empty cache took 40 to 60 s,
 downloads included; yours depends on the connection and the model. Later runs use the ONNX file and need no Python. An
-update of riff-stem that changes the converter downloads and converts a model again. The conversion has been run on
+update of sstem that changes the converter downloads and converts a model again. The conversion has been run on
 Windows only.
 
-`riff-stem models rm <id>` removes one converted model. `riff-stem cache clear` removes everything, converter included.
+`sstem models rm <id>` removes one converted model. `sstem cache clear` removes everything, converter included.
 A build without the `managed-tools` feature takes `uv` from PATH.
 
 ## YouTube and other links
 
-riff-stem has no media download code of its own. It runs [yt-dlp](https://github.com/yt-dlp/yt-dlp), with
+sstem has no media download code of its own. It runs [yt-dlp](https://github.com/yt-dlp/yt-dlp), with
 [deno](https://deno.com) as its JavaScript runtime, and reads the audio from its output. Both are downloaded and
 verified on the first link; yt-dlp's checksum file must carry a valid signature from the yt-dlp release key. When
 extraction fails or the site answers 403, yt-dlp is updated once and the link retried. `--yt-dlp <path>` uses your own
@@ -271,12 +271,12 @@ copy instead.
 
 ## For agents
 
-[`skills/riff-stem/SKILL.md`](skills/riff-stem/SKILL.md) is a ready-made agent skill: commands, output parsing, exit
+[`skills/sstem/SKILL.md`](skills/sstem/SKILL.md) is a ready-made agent skill: commands, output parsing, exit
 codes and retry rules. In short:
 
 ```sh
-riff-stem --json separate song.mp3 --out stems
-riff-stem describe
+sstem --json separate song.mp3 --out stems
+sstem describe
 ```
 
 - `--json` (or a non-TTY stream) gives one JSON object on stdout and NDJSON events on stderr.
@@ -300,7 +300,7 @@ The licence evidence for each is in [`docs/models.md`](docs/models.md).
 
 ### UVR models
 
-UVR's model files have no declared licence: UVR's MIT licence covers its code, not the models. riff-stem shows them as
+UVR's model files have no declared licence: UVR's MIT licence covers its code, not the models. sstem shows them as
 `unknown`, downloads them from UVR's own release and never bundles or re-hosts them. Whether your use is allowed is for
 you to check with each model's author.
 
@@ -318,11 +318,11 @@ Thanks to [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremov
 
 - The VR network is [vocal-remover](https://github.com/tsurumeso/vocal-remover) by tsurumeso (MIT), as adapted in UVR
   (MIT). The converter carries unmodified copies of UVR's network files with both licence texts in
-  [`converter/NOTICES`](crates/riff-stem-runtime/converter/NOTICES).
+  [`converter/NOTICES`](crates/sstem-runtime/converter/NOTICES).
 - The VR signal processing is a Rust port of the maths in
   [audio-separator](https://github.com/nomadkaraoke/python-audio-separator), Copyright (c) 2023 karaokenerds, MIT:
-  [`riff-stem-dsp/NOTICES`](crates/riff-stem-dsp/NOTICES).
-- [uv](https://github.com/astral-sh/uv) by Astral and [PyTorch](https://pytorch.org) run the conversion. riff-stem
+  [`sstem-dsp/NOTICES`](crates/sstem-dsp/NOTICES).
+- [uv](https://github.com/astral-sh/uv) by Astral and [PyTorch](https://pytorch.org) run the conversion. sstem
   downloads them and does not redistribute them.
 
 ### MP3 encoder (LAME)
@@ -331,8 +331,8 @@ MP3 output uses [LAME](https://lame.sourceforge.io), Copyright (c) 1999 Mark Tay
 GNU Library General Public License, version 2 or later, through the Rust crates
 [mp3lame-encoder](https://github.com/DoumanAsh/mp3lame-encoder) and
 [mp3lame-sys](https://github.com/DoumanAsh/mp3lame-sys), both
-[LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). riff-stem binaries link LAME statically. Its source is in the
-`mp3lame-sys` crate on crates.io; to use a modified LAME, build riff-stem from source with a `[patch.crates-io]`
+[LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). sstem binaries link LAME statically. Its source is in the
+`mp3lame-sys` crate on crates.io; to use a modified LAME, build sstem from source with a `[patch.crates-io]`
 entry for `mp3lame-sys`.
 
 ### Other downloads
@@ -343,13 +343,13 @@ keep their own licences.
 ## Build from source
 
 ```sh
-cargo build --release -p riff-stem
-target/release/riff-stem doctor
+cargo build --release -p sstem
+target/release/sstem doctor
 ```
 
 [`docs/architecture.md`](docs/architecture.md) explains how the code is laid out.
 
 ## Licence
 
-riff-stem is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your choice. Model weights and the
+sstem is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your choice. Model weights and the
 LAME library carry their own licences, listed above.

@@ -13,10 +13,10 @@ const hashes = {
 };
 
 function setup(t) {
-  const dir = mkdtempSync(join(tmpdir(), "riff-stem-packaging-"));
+  const dir = mkdtempSync(join(tmpdir(), "sstem-packaging-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [asset, hash] of Object.entries(hashes)) {
-    const name = `riff-stem-packaged-${asset}`;
+    const name = `sstem-packaged-${asset}`;
     writeFileSync(join(dir, `${name}.sha256`), `${hash}  ${name}\n`);
   }
   return dir;
@@ -34,12 +34,12 @@ test("renders all four channels", (t) => {
   const read = (path) => readFileSync(join(dir, "out", path), "utf8");
 
   const [mac, windows, linux] = Object.values(hashes);
-  const formula = read("homebrew/riff-stem.rb");
+  const formula = read("homebrew/sstem.rb");
   assert.ok(formula.includes(mac) && formula.includes(linux));
-  assert.ok(formula.includes("/v1.2.3/riff-stem-packaged-aarch64-apple-darwin.tar.gz"));
-  assert.ok(read("winget/ngtongsheng.riff-stem.installer.yaml").includes(windows));
+  assert.ok(formula.includes("/v1.2.3/sstem-packaged-aarch64-apple-darwin.tar.gz"));
+  assert.ok(read("winget/ngtongsheng.sstem.installer.yaml").includes(windows));
 
-  const scoop = JSON.parse(read("scoop/riff-stem.json"));
+  const scoop = JSON.parse(read("scoop/sstem.json"));
   assert.equal(scoop.version, "1.2.3");
   assert.equal(scoop.architecture["64bit"].hash, windows);
   // Scoop's own placeholders must survive rendering.
@@ -55,7 +55,7 @@ test("renders all four channels", (t) => {
 
 test("a missing checksum fails and writes nothing", (t) => {
   const dir = setup(t);
-  rmSync(join(dir, "riff-stem-packaged-x86_64-pc-windows-msvc.zip.sha256"));
+  rmSync(join(dir, "sstem-packaged-x86_64-pc-windows-msvc.zip.sha256"));
   const run = render(dir);
   assert.equal(run.status, 1);
   assert.match(run.stderr, /x86_64-pc-windows-msvc/);
@@ -64,7 +64,7 @@ test("a missing checksum fails and writes nothing", (t) => {
 
 test("a malformed checksum fails", (t) => {
   const dir = setup(t);
-  writeFileSync(join(dir, "riff-stem-packaged-aarch64-apple-darwin.tar.gz.sha256"), "abc123\n");
+  writeFileSync(join(dir, "sstem-packaged-aarch64-apple-darwin.tar.gz.sha256"), "abc123\n");
   const run = render(dir);
   assert.equal(run.status, 1);
   assert.match(run.stderr, /not a sha256 checksum/);

@@ -1,6 +1,6 @@
 # Architecture
 
-How riff-stem is put together. The reasons behind individual choices are in [`decisions.md`](decisions.md); the model
+How sstem is put together. The reasons behind individual choices are in [`decisions.md`](decisions.md); the model
 licences and quality numbers are in [`models.md`](models.md).
 
 ## Layers
@@ -9,11 +9,11 @@ Five crates. Calls go one way, downwards.
 
 | Crate | Calls | Holds |
 |---|---|---|
-| [`riff-stem`](../crates/riff-stem/src/lib.rs) | core, runtime | the CLI: commands, JSON contract, exit codes, sidecars |
-| [`riff-stem-core`](../crates/riff-stem-core/src/lib.rs) | runtime, dsp | the library other apps import: decode, resample, chunk loop, write |
-| [`riff-stem-runtime`](../crates/riff-stem-runtime/src/lib.rs) | engine | registry, downloads, cache, managed libraries and tools, device choice, locks |
-| [`riff-stem-engine`](../crates/riff-stem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
-| [`riff-stem-dsp`](../crates/riff-stem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add; pure Rust, no I/O |
+| [`sstem`](../crates/sstem/src/lib.rs) | core, runtime | the CLI: commands, JSON contract, exit codes, sidecars |
+| [`sstem-core`](../crates/sstem-core/src/lib.rs) | runtime, dsp | the library other apps import: decode, resample, chunk loop, write |
+| [`sstem-runtime`](../crates/sstem-runtime/src/lib.rs) | engine | registry, downloads, cache, managed libraries and tools, device choice, locks |
+| [`sstem-engine`](../crates/sstem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
+| [`sstem-dsp`](../crates/sstem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add; pure Rust, no I/O |
 
 Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. Python runs on a user's machine
 only to [convert a VR checkpoint](#vr-converter), once per model; separation is Rust and ONNX Runtime.
@@ -21,37 +21,37 @@ only to [convert a VR checkpoint](#vr-converter), once per model; separation is 
 
 ## One `separate` run
 
-1. [`lib.rs`](../crates/riff-stem/src/lib.rs) parses the arguments ([`cli.rs`](../crates/riff-stem/src/cli.rs)) and picks
-   JSON or human output ([`output.rs`](../crates/riff-stem/src/output.rs)). Bare `riff-stem` gets its arguments from the
-   [guided run](#guided-run). [`run_options.rs`](../crates/riff-stem/src/run_options.rs) merges flags, saved settings and
+1. [`lib.rs`](../crates/sstem/src/lib.rs) parses the arguments ([`cli.rs`](../crates/sstem/src/cli.rs)) and picks
+   JSON or human output ([`output.rs`](../crates/sstem/src/output.rs)). Bare `sstem` gets its arguments from the
+   [guided run](#guided-run). [`run_options.rs`](../crates/sstem/src/run_options.rs) merges flags, saved settings and
    defaults.
-2. [`inputs.rs`](../crates/riff-stem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
-3. For each input, [`separate_cmd.rs`](../crates/riff-stem/src/separate_cmd.rs):
-   - reads a URL through [`source.rs`](../crates/riff-stem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
-   - hashes the audio and compares it with the [sidecar](../crates/riff-stem/src/sidecar.rs). A match returns
+2. [`inputs.rs`](../crates/sstem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
+3. For each input, [`separate_cmd.rs`](../crates/sstem/src/separate_cmd.rs):
+   - reads a URL through [`source.rs`](../crates/sstem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
+   - hashes the audio and compares it with the [sidecar](../crates/sstem/src/sidecar.rs). A match returns
      `cached` without loading a model;
-   - decodes to 44.1 kHz stereo ([`audio/`](../crates/riff-stem-core/src/audio/mod.rs): symphonia, rubato, and an
+   - decodes to 44.1 kHz stereo ([`audio/`](../crates/sstem-core/src/audio/mod.rs): symphonia, rubato, and an
      `ffmpeg` already on PATH for what symphonia cannot read). Decoding comes first so a bad input never costs a
      model download.
 4. The first input that needs the model loads it through
-   [`separator.rs`](../crates/riff-stem-core/src/separator.rs) and
-   [`load.rs`](../crates/riff-stem-runtime/src/load.rs). Later inputs reuse it; a failed load fails them the same way.
-5. [`scheme.rs`](../crates/riff-stem-core/src/scheme.rs) applies the architecture's maths and
-   [`pipeline.rs`](../crates/riff-stem-core/src/pipeline.rs) runs the chunks in three stages: STFT of the next batch and
+   [`separator.rs`](../crates/sstem-core/src/separator.rs) and
+   [`load.rs`](../crates/sstem-runtime/src/load.rs). Later inputs reuse it; a failed load fails them the same way.
+5. [`scheme.rs`](../crates/sstem-core/src/scheme.rs) applies the architecture's maths and
+   [`pipeline.rs`](../crates/sstem-core/src/pipeline.rs) runs the chunks in three stages: STFT of the next batch and
    iSTFT of the previous one on their own threads while the model runs the current one. An out-of-memory batch is split
    in half and retried.
 6. The model predicts one stem; the other is the mix minus that stem. Each file is written to `.part` and renamed. The
    old sidecar is removed before the stems are written and the new one is written after them, so an interrupted run
    never looks finished.
-7. The CLI prints one report with a result per input; [`exit.rs`](../crates/riff-stem/src/exit.rs) maps it to the
+7. The CLI prints one report with a result per input; [`exit.rs`](../crates/sstem/src/exit.rs) maps it to the
    exit code.
 
 Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take another path.
 
 ## VR flow
 
-[`vr.rs`](../crates/riff-stem-core/src/vr.rs) mirrors audio-separator's `VRSeparator`, with the band maths in
-[`riff-stem-dsp/src/vr`](../crates/riff-stem-dsp/src/vr/mod.rs):
+[`vr.rs`](../crates/sstem-core/src/vr.rs) mirrors audio-separator's `VRSeparator`, with the band maths in
+[`sstem-dsp/src/vr`](../crates/sstem-dsp/src/vr/mod.rs):
 
 1. Split the 44.1 kHz input into the model's frequency bands (`vr-layouts.toml`) and join them into one spectrogram of the
    whole song.
@@ -64,13 +64,13 @@ Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take 
 
 ## VR converter
 
-[`convert.rs`](../crates/riff-stem-runtime/src/convert.rs) turns a `.pth` into ONNX when the model is pulled or first
-loaded. The files in [`converter/`](../crates/riff-stem-runtime/converter/) (`convert.py`, its `uv` lock file with
+[`convert.rs`](../crates/sstem-runtime/src/convert.rs) turns a `.pth` into ONNX when the model is pulled or first
+loaded. The files in [`converter/`](../crates/sstem-runtime/converter/) (`convert.py`, its `uv` lock file with
 hashes, UVR's network modules and their notices) are embedded in the binary and written into the cache.
 
 1. The `.pth` is downloaded and its SHA-256 checked first: a checkpoint is a pickle, and it is loaded with
    `weights_only=True`.
-2. [`uv.rs`](../crates/riff-stem-runtime/src/uv.rs) gets the pinned uv 0.14.0 (SHA-256 checked; `uv` from PATH without
+2. [`uv.rs`](../crates/sstem-runtime/src/uv.rs) gets the pinned uv 0.14.0 (SHA-256 checked; `uv` from PATH without
    the `managed-tools` feature) and runs `uv run --locked --python 3.12`. Python, packages and uv's caches stay under
    the cache's `tools/`, and the user's `PYTHON*`, `UV_*` and virtualenv variables are removed.
 3. `convert.py` exports the network's mask prediction with dynamic batch and window axes, so one file serves all windows.
@@ -82,55 +82,55 @@ A `convert` event (`what`, `done`) goes out at the start and the end. A failed c
 
 ## Guided run
 
-[`guided_cmd.rs`](../crates/riff-stem/src/guided_cmd.rs) prompts only when stdin, stdout and stderr are terminals and
-`--json` is absent. [`wizard/`](../crates/riff-stem/src/wizard/mod.rs) turns the answers into `separate` arguments, which
+[`guided_cmd.rs`](../crates/sstem/src/guided_cmd.rs) prompts only when stdin, stdout and stderr are terminals and
+`--json` is absent. [`wizard/`](../crates/sstem/src/wizard/mod.rs) turns the answers into `separate` arguments, which
 go through the same parser and run as typed ones:
 
-- [`state.rs`](../crates/riff-stem/src/wizard/state.rs): which question comes next and which flags the answers stand for.
+- [`state.rs`](../crates/sstem/src/wizard/state.rs): which question comes next and which flags the answers stand for.
   Pure, so tests answer it without a terminal.
-- [`question.rs`](../crates/riff-stem/src/wizard/question.rs): a question and the check its reply must pass.
-- [`prompts.rs`](../crates/riff-stem/src/wizard/prompts.rs): the only file that draws prompts (`cliclack`).
-- [`command.rs`](../crates/riff-stem/src/wizard/command.rs): the equivalent command, quoted for the shell.
+- [`question.rs`](../crates/sstem/src/wizard/question.rs): a question and the check its reply must pass.
+- [`prompts.rs`](../crates/sstem/src/wizard/prompts.rs): the only file that draws prompts (`cliclack`).
+- [`command.rs`](../crates/sstem/src/wizard/command.rs): the equivalent command, quoted for the shell.
 
 A new method adds its questions in `method_settings` and their flags in `Wizard::flags`.
 
 ## Saved settings
 
-[`settings.rs`](../crates/riff-stem/src/settings.rs) owns `settings.json`: named settings and the folders of the last
-guided run. It lives in `RIFF_STEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
+[`settings.rs`](../crates/sstem/src/settings.rs) owns `settings.json`: named settings and the folders of the last
+guided run. It lives in `SSTEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
 temporary file and renames it.
 
 ## Human output
 
-On a terminal, events draw progress bars ([`progress_bars.rs`](../crates/riff-stem/src/progress_bars.rs)), and
-`models list` and `doctor` print tables ([`table.rs`](../crates/riff-stem/src/table.rs)) fitted to its width. Neither
+On a terminal, events draw progress bars ([`progress_bars.rs`](../crates/sstem/src/progress_bars.rs)), and
+`models list` and `doctor` print tables ([`table.rs`](../crates/sstem/src/table.rs)) fitted to its width. Neither
 appears in JSON output.
 
 ## ONNX Runtime is process-wide
 
 No ONNX Runtime is linked into the binary. The runtime downloads it and
-[`library.rs`](../crates/riff-stem-engine/src/library.rs) loads it by full path (`ort`'s `load-dynamic`). ONNX Runtime
+[`library.rs`](../crates/sstem-engine/src/library.rs) loads it by full path (`ort`'s `load-dynamic`). ONNX Runtime
 allows one library and one environment per process, so every engine shares them, and loading a second library is an
 error.
 
-Two sets exist ([`ort_lib.rs`](../crates/riff-stem-runtime/src/ort_lib.rs)):
+Two sets exist ([`ort_lib.rs`](../crates/sstem-runtime/src/ort_lib.rs)):
 
 - `base`: CPU, plus CoreML on macOS.
 - `cuda`: CUDA and CPU, so a fallback from CUDA to the CPU stays in the same process. Its NVIDIA libraries
-  ([`cuda.rs`](../crates/riff-stem-runtime/src/cuda.rs)) are loaded before the first session; nothing is added to
+  ([`cuda.rs`](../crates/sstem-runtime/src/cuda.rs)) are loaded before the first session; nothing is added to
   `PATH`.
 
-An app that embeds `riff-stem-core` gets the same rule: it cannot also load a different ONNX Runtime.
+An app that embeds `sstem-core` gets the same rule: it cannot also load a different ONNX Runtime.
 
 ## Device chain and locks
 
-[`plan.rs`](../crates/riff-stem-runtime/src/plan.rs) holds the `auto` order: CUDA then CPU on Windows and Linux, CoreML
-then CPU on macOS. CUDA is tried only when [`gpu.rs`](../crates/riff-stem-runtime/src/gpu.rs) reads a new enough driver
+[`plan.rs`](../crates/sstem-runtime/src/plan.rs) holds the `auto` order: CUDA then CPU on Windows and Linux, CoreML
+then CPU on macOS. CUDA is tried only when [`gpu.rs`](../crates/sstem-runtime/src/gpu.rs) reads a new enough driver
 from `nvidia-smi`, so a machine without one never downloads the CUDA set. A device that fails emits a `fallback` event
 and the next one is tried. A forced `--device` fails instead. Model download, disk and lock errors stop the run: they
 are not device failures. GPUs default to fp16, the CPU to fp32.
 
-[`lock.rs`](../crates/riff-stem-runtime/src/lock.rs) holds one file lock per device, the CPU included, for as long as the
+[`lock.rs`](../crates/sstem-runtime/src/lock.rs) holds one file lock per device, the CPU included, for as long as the
 model is loaded. Waiters queue by ticket in arrival order and receive `queued` events. The operating system releases
 the lock of a dead process. The lock covers sessions, not downloads.
 
@@ -139,8 +139,8 @@ ONNX Runtime arena is capped at the same limit so that running out of memory fai
 
 ## Cache
 
-The root is `RIFF_STEM_CACHE`, else the platform's cache directory
-([`cache.rs`](../crates/riff-stem-runtime/src/cache.rs)).
+The root is `SSTEM_CACHE`, else the platform's cache directory
+([`cache.rs`](../crates/sstem-runtime/src/cache.rs)).
 
 ```text
 models/<model id>/<file>.onnx
@@ -156,28 +156,28 @@ A converted VR model is `models/<id>/<id>.onnx` with its stamp `<id>.onnx.toml`.
 
 ## Download verification
 
-[`download.rs`](../crates/riff-stem-runtime/src/download.rs) writes to `<file>.part`, resumes with an HTTP range request,
+[`download.rs`](../crates/sstem-runtime/src/download.rs) writes to `<file>.part`, resumes with an HTTP range request,
 checks the SHA-256 and only then renames. A mismatch deletes the partial file. Where each hash comes from:
 
-- Models: [the registry](../crates/riff-stem-runtime/registry/models.toml), embedded in the binary.
+- Models: [the registry](../crates/sstem-runtime/registry/models.toml), embedded in the binary.
 - ONNX Runtime, NVIDIA wheels, deno and uv: constants in the runtime's source.
 - The converter's Python packages: hashes in
-  [`convert.py.lock`](../crates/riff-stem-runtime/converter/convert.py.lock). uv checks the Python build it downloads.
+  [`convert.py.lock`](../crates/sstem-runtime/converter/convert.py.lock). uv checks the Python build it downloads.
 - yt-dlp changes too often to pin: the release's checksum file must be signed by the yt-dlp key embedded from
-  [`keys/yt-dlp.asc`](../crates/riff-stem-runtime/keys/yt-dlp.asc) ([`tools.rs`](../crates/riff-stem-runtime/src/tools.rs)).
+  [`keys/yt-dlp.asc`](../crates/sstem-runtime/keys/yt-dlp.asc) ([`tools.rs`](../crates/sstem-runtime/src/tools.rs)).
 
 Library archives are unpacked into a temporary directory and renamed into place, so a directory that exists is
-complete ([`archive.rs`](../crates/riff-stem-runtime/src/archive.rs)).
+complete ([`archive.rs`](../crates/sstem-runtime/src/archive.rs)).
 
-The `managed-tools` cargo feature (on by default) is what lets riff-stem download yt-dlp, deno and uv. Builds without it
+The `managed-tools` cargo feature (on by default) is what lets sstem download yt-dlp, deno and uv. Builds without it
 take them from PATH.
 
 ## JSON contract
 
 Stdout carries exactly one JSON object per run, stderr NDJSON events. Every shape is a type in
-[`contract.rs`](../crates/riff-stem/src/contract.rs); nothing else builds JSON. `riff-stem describe` generates the JSON
+[`contract.rs`](../crates/sstem/src/contract.rs); nothing else builds JSON. `sstem describe` generates the JSON
 Schema from those types, and a test compares it with the committed
-[fixture](../crates/riff-stem/tests/fixtures/contract.schema.json). The contract has its own semver
+[fixture](../crates/sstem/tests/fixtures/contract.schema.json). The contract has its own semver
 (`SCHEMA_VERSION`), bumped with every fixture change.
 
 ## Adding a model
@@ -186,20 +186,20 @@ Schema from those types, and a test compares it with the committed
    permissive grant the model does not ship.
 2. Export the ONNX files (STFT outside the graph) and record a reference with
    [`tools/reference`](../tools/reference/README.md).
-3. Add the entry to [`registry/models.toml`](../crates/riff-stem-runtime/registry/models.toml): id, preset, `arch`,
+3. Add the entry to [`registry/models.toml`](../crates/sstem-runtime/registry/models.toml): id, preset, `arch`,
    the two stem names (model output first), licence, source, status, chunk parameters, and per file the URL, size,
    SHA-256 and measured `vram_per_chunk_mib`.
 4. For a new architecture, add its `ChunkParams` variant in
-   [`registry.rs`](../crates/riff-stem-runtime/src/registry.rs), its maths in
-   [`scheme.rs`](../crates/riff-stem-core/src/scheme.rs) and any transform in
-   [`riff-stem-dsp`](../crates/riff-stem-dsp/src/lib.rs).
-5. Add parity tests to [`real_models.rs`](../crates/riff-stem-core/tests/real_models.rs), measure SDR with
+   [`registry.rs`](../crates/sstem-runtime/src/registry.rs), its maths in
+   [`scheme.rs`](../crates/sstem-core/src/scheme.rs) and any transform in
+   [`sstem-dsp`](../crates/sstem-dsp/src/lib.rs).
+5. Add parity tests to [`real_models.rs`](../crates/sstem-core/tests/real_models.rs), measure SDR with
    `eval_musdb.py` and raise the registry `status`.
 6. Stage the files with `stage_hf.py` (publishing is a manual step), then update the preset tables in the README and
-   the [agent skill](../skills/riff-stem/SKILL.md).
+   the [agent skill](../skills/sstem/SKILL.md).
 
 ## Tests and assets
 
 `bash scripts/check.sh` runs format, lint and tests; CI runs the same script. Small synthetic goldens are committed in
-`fixtures/golden/`. Tests that need model weights or real audio are ignored by default and read `RIFF_STEM_SCRATCH`
+`fixtures/golden/`. Tests that need model weights or real audio are ignored by default and read `SSTEM_SCRATCH`
 (default `scratch/`). `bash scripts/smoke.sh` checks a machine end to end ([`smoke-test.md`](smoke-test.md)).

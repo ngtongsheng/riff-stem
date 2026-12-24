@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+PackageIdentifier: ngtongsheng.sstem
+PackageVersion: {{version}}
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: sstem.exe
+  PortableCommandAlias: sstem
+Dependencies:
+  PackageDependencies:
+  - PackageIdentifier: DenoLand.Deno
+  - PackageIdentifier: Microsoft.VCRedist.2015+.x64
+  - PackageIdentifier: yt-dlp.yt-dlp
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/ngtongsheng/riff-stem/releases/download/v{{version}}/sstem-packaged-x86_64-pc-windows-msvc.zip
+  InstallerSha256: "{{sha256:x86_64-pc-windows-msvc}}"
+ManifestType: installer
+ManifestVersion: 1.28.0

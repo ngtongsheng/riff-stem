@@ -1,7 +1,7 @@
 """MDX-Net goldens (L2 #02): STFT layout, chunked overlap-add and the file pipeline with a deterministic gain network.
 
 Committed set (scaled-down parameters, < 300 KB) -> fixtures/golden/mdx/
-Model-size set (real UVR-MDX-NET-Voc_FT parameters) -> $RIFF_STEM_SCRATCH/golden/mdx/
+Model-size set (real UVR-MDX-NET-Voc_FT parameters) -> $SSTEM_SCRATCH/golden/mdx/
 
 All tensors are raw little-endian float32, row-major; shapes are listed in params.json.
 The maths is re-implemented here (own STFT calls, own chunk loop, own pipeline) and checked against audio-separator's

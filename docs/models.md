@@ -1,7 +1,7 @@
 # Models
 
-Which weights riff-stem ships, and the licence evidence for each decision (L5 #01). The UVR catalog models are not
-shipped: riff-stem downloads them from UVR, see [UVR models](#uvr-models).
+Which weights sstem ships, and the licence evidence for each decision (L5 #01). The UVR catalog models are not
+shipped: sstem downloads them from UVR, see [UVR models](#uvr-models).
 
 A preset ships only when its weights pass D1: an explicit grant by the weights' author or publisher (model card
 `license:` tag, LICENSE file in the weights repo, or the author's written statement on the release page) of MIT,
@@ -80,7 +80,7 @@ The 30 MDX-Net models in UVR's public download list run through `separate --mode
 Each file is downloaded from
 `https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/<file>`, checked against the size and
 SHA-256 pinned in the binary, never re-hosted or bundled, and listed with licence `unknown` (`docs/decisions.md`, L7
-P3). D1 above decides only what riff-stem publishes and presets, so a file that fails it can still be a UVR entry.
+P3). D1 above decides only what sstem publishes and presets, so a file that fails it can still be a UVR entry.
 `kuielab_a_vocals` is byte for byte the `fast` preset's fp32 file, but its UVR entry also says `unknown`.
 
 26 VR Architecture models (v5 and v4) run the same way, after a one-time [conversion](architecture.md#vr-converter) on the
@@ -108,9 +108,9 @@ the default overlap (0.25) are fixed in `build.py`. Graph length is 128 frames f
 ### Rebuild the snapshot
 
 `tools/catalog/build.py` writes `uvr-models.toml`, `uvr-unsupported.toml` and `vr-layouts.toml` under
-`crates/riff-stem-runtime/registry/`, which are compiled into the binary. It downloads any missing model file (about
+`crates/sstem-runtime/registry/`, which are compiled into the binary. It downloads any missing model file (about
 1.46 GB for the MDX-Net models and 3.8 GB for the VR ones) to
-`<scratch>/models/uvr/`, where `<scratch>` is `RIFF_STEM_SCRATCH`, else `<repo>/scratch`.
+`<scratch>/models/uvr/`, where `<scratch>` is `SSTEM_SCRATCH`, else `<repo>/scratch`.
 
 ```bash
 env -u PYTHONPATH uv run tools/catalog/build.py            # rewrite the two files
@@ -121,10 +121,10 @@ New UVR models need new commit pins in `build.py`, a rebuild, verification and a
 binary and make sure the eval clip `<scratch>/eval/mix.wav` exists, then:
 
 ```bash
-export RIFF_STEM_SCRATCH=<scratch> RIFF_STEM_CACHE=<scratch>/cache
+export SSTEM_SCRATCH=<scratch> SSTEM_CACHE=<scratch>/cache
 run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_mdx.py"
 $run reference                      # audio-separator on the CPU
-bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+bash scripts/gpu.sh $run compare    # sstem on CUDA, batch 1
 env -u PYTHONPATH uv run tools/catalog/build.py    # put status and VRAM into the registry
 ```
 
@@ -136,7 +136,7 @@ VR models use `verify_vr.py`, with the same environment:
 run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_vr.py"
 $run reference                      # audio-separator on the CPU, window 320, aggression 5
 $run convert                        # .pth to ONNX on the CPU
-bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+bash scripts/gpu.sh $run compare    # sstem on CUDA, batch 1
 env -u PYTHONPATH uv run tools/catalog/build.py
 bash scripts/gpu.sh $run scaling    # optional, after another release build: batch and window 1024 VRAM
 ```
@@ -148,14 +148,14 @@ bash scripts/gpu.sh $run scaling    # optional, after another release build: bat
 After changing a dependency in the header of `converter/convert.py`:
 
 ```bash
-env -u PYTHONPATH uv lock --script crates/riff-stem-runtime/converter/convert.py
+env -u PYTHONPATH uv lock --script crates/sstem-runtime/converter/convert.py
 ```
 
 Any change to a converter file changes its revision, so users download and convert their VR models again.
 
 ### MDX-Net verification
 
-Measured 2026-12-22 on the 68.03 s eval clip: riff-stem on CUDA (RTX 5060 Ti 16 GB, fp32, batch 1) against
+Measured 2026-12-22 on the 68.03 s eval clip: sstem on CUDA (RTX 5060 Ti 16 GB, fp32, batch 1) against
 audio-separator 0.49.1 on the CPU. A model is `runtime-tested` when both stems reach 40 dB SNR; below that it would stay
 `params-checked`, still runnable and reported as not verified.
 
@@ -166,12 +166,12 @@ UVR models.
 
 ### VR verification
 
-Measured 2026-12-23 on the same clip at window 320 and aggression 5: riff-stem on CUDA (fp32, batch 1) against
+Measured 2026-12-23 on the same clip at window 320 and aggression 5: sstem on CUDA (fp32, batch 1) against
 audio-separator 0.49.1 on the CPU with all band resampling forced to polyphase, as audio-separator does on Apple silicon.
 
 **26 of 26 are `runtime-tested`.** The lowest stem is 46.77 dB (`woodwinds` of `17_HP-Wind_Inst-UVR`). Per-model SNR and
 VRAM per chunk (1061 to 9155 MiB) are in `tools/catalog/vr-parity.json`. CPU tests
-([`real_vr.rs`](../crates/riff-stem-core/tests/real_vr.rs)) also compare `--window 512`, `--aggression 0`, `--tta` and
+([`real_vr.rs`](../crates/sstem-core/tests/real_vr.rs)) also compare `--window 512`, `--aggression 0`, `--tta` and
 `--post-process` with the reference. No SDR was measured.
 
 Speed on the 68 s clip, RTX 5060 Ti 16 GB, model load included, as multiples of real time:
@@ -209,7 +209,7 @@ Hugging Face file is cited, its LFS SHA-256 equals audio-separator's checksum fo
 | `bs_roformer_karaoke_anvuew.ckpt` | anvuew | not published | https://huggingface.co/anvuew/karaoke_bs_roformer | `license: gpl-3.0` in https://huggingface.co/anvuew/karaoke_bs_roformer/raw/main/README.md | fail: GPL |
 | `UVR_MDXNET_KARA.onnx` | UVR | 5.6 / 14.1 | TRvlvr release asset | No licence. MIT tags on third-party re-exports do not count | fail: no licence |
 | `UVR_MDXNET_KARA_2.onnx` | UVR | 5.4 / 14.8 | TRvlvr release asset | No licence. `license:mit` on https://huggingface.co/musetric/uvr-mdxnet-kara2-onnx is a third party's tag | fail: no licence |
-| `5_HP-Karaoke-UVR.pth`, `6_HP-Karaoke-UVR.pth` | UVR | 5.2 / 12.2, 4.6 / 13.0 | TRvlvr release assets | No licence (also VR arch, which riff-stem does not run) | fail: no licence |
+| `5_HP-Karaoke-UVR.pth`, `6_HP-Karaoke-UVR.pth` | UVR | 5.2 / 12.2, 4.6 / 13.0 | TRvlvr release assets | No licence (also VR arch, which sstem does not run) | fail: no licence |
 | **BS-Roformer** | | | | | |
 | `model_bs_roformer_ep_317_sdr_12.9755.ckpt` | viperx | 11.8 / 16.5 | TRvlvr release asset | No licence. `license:mit` on https://huggingface.co/clementoeee/bs-roformer-ep317-onnx is a third party's tag | fail: no licence |
 | `model_bs_roformer_ep_368_sdr_12.9628.ckpt` | viperx | 12.1 / 16.3 | TRvlvr release asset | No licence | fail: no licence |

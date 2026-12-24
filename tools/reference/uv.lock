@@ -747,7 +747,7 @@ wheels = [
 ]
 
 [[package]]
-name = "riff-stem-reference"
+name = "sstem-reference"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

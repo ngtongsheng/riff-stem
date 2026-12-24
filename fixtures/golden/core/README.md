@@ -1,6 +1,6 @@
 # Core audio fixtures
 
-Test tones for `riff-stem-core` audio decoding. Made once on the desktop with `ffmpeg N-122609-g364d5dda91` and committed; never regenerated in tests.
+Test tones for `sstem-core` audio decoding. Made once on the desktop with `ffmpeg N-122609-g364d5dda91` and committed; never regenerated in tests.
 
 Stereo tone: left 1 kHz, right 2 kHz, 1 s, 48 kHz, amplitude 0.5. `BASE` is:
 

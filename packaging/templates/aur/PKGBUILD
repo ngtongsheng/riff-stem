@@ -1,5 +1,5 @@
 # Maintainer: ngtongsheng
-pkgname=riff-stem-bin
+pkgname=sstem-bin
 pkgver={{version}}
 pkgrel=1
 pkgdesc='Agent-first CLI that splits songs into stems'
@@ -7,15 +7,15 @@ arch=('x86_64')
 url='https://github.com/ngtongsheng/riff-stem'
 license=('MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'yt-dlp' 'deno')
-provides=('riff-stem')
-conflicts=('riff-stem')
+provides=('sstem')
+conflicts=('sstem')
 options=('!strip' '!debug')
-source_x86_64=("$pkgname-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/riff-stem-packaged-x86_64-unknown-linux-gnu.tar.gz")
+source_x86_64=("$pkgname-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz")
 sha256sums_x86_64=('{{sha256:x86_64-unknown-linux-gnu}}')
 
 package() {
-  cd "$srcdir/riff-stem-packaged-x86_64-unknown-linux-gnu"
-  install -Dm755 riff-stem "$pkgdir/usr/bin/riff-stem"
-  install -Dm644 SKILL.md "$pkgdir/usr/share/riff-stem/SKILL.md"
+  cd "$srcdir/sstem-packaged-x86_64-unknown-linux-gnu"
+  install -Dm755 sstem "$pkgdir/usr/bin/sstem"
+  install -Dm644 SKILL.md "$pkgdir/usr/share/sstem/SKILL.md"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE-APACHE LICENSE-MIT
 }

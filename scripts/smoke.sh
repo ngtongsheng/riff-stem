@@ -9,7 +9,7 @@ URL="https://www.youtube.com/watch?v=jNQXAC9IVRw" # "Me at the zoo", 19 s, CC BY
 MIN_SNR_DB=40
 
 usage() {
-  echo "usage: smoke.sh <windows|linux|macos> [audio file]  (default: \$RIFF_STEM_SCRATCH/eval/mix.wav)" >&2
+  echo "usage: smoke.sh <windows|linux|macos> [audio file]  (default: \$SSTEM_SCRATCH/eval/mix.wav)" >&2
   exit 2
 }
 
@@ -20,7 +20,7 @@ case "$platform" in
   macos) expected=coreml ;;
   *) usage ;;
 esac
-scratch="${RIFF_STEM_SCRATCH:-$ROOT/scratch}"
+scratch="${SSTEM_SCRATCH:-$ROOT/scratch}"
 audio="${2:-$scratch/eval/mix.wav}"
 [ -f "$audio" ] || usage
 case "$audio" in
@@ -33,12 +33,12 @@ cd "$ROOT" || exit 1
 
 # Build, then run the whole script again under one gpu.sh hold, so a local model server stops and restarts once.
 if [ -z "${SMOKE_HELD:-}" ]; then
-  cargo build --release -p riff-stem -p riff-stem-core --bin riff-stem --example stem-snr || exit 1
+  cargo build --release -p sstem -p sstem-core --bin sstem --example stem-snr || exit 1
   SMOKE_HELD=1 exec bash scripts/gpu.sh bash scripts/smoke.sh "$platform" "$audio"
 fi
 
 target="${CARGO_TARGET_DIR:-$ROOT/target}/release"
-bin="$target/riff-stem"
+bin="$target/sstem"
 snr="$target/examples/stem-snr"
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/riff-smoke.XXXXXX")" || exit 1
@@ -55,8 +55,8 @@ seed_cache() {
   done
 }
 
-if [ -z "${RIFF_STEM_CACHE:-}" ]; then
-  export RIFF_STEM_CACHE="$work_native/cache"
+if [ -z "${SSTEM_CACHE:-}" ]; then
+  export SSTEM_CACHE="$work_native/cache"
   mkdir -p "$work/cache"
   [ "$platform" = windows ] && seed_cache "$work/cache"
 fi

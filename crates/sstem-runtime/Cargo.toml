@@ -1,0 +1,43 @@
+[package]
+name = "sstem-runtime"
+description = "Model cache, verified downloads and managed tools for sstem."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+# Test double for yt-dlp. A bin, so cargo builds it before any test runs and integration tests get its path.
+[[bin]]
+name = "fake-yt-dlp"
+path = "tests/support/fake-yt-dlp.rs"
+
+# Test double for uv, the same way.
+[[bin]]
+name = "fake-uv"
+path = "tests/support/fake-uv.rs"
+
+[features]
+default = ["managed-tools"]
+# Off: yt-dlp and deno come only from PATH or `--yt-dlp`, never self-downloaded (P27).
+managed-tools = ["dep:pgp"]
+
+[dependencies]
+flate2 = "1.1.11"
+pgp = { version = "0.22.1", default-features = false, optional = true }
+sstem-engine.workspace = true
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tar = { version = "0.4.47", default-features = false }
+thiserror = "2.0.21"
+toml = "1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+ndarray = "0.17"
+# pgp 0.22 takes rand 0.8 RNGs; only the throwaway signing key in tests needs one.
+rand = "0.8"
+tempfile = "3"

@@ -1,8 +1,8 @@
-# riff-stem
+# sstem
 
 Agent-first Rust CLI that splits songs into stems (vocals, instrumental). Install, pass a file, a YouTube link or
 stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
-`MIT OR Apache-2.0`, repository `ngtongsheng/riff-stem`.
+`MIT OR Apache-2.0`, repository `github.com/ngtongsheng/riff-stem`.
 
 Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
 Shortcuts: `docs/debt.md`.
@@ -10,11 +10,11 @@ Shortcuts: `docs/debt.md`.
 ## Layout
 | Path | Crate | Holds |
 |---|---|---|
-| `crates/riff-stem-dsp` | `riff-stem-dsp` | STFT/iSTFT, windows, chunking and overlap-add, VR band split and merge. Pure Rust, no I/O |
-| `crates/riff-stem-engine` | `riff-stem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
-| `crates/riff-stem-runtime` | `riff-stem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp, deno and uv, VR converter (`converter/`), GPU lock |
-| `crates/riff-stem-core` | `riff-stem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
-| `crates/riff-stem` | `riff-stem` | the CLI binary: commands, JSON contract, exit codes |
+| `crates/sstem-dsp` | `sstem-dsp` | STFT/iSTFT, windows, chunking and overlap-add, VR band split and merge. Pure Rust, no I/O |
+| `crates/sstem-engine` | `sstem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
+| `crates/sstem-runtime` | `sstem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp, deno and uv, VR converter (`converter/`), GPU lock |
+| `crates/sstem-core` | `sstem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
+| `crates/sstem` | `sstem` | the CLI binary: commands, JSON contract, exit codes |
 | `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
 | `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |
 
@@ -56,7 +56,7 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
 - Never bundle or re-host weights with an unclear licence. UVR catalog entries download from UVR's release and show
   licence `unknown`.
 - Python runs on a user's machine only to convert a VR checkpoint to ONNX, once per model: the locked converter in
-  `crates/riff-stem-runtime/converter/` under a pinned uv, inside the cache (L9 P12). Separation itself is Rust and ONNX.
+  `crates/sstem-runtime/converter/` under a pinned uv, inside the cache (L9 P12). Separation itself is Rust and ONNX.
   All other Python (`tools/reference`, `tools/catalog`) is dev-only.
 
 ## Branches

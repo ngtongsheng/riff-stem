@@ -1936,77 +1936,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "riff-stem"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "cliclack",
- "comfy-table",
- "glob",
- "hound",
- "riff-stem-core",
- "riff-stem-runtime",
- "schemars",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "riff-stem-core"
-version = "0.1.0"
-dependencies = [
- "flacenc",
- "hound",
- "mp3lame-encoder",
- "ndarray",
- "riff-stem-dsp",
- "riff-stem-runtime",
- "rubato",
- "symphonia",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "riff-stem-dsp"
-version = "0.1.0"
-dependencies = [
- "realfft",
- "thiserror",
-]
-
-[[package]]
-name = "riff-stem-engine"
-version = "0.1.0"
-dependencies = [
- "ndarray",
- "ort",
- "thiserror",
-]
-
-[[package]]
-name = "riff-stem-runtime"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "ndarray",
- "pgp",
- "rand",
- "riff-stem-engine",
- "serde",
- "sha2",
- "tar",
- "tempfile",
- "thiserror",
- "toml",
- "ureq",
- "zip",
-]
-
-[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2402,6 +2331,77 @@ checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
 dependencies = [
  "base64ct",
  "der",
+]
+
+[[package]]
+name = "sstem"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "cliclack",
+ "comfy-table",
+ "glob",
+ "hound",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sstem-core",
+ "sstem-runtime",
+ "tempfile",
+]
+
+[[package]]
+name = "sstem-core"
+version = "0.1.0"
+dependencies = [
+ "flacenc",
+ "hound",
+ "mp3lame-encoder",
+ "ndarray",
+ "rubato",
+ "sstem-dsp",
+ "sstem-runtime",
+ "symphonia",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "sstem-dsp"
+version = "0.1.0"
+dependencies = [
+ "realfft",
+ "thiserror",
+]
+
+[[package]]
+name = "sstem-engine"
+version = "0.1.0"
+dependencies = [
+ "ndarray",
+ "ort",
+ "thiserror",
+]
+
+[[package]]
+name = "sstem-runtime"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "ndarray",
+ "pgp",
+ "rand",
+ "serde",
+ "sha2",
+ "sstem-engine",
+ "tar",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "ureq",
+ "zip",
 ]
 
 [[package]]

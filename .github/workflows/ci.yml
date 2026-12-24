@@ -26,5 +26,5 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: scratch/cache
-          key: ${{ runner.os }}-ort-${{ hashFiles('crates/riff-stem-runtime/src/ort_lib.rs') }}
+          key: ${{ runner.os }}-ort-${{ hashFiles('crates/sstem-runtime/src/ort_lib.rs') }}
       - run: bash scripts/check.sh

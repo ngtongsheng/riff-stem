@@ -13,12 +13,12 @@ and the exit code is non-zero when a check failed. It needs git, Rust (rustup) a
 | Linux | bash | `bash scripts/smoke.sh linux <song file>` | `cuda` |
 | macOS (Apple silicon) | bash (3.2 is enough) | `bash scripts/smoke.sh macos <song file>` | `coreml` |
 
-- The song file defaults to `$RIFF_STEM_SCRATCH/eval/mix.wav` (`scratch/eval/mix.wav` when unset). Without that
+- The song file defaults to `$SSTEM_SCRATCH/eval/mix.wav` (`scratch/eval/mix.wav` when unset). Without that
   file, pass any song.
-- Windows links the models, libraries and tools from `$RIFF_STEM_SCRATCH/cache` into a temporary cache.
+- Windows links the models, libraries and tools from `$SSTEM_SCRATCH/cache` into a temporary cache.
 - Linux and macOS start with an empty temporary cache, so the run also tests the downloads (several GB; set `TMPDIR`
   if the temporary directory is small). They need the models to be public on Hugging Face.
-- `RIFF_STEM_CACHE` overrides the cache on every platform and is used as it is.
+- `SSTEM_CACHE` overrides the cache on every platform and is used as it is.
 - Windows and Linux expect an NVIDIA GPU. v0.1 has no DirectML, so on Windows without NVIDIA `auto` is the CPU and
   the GPU checks fail.
 
@@ -40,16 +40,16 @@ Do these after a release is published; the script does not cover them.
 1. Installer one-liner, on Linux and macOS:
 
    ```sh
-   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/riff-stem/releases/latest/download/riff-stem-installer.sh | sh
+   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/riff-stem/releases/latest/download/sstem-installer.sh | sh
    ```
 
    On Windows (PowerShell):
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/latest/download/riff-stem-installer.ps1 | iex"
+   powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/riff-stem/releases/latest/download/sstem-installer.ps1 | iex"
    ```
 
-   Then open a new shell and check `riff-stem --version`.
+   Then open a new shell and check `sstem --version`.
 2. First run on a machine without Rust (and without yt-dlp or deno): install with the one-liner, then run
-   `riff-stem doctor` and `riff-stem separate <youtube link> --out stems`. Models, GPU libraries and tools download on
+   `sstem doctor` and `sstem separate <youtube link> --out stems`. Models, GPU libraries and tools download on
    their own, and both stems play.

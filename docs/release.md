@@ -17,14 +17,14 @@ V=0.1.0
 
 ## 0. Bump the version (later releases only)
 
-1. `Cargo.toml`: `[workspace.package] version` and the four `riff-stem-*` versions in `[workspace.dependencies]`.
+1. `Cargo.toml`: `[workspace.package] version` and the four `sstem-*` versions in `[workspace.dependencies]`.
 2. `cargo update --workspace` to refresh `Cargo.lock`.
 3. `README.md`: the two installer one-liners name the version (`releases/download/vX.Y.Z/`).
 4. Commit on a branch and open a pull request to `dev` (step 3 checks it). Merge it before step 4.
 
 ## 1. Models live
 
-Needed for v0.1.0, and again only when `crates/riff-stem-runtime/registry/models.toml` changes. Read
+Needed for v0.1.0, and again only when `crates/sstem-runtime/registry/models.toml` changes. Read
 `scratch/hf-upload/README.md` first (licence calls: [models.md](models.md#publish)). About 1.4 GB.
 
 ```sh
@@ -35,7 +35,7 @@ uvx --from huggingface_hub hf upload ngtongsheng/riff-stem-models scratch/hf-upl
 Check: every line prints `200`. Then pull each model into an empty cache, as `models.md` (Publish) describes.
 
 ```sh
-grep -o 'https://huggingface.co/[^"]*/resolve/[^"]*' crates/riff-stem-runtime/registry/models.toml |
+grep -o 'https://huggingface.co/[^"]*/resolve/[^"]*' crates/sstem-runtime/registry/models.toml |
   while read -r url; do curl -sIL --max-time 60 -o /dev/null -w "%{http_code} $url\n" "$url"; done
 ```
 
@@ -60,7 +60,7 @@ Going public also reveals these, none of them secrets. History is not rewritten,
 **Cannot be undone.**
 
 ```sh
-gh repo edit ngtongsheng/riff-stem --visibility public --accept-visibility-change-consequences
+gh repo edit github.com/ngtongsheng/riff-stem --visibility public --accept-visibility-change-consequences
 ```
 
 Installers, crates.io links and all four channels need public release assets. Fixing Actions billing alone would
@@ -118,11 +118,11 @@ gh release download "v$V" -D "$dir"
 
 Every checksum prints `OK`, and the list is these 18 files:
 
-- Installers: `riff-stem-installer.sh`, `riff-stem-installer.ps1`
-- Archives used by the installers, each with a `.sha256`: `riff-stem-aarch64-apple-darwin.tar.xz`,
-  `riff-stem-x86_64-pc-windows-msvc.zip`, `riff-stem-x86_64-unknown-linux-gnu.tar.xz`
-- Archives used by the package managers, each with a `.sha256`: `riff-stem-packaged-aarch64-apple-darwin.tar.gz`,
-  `riff-stem-packaged-x86_64-pc-windows-msvc.zip`, `riff-stem-packaged-x86_64-unknown-linux-gnu.tar.gz`
+- Installers: `sstem-installer.sh`, `sstem-installer.ps1`
+- Archives used by the installers, each with a `.sha256`: `sstem-aarch64-apple-darwin.tar.xz`,
+  `sstem-x86_64-pc-windows-msvc.zip`, `sstem-x86_64-unknown-linux-gnu.tar.xz`
+- Archives used by the package managers, each with a `.sha256`: `sstem-packaged-aarch64-apple-darwin.tar.gz`,
+  `sstem-packaged-x86_64-pc-windows-msvc.zip`, `sstem-packaged-x86_64-unknown-linux-gnu.tar.gz`
 - `source.tar.gz` with its `.sha256`, `sha256.sum`, `dist-manifest.json`
 
 Then do the manual checks in [smoke-test.md](smoke-test.md#manual-checks).
@@ -144,8 +144,8 @@ cargo publish --workspace --locked
 ```
 
 Cargo publishes the five crates in dependency order, but not atomically. If it stops part way, publish only the
-missing ones with `cargo publish -p <crate> --locked`, in this order: `riff-stem-dsp`, `riff-stem-engine`,
-`riff-stem-runtime`, `riff-stem-core`, `riff-stem`.
+missing ones with `cargo publish -p <crate> --locked`, in this order: `sstem-dsp`, `sstem-engine`,
+`sstem-runtime`, `sstem-core`, `sstem`.
 
 Afterwards return to your branch with `git switch -`.
 
@@ -163,7 +163,7 @@ fix `packaging/templates/`, not `packaging/out/`, and render again.
 
 ## 10. Channels
 
-All four install the `riff-stem-packaged-*` archives and get yt-dlp and deno as dependencies. Later releases reuse the
+All four install the `sstem-packaged-*` archives and get yt-dlp and deno as dependencies. Later releases reuse the
 repositories and clones below: `git pull` a clone instead of creating or cloning it.
 
 ### Homebrew (not validated yet: validate before you push)
@@ -175,21 +175,21 @@ repository `ngtongsheng/homebrew-tap` does not exist yet; create it once:
 ```sh
 src=$PWD
 gh repo clone ngtongsheng/homebrew-tap ../homebrew-tap && cd ../homebrew-tap
-mkdir -p Formula && cp "$src/packaging/out/homebrew/riff-stem.rb" Formula/
-git add Formula && git commit -m "riff-stem $V"
+mkdir -p Formula && cp "$src/packaging/out/homebrew/sstem.rb" Formula/
+git add Formula && git commit -m "sstem $V"
 
 brew tap ngtongsheng/tap "$PWD"               # the local clone, before pushing
-brew trust --formula ngtongsheng/tap/riff-stem
+brew trust --formula ngtongsheng/tap/sstem
 brew style ngtongsheng/tap
-brew audit --strict --online --formula ngtongsheng/tap/riff-stem
-brew install ngtongsheng/tap/riff-stem && brew test ngtongsheng/tap/riff-stem && riff-stem doctor
+brew audit --strict --online --formula ngtongsheng/tap/sstem
+brew install ngtongsheng/tap/sstem && brew test ngtongsheng/tap/sstem && sstem doctor
 
 git push                                      # publishes
-brew uninstall riff-stem && brew untap ngtongsheng/tap
+brew uninstall sstem && brew untap ngtongsheng/tap
 cd "$src"
 ```
 
-### AUR (`riff-stem-bin`, not validated yet)
+### AUR (`sstem-bin`, not validated yet)
 
 The SSH address and the `master` branch below are **unverified**: check them against the AUR submission guidelines
 first. Needs an AUR account with your SSH key. Validate on Arch before you push:
@@ -198,15 +198,15 @@ first. Needs an AUR account with your SSH key. Validate on Arch before you push:
 tmp=$(mktemp -d) && cp packaging/out/aur/PKGBUILD "$tmp/"
 (cd "$tmp" && makepkg -si)
 (cd "$tmp" && makepkg --printsrcinfo) | diff - packaging/out/aur/.SRCINFO   # no output
-riff-stem doctor && sudo pacman -R riff-stem-bin
+sstem doctor && sudo pacman -R sstem-bin
 ```
 
 Then publish:
 
 ```sh
-git clone ssh://aur@aur.archlinux.org/riff-stem-bin.git ../riff-stem-aur
-cp packaging/out/aur/PKGBUILD packaging/out/aur/.SRCINFO ../riff-stem-aur/
-cd ../riff-stem-aur && git add PKGBUILD .SRCINFO && git commit -m "riff-stem $V" && git push origin HEAD:master
+git clone ssh://aur@aur.archlinux.org/sstem-bin.git ../sstem-aur
+cp packaging/out/aur/PKGBUILD packaging/out/aur/.SRCINFO ../sstem-aur/
+cd ../sstem-aur && git add PKGBUILD .SRCINFO && git commit -m "sstem $V" && git push origin HEAD:master
 ```
 
 ### winget (submission not validated yet)
@@ -217,7 +217,7 @@ Test the local manifest first. Enabling local manifests needs an administrator t
 ```powershell
 winget settings --enable LocalManifestFiles
 winget install --manifest packaging/out/winget
-riff-stem --version
+sstem --version
 winget uninstall --manifest packaging/out/winget
 winget settings --disable LocalManifestFiles
 ```
@@ -227,7 +227,7 @@ Without `--token` it asks you to sign in to GitHub, which keeps the token out of
 
 ```powershell
 winget install Microsoft.WingetCreate
-wingetcreate submit --prtitle "ngtongsheng.riff-stem version X.Y.Z" packaging/out/winget
+wingetcreate submit --prtitle "ngtongsheng.sstem version X.Y.Z" packaging/out/winget
 ```
 
 ### scoop (not validated yet)
@@ -235,19 +235,19 @@ wingetcreate submit --prtitle "ngtongsheng.riff-stem version X.Y.Z" packaging/ou
 Create the bucket once: `gh repo create ngtongsheng/scoop-bucket --public --add-readme`. Test, then publish:
 
 ```powershell
-scoop install .\packaging\out\scoop\riff-stem.json
-riff-stem --version
-scoop uninstall riff-stem
+scoop install .\packaging\out\scoop\sstem.json
+sstem --version
+scoop uninstall sstem
 
 gh repo clone ngtongsheng/scoop-bucket ..\scoop-bucket
 New-Item -ItemType Directory -Force ..\scoop-bucket\bucket
-Copy-Item packaging\out\scoop\riff-stem.json ..\scoop-bucket\bucket\
+Copy-Item packaging\out\scoop\sstem.json ..\scoop-bucket\bucket\
 git -C ..\scoop-bucket add bucket
-git -C ..\scoop-bucket commit -m "riff-stem X.Y.Z"
+git -C ..\scoop-bucket commit -m "sstem X.Y.Z"
 git -C ..\scoop-bucket push
 ```
 
-Users then run `scoop bucket add riff-stem https://github.com/ngtongsheng/scoop-bucket` and `scoop install riff-stem`.
+Users then run `scoop bucket add sstem https://github.com/ngtongsheng/scoop-bucket` and `scoop install sstem`.
 Scoop only suggests the Visual C++ redistributable, so tell them it is required: `scoop bucket add extras`,
 `scoop install extras/vcredist2022`.
 

@@ -1,6 +1,6 @@
 """Run an MDX-Net reference (audio-separator 0.49.1, ONNX Runtime CPU) on the eval clip.
 
-Writes $RIFF_STEM_SCRATCH/ref/<out>/{vocals,instrumental}.wav, file-pipeline/, timing.json and the model's spectrogram
+Writes $SSTEM_SCRATCH/ref/<out>/{vocals,instrumental}.wav, file-pipeline/, timing.json and the model's spectrogram
 input/output for chunk 0 as chunk0_spec_in.npy / chunk0_spec_out.npy (L2 #02, D1, D6). Defaults to UVR-MDX-NET-Voc_FT.
 --segment-size must be the ONNX graph's frame count, or audio-separator converts the graph to PyTorch instead.
 

@@ -1,0 +1,25 @@
+[package]
+name = "sstem-core"
+description = "Separation library for sstem: audio I/O, pipeline and presets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flacenc = "0.5.1"
+hound = "3.5.1"
+mp3lame-encoder = "0.3"
+ndarray = "0.17"
+sstem-dsp.workspace = true
+sstem-runtime.workspace = true
+rubato = "5.1.1"
+symphonia = { version = "0.6.1", features = ["all"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+hound = "3.5.1"
+tempfile = "3.27.0"

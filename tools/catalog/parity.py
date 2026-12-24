@@ -1,4 +1,4 @@
-"""What verify_mdx.py and verify_vr.py share: running riff-stem on CUDA, its VRAM, its SNR against the audio-separator
+"""What verify_mdx.py and verify_vr.py share: running sstem on CUDA, its VRAM, its SNR against the audio-separator
 reference, and resumable steps over the registry's models."""
 
 import argparse
@@ -23,14 +23,14 @@ sys.path.insert(0, str(REPO / "tools" / "reference"))
 from metrics import snr_db  # noqa: E402
 from paths import SCRATCH  # noqa: E402
 
-REGISTRY = REPO / "crates" / "riff-stem-runtime" / "registry" / "uvr-models.toml"
-RIFF_STEM = REPO / "target" / "release" / ("riff-stem.exe" if os.name == "nt" else "riff-stem")
+REGISTRY = REPO / "crates" / "sstem-runtime" / "registry" / "uvr-models.toml"
+SSTEM = REPO / "target" / "release" / ("sstem.exe" if os.name == "nt" else "sstem")
 UVR_MODELS = SCRATCH / "models" / "uvr"
 MIX = SCRATCH / "eval" / "mix.wav"
 # A VRAM figure counts only if idle use moved less than this over the run: desktop apps share the GPU.
 MAX_IDLE_DRIFT_MIB = 32
 VRAM_ATTEMPTS = 6
-# audio-separator drops a VR model's last partial hop, or adds a sample when it resamples; riff-stem keeps the input's length.
+# audio-separator drops a VR model's last partial hop, or adds a sample when it resamples; sstem keeps the input's length.
 MAX_LENGTH_GAP = 1024
 
 
@@ -77,7 +77,7 @@ def plant(source: Path, target: Path) -> None:
 
 
 def cache_dir(model: dict) -> Path:
-    return Path(os.environ["RIFF_STEM_CACHE"]) / "models" / model["id"]
+    return Path(os.environ["SSTEM_CACHE"]) / "models" / model["id"]
 
 
 def plant_in_cache(model: dict) -> None:
@@ -122,7 +122,7 @@ class VramPeak:
 
 def separate_on_cuda(model: dict, out: Path, *flags: str) -> tuple[int, float]:
     """Separates the eval clip into `out`: peak VRAM in MiB and the seconds the whole command took."""
-    command = [str(RIFF_STEM), "separate", str(MIX), "--model", model["id"], "--out", str(out), "--json", "--force"]
+    command = [str(SSTEM), "separate", str(MIX), "--model", model["id"], "--out", str(out), "--json", "--force"]
     command += ["--device", "cuda", "--precision", "fp32", *flags]
     for _ in range(VRAM_ATTEMPTS):
         with VramPeak() as vram:
@@ -183,7 +183,7 @@ def run_step(description: str | None, arch: str, steps: dict[str, Step]) -> None
             print(f"{model['id']}: {outcome or 'done'} ({time.perf_counter() - started:.0f} s)", flush=True)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             failed.append(model["id"])
-            # riff-stem reports the cause in its JSON on stdout.
+            # sstem reports the cause in its JSON on stdout.
             output = [text for text in (getattr(error, "stdout", None), getattr(error, "stderr", None)) if text]
             print("\n".join([f"{model['id']}: FAILED: {error}", *output]), flush=True)
     if failed:

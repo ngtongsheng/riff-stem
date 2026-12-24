@@ -1,0 +1,933 @@
+{
+  "schema_version": "1.1.0",
+  "command": "describe",
+  "status": "ok",
+  "schema": {
+    "$defs": {
+      "CacheAction": {
+        "enum": [
+          "dir",
+          "clear"
+        ],
+        "type": "string"
+      },
+      "CacheReport": {
+        "description": "`cache dir|clear` (D13).",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/CacheAction"
+          },
+          "bytes_freed": {
+            "description": "`clear` only: bytes of the files it deleted.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed_paths": {
+            "description": "`clear` only: paths it could not delete (another run holds them).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "root": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/Status"
+          }
+        },
+        "required": [
+          "status",
+          "action",
+          "root"
+        ],
+        "type": "object"
+      },
+      "CacheUsage": {
+        "properties": {
+          "bytes": {
+            "description": "Bytes on disk under `root`.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "DescribeReport": {
+        "description": "`describe`: this contract as JSON Schema plus the exit codes.",
+        "properties": {
+          "exit_codes": {
+            "items": {
+              "$ref": "#/$defs/ExitCodeInfo"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "description": "JSON Schema (draft 2020-12). Stdout objects match `$defs.Report`, stderr lines `$defs.Event`."
+          },
+          "status": {
+            "$ref": "#/$defs/Status"
+          }
+        },
+        "required": [
+          "status",
+          "schema",
+          "exit_codes"
+        ],
+        "type": "object"
+      },
+      "DoctorReport": {
+        "description": "`doctor`: what `auto` would use here and what it would still download (D12).",
+        "properties": {
+          "auto": {
+            "description": "The device `auto` tries first: `cuda`, `coreml` or `cpu`.",
+            "type": "string"
+          },
+          "cache": {
+            "$ref": "#/$defs/CacheUsage"
+          },
+          "downloads": {
+            "items": {
+              "$ref": "#/$defs/PendingDownload"
+            },
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/GpuInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The NVIDIA driver's report; null when there is none (see `gpu_error`)."
+          },
+          "gpu_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/Status"
+          },
+          "tools": {
+            "$ref": "#/$defs/ToolsInfo"
+          }
+        },
+        "required": [
+          "status",
+          "gpu",
+          "auto",
+          "downloads",
+          "cache",
+          "tools"
+        ],
+        "type": "object"
+      },
+      "ErrorInfo": {
+        "properties": {
+          "code": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/$defs/ErrorKind"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ErrorKind": {
+        "description": "What went wrong, as a class an agent can branch on. `code` is the exit code it maps to.",
+        "oneOf": [
+          {
+            "enum": [
+              "download",
+              "out_of_memory",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "input",
+            "description": "Bad flags, a missing or unreadable input, an unknown model or stem.",
+            "type": "string"
+          },
+          {
+            "const": "device_forced",
+            "description": "The requested `--device` cannot be used; `auto` would have fallen back.",
+            "type": "string"
+          },
+          {
+            "const": "source",
+            "description": "yt-dlp could not read the URL.",
+            "type": "string"
+          },
+          {
+            "const": "output",
+            "description": "An output file could not be written.",
+            "type": "string"
+          },
+          {
+            "const": "in_use",
+            "description": "A cache file is held by another run.",
+            "type": "string"
+          },
+          {
+            "const": "internal",
+            "description": "A bug or an unexpected system error.",
+            "type": "string"
+          }
+        ]
+      },
+      "ErrorReport": {
+        "description": "A run that failed before or outside a command.",
+        "properties": {
+          "error": {
+            "$ref": "#/$defs/ErrorInfo"
+          },
+          "status": {
+            "$ref": "#/$defs/Status",
+            "description": "Always `failed`."
+          }
+        },
+        "required": [
+          "status",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Event": {
+        "description": "One NDJSON line on stderr (D6). `input` is an index into `results`.",
+        "oneOf": [
+          {
+            "properties": {
+              "done": {
+                "description": "Bytes so far.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "event": {
+                "const": "download",
+                "type": "string"
+              },
+              "total": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "what",
+              "done",
+              "total"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A downloaded model is converted to ONNX on this machine: sent once at the start and once when `done`.",
+            "properties": {
+              "done": {
+                "type": "boolean"
+              },
+              "event": {
+                "const": "convert",
+                "type": "string"
+              },
+              "what": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "what",
+              "done"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Another run holds the device; this one waits at `position`.",
+            "properties": {
+              "event": {
+                "const": "queued",
+                "type": "string"
+              },
+              "position": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "event",
+              "position"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A device failed and the run moved on to the next one.",
+            "properties": {
+              "event": {
+                "const": "fallback",
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "from",
+              "to",
+              "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "eta_seconds": {
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "event": {
+                "const": "progress",
+                "type": "string"
+              },
+              "fraction": {
+                "description": "0.0 to 1.0.",
+                "format": "double",
+                "type": "number"
+              },
+              "input": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "event",
+              "input",
+              "fraction"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "event": {
+                "const": "done",
+                "type": "string"
+              },
+              "input": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "$ref": "#/$defs/InputStatus"
+              }
+            },
+            "required": [
+              "event",
+              "input",
+              "status"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExitCodeInfo": {
+        "properties": {
+          "code": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "meaning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "meaning"
+        ],
+        "type": "object"
+      },
+      "GpuDevice": {
+        "properties": {
+          "memory_free_mib": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "memory_total_mib": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "memory_total_mib",
+          "memory_free_mib"
+        ],
+        "type": "object"
+      },
+      "GpuInfo": {
+        "properties": {
+          "cuda_version": {
+            "type": "string"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/$defs/GpuDevice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "driver",
+          "cuda_version",
+          "gpus"
+        ],
+        "type": "object"
+      },
+      "InputResult": {
+        "properties": {
+          "cached": {
+            "description": "The stems were already on disk with a matching sidecar; nothing ran (P14).",
+            "type": "boolean"
+          },
+          "device": {
+            "description": "`cuda`, `coreml` or `cpu`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "input": {
+            "description": "The input as given: a path, a URL or `-` for stdin.",
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "precision": {
+            "description": "`fp32` or `fp16`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sidecar": {
+            "description": "The `<base>.sstem.json` file that makes reruns skip (P14).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SourceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present for URL inputs (P19)."
+          },
+          "status": {
+            "$ref": "#/$defs/InputStatus"
+          },
+          "stems": {
+            "items": {
+              "$ref": "#/$defs/StemFile"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "input",
+          "status",
+          "cached",
+          "stems"
+        ],
+        "type": "object"
+      },
+      "InputStatus": {
+        "enum": [
+          "ok",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "ModelFileInfo": {
+        "properties": {
+          "downloaded": {
+            "type": "boolean"
+          },
+          "file": {
+            "type": "string"
+          },
+          "precision": {
+            "description": "`fp32` or `fp16`.",
+            "type": "string"
+          },
+          "size": {
+            "description": "Bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "precision",
+          "file",
+          "size",
+          "downloaded"
+        ],
+        "type": "object"
+      },
+      "ModelInfo": {
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/$defs/ModelFileInfo"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name; the id when the model has none.",
+            "type": "string"
+          },
+          "preset": {
+            "description": "Empty when no preset points at the model.",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "description": "How far the model has been checked: `downloaded` up to `quality_evaluated`, or `unsupported`.",
+            "type": "string"
+          },
+          "stems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "supported": {
+            "description": "False for a model this version cannot run; it then has no stems and no files.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "preset",
+          "arch",
+          "stems",
+          "licence",
+          "source",
+          "status",
+          "supported",
+          "files"
+        ],
+        "type": "object"
+      },
+      "ModelsAction": {
+        "enum": [
+          "list",
+          "pull",
+          "rm"
+        ],
+        "type": "string"
+      },
+      "ModelsReport": {
+        "description": "`models list|pull|rm`: `list` shows every runnable model (`--all` adds the unsupported ones), `pull` and `rm`\nthe one they changed.",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/ModelsAction"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "items": {
+              "$ref": "#/$defs/ModelInfo"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "description": "`rm` only: files it deleted; 0 when nothing was downloaded.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/Status"
+          }
+        },
+        "required": [
+          "status",
+          "action",
+          "models"
+        ],
+        "type": "object"
+      },
+      "PendingDownload": {
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "what": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "description": "The one object a run prints on stdout.",
+        "oneOf": [
+          {
+            "$ref": "#/$defs/SeparateReport",
+            "properties": {
+              "command": {
+                "const": "separate",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/ModelsReport",
+            "properties": {
+              "command": {
+                "const": "models",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/DoctorReport",
+            "properties": {
+              "command": {
+                "const": "doctor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/DescribeReport",
+            "properties": {
+              "command": {
+                "const": "describe",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/CacheReport",
+            "properties": {
+              "command": {
+                "const": "cache",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/ErrorReport",
+            "properties": {
+              "command": {
+                "const": "error",
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "schema_version": {
+            "description": "Contract version (semver). A major bump means a breaking change.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version"
+        ],
+        "type": "object"
+      },
+      "SeparateReport": {
+        "description": "`separate`: one result per input, in input order (P32).",
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/$defs/InputResult"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/$defs/Status",
+            "description": "`ok` when every input succeeded, `failed` when none did, else `partial`."
+          }
+        },
+        "required": [
+          "status",
+          "results"
+        ],
+        "type": "object"
+      },
+      "SourceInfo": {
+        "properties": {
+          "duration": {
+            "description": "Seconds; absent for live streams.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title"
+        ],
+        "type": "object"
+      },
+      "Status": {
+        "oneOf": [
+          {
+            "enum": [
+              "ok",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "partial",
+            "description": "Some inputs of a batch failed (exit 7).",
+            "type": "string"
+          }
+        ]
+      },
+      "StemFile": {
+        "properties": {
+          "name": {
+            "description": "The model's stem name, such as `vocals`.",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ToolsInfo": {
+        "description": "Paths of the tools URL inputs need; absent when not found.",
+        "properties": {
+          "deno": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "yt_dlp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+      {
+        "$ref": "#/$defs/Report"
+      },
+      {
+        "$ref": "#/$defs/Event"
+      }
+    ],
+    "description": "Stdout carries one Report per run; stderr carries NDJSON lines, each an Event.",
+    "title": "sstem agent contract"
+  },
+  "exit_codes": [
+    {
+      "code": 0,
+      "meaning": "success"
+    },
+    {
+      "code": 1,
+      "meaning": "internal error, or a cache file held by another run"
+    },
+    {
+      "code": 2,
+      "meaning": "bad input or flags"
+    },
+    {
+      "code": 3,
+      "meaning": "download failed"
+    },
+    {
+      "code": 4,
+      "meaning": "the forced --device cannot be used"
+    },
+    {
+      "code": 5,
+      "meaning": "out of memory"
+    },
+    {
+      "code": 6,
+      "meaning": "the URL source failed"
+    },
+    {
+      "code": 7,
+      "meaning": "some inputs of a batch failed"
+    },
+    {
+      "code": 8,
+      "meaning": "an output file could not be written"
+    },
+    {
+      "code": 130,
+      "meaning": "cancelled"
+    }
+  ]
+}

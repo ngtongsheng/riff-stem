@@ -1,10 +1,10 @@
 # tools/reference
 
-Dev-only Python (uv). PyTorch reference, eval clip, golden recorder and ONNX export for riff-stem. Never shipped (P4). The
-only Python that runs on a user's machine is the VR converter in `crates/riff-stem-runtime/converter/`.
+Dev-only Python (uv). PyTorch reference, eval clip, golden recorder and ONNX export for sstem. Never shipped (P4). The
+only Python that runs on a user's machine is the VR converter in `crates/sstem-runtime/converter/`.
 Windows x64 and Linux x64 only (D1); the Mac row moves to L6.
 
-Scripts read and write scratch under `RIFF_STEM_SCRATCH` (default `<repo>/scratch`).
+Scripts read and write scratch under `SSTEM_SCRATCH` (default `<repo>/scratch`).
 
 Run from the repo root, never `cd` first. Prefix with `env -u PYTHONPATH` on the Windows desktop (the system Python
 leaks `PYTHONPATH`).
@@ -16,7 +16,7 @@ env -u PYTHONPATH uv run --project tools/reference python tools/reference/record
 bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python tools/reference/record.py --device cuda
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/goldens.py
 env -u PYTHONPATH uv run --project tools/reference python tools/reference/stage_hf.py
-cargo build --release -p riff-stem                     # eval_musdb.py runs this binary
+cargo build --release -p sstem                     # eval_musdb.py runs this binary
 bash scripts/gpu.sh env -u PYTHONPATH uv run --project tools/reference python tools/reference/eval_musdb.py --model mel-roformer-vocals --precision fp16
 ```
 

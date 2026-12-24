@@ -102,7 +102,7 @@ runs them in fp32 through inserted casts, so CUDA EP fp16 numbers may be lower. 
 
 ## Engine and CUDA libraries (task 05)
 
-`riff-stem-engine` wraps `ort =2.0.0-rc.15` (ONNX Runtime 1.31, api-31). Step 0, prebuilt binaries: `ort-sys` downloads one
+`sstem-engine` wraps `ort =2.0.0-rc.15` (ONNX Runtime 1.31, api-31). Step 0, prebuilt binaries: `ort-sys` downloads one
 set per feature combination. With `cuda` + `directml` on Windows x64 it picks
 `x86_64-pc-windows-msvc+cuda13,tensorrt,nvrtx,directml` (build log of `cargo build -vv`: "looking for prebuilt binaries
 matching feature set: cuda13, directml"), so both providers ship in one set and no separate `directml` feature is
@@ -139,7 +139,7 @@ Total installed: about 1.5 GiB (`nvidia/cu13` 933 MiB, `nvidia/cudnn` 577 MiB). 
 cuDNN 9 libraries. The CUDA 13 wheels keep their DLLs in `nvidia/cu13/bin/x86_64`, so `scripts/gpu.sh` now also adds
 `x86_64` directories to PATH (the `bin`-only search missed them).
 
-### Engine results (RTX 5060 Ti, `bash scripts/gpu.sh cargo test -p riff-stem-engine -- --ignored`)
+### Engine results (RTX 5060 Ti, `bash scripts/gpu.sh cargo test -p sstem-engine -- --ignored`)
 
 | Model | Provider | Chunk 0 SNR vs PyTorch fp32 | Wall time of the 2 tests |
 |---|---|---|---|
@@ -150,8 +150,8 @@ Tiny model on DirectML matches the CPU EP within 1e-3 (ignored test). Timing pro
 
 ## Spike benchmark and gate (task 06)
 
-`tools/spike` (`riff-stem-spike`, release build) runs the full Rust path on the eval clip: WAV read (`hound`), mix
-peak-normalised to 0.9 when above 0.9, `riff-stem-dsp` chunking + STFT, `riff-stem-engine` model call, iSTFT and
+`tools/spike` (`sstem-spike`, release build) runs the full Rust path on the eval clip: WAV read (`hound`), mix
+peak-normalised to 0.9 when above 0.9, `sstem-dsp` chunking + STFT, `sstem-engine` model call, iSTFT and
 overlap-add, instrumental = mix - vocals, each stem normalised again, float32 WAV write. Chunk settings come from
 `scratch/ref/cuda/timing.json` (hop 441, dim_t 1101, num_overlap 1, batch 1); TF32 off on the CUDA EP. Timing
 boundary = the demix call (chunk loop incl. STFT/iSTFT and the instrumental subtraction, D4); warm = median of 3
@@ -181,7 +181,7 @@ An ORT profile (`scratch/spike/profile/`) showed every node on `CUDAExecutionPro
 (5 ms per chunk), so no CPU fallback; release build; the input copy is 18 MB per chunk. The cause was ORT's default
 CUDA arena growth (`kNextPowerOfTwo`) pushing VRAM to the card's limit, where the Windows driver pages memory:
 `arena_extend_strategy = kSameAsRequested` gives 6.53-6.57 s and 12.5 GB. TF32 on with the default arena only reached
-13.58 s, so precision was not the issue. `riff-stem-engine` now sets `kSameAsRequested` for CUDA (see
+13.58 s, so precision was not the issue. `sstem-engine` now sets `kSameAsRequested` for CUDA (see
 `docs/decisions.md`). Pre-fix table: `scratch/spike/windows-before-arena-fix.md`.
 
 ### Verdict
@@ -210,7 +210,7 @@ from the installed package. Machine-readable record, with every formula: `fixtur
 | Item | Value |
 |---|---|
 | File | `UVR-MDX-NET-Voc_FT.onnx`, 66,762,490 bytes, SHA-256 `534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111` (equals `model-checksums.json` of audio-separator) |
-| Download | https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Voc_FT.onnx (audio-separator tries its own mirror first); kept in `$RIFF_STEM_SCRATCH/models/audio-separator/`, local only |
+| Download | https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Voc_FT.onnx (audio-separator tries its own mirror first); kept in `$SSTEM_SCRATCH/models/audio-separator/`, local only |
 | Parameters (UVR `model_data_new.json`, found by the MD5 of the last 10,240,000 bytes) | `compensate` 1.021, `mdx_dim_f_set` 3072, `mdx_dim_t_set` 8, `mdx_n_fft_scale_set` 7680, primary stem Vocals |
 | Derived | n_fft 7680, dim_f 3072, dim_t 2^8 = 256, hop 1024 (arch default `hop_length`), chunk 1024 * 255 = 261,120 samples (5.92 s), trim 3840, gen_size 253,440 |
 | Run settings | segment_size 256 (must equal dim_t, else audio-separator falls back to onnx2torch), overlap 0.25, batch 1, denoise off, `invert_using_spec` false, normalisation 0.9 (never amplifies) |
@@ -238,20 +238,20 @@ from the installed package. Machine-readable record, with every formula: `fixtur
 ### Goldens and reference
 
 `tools/reference/goldens_mdx.py`: committed scaled set in `fixtures/golden/mdx/` (n_fft 256, hop 64, dim_f 96, dim_t 32,
-compensate 1.021, 201 KB) and the model-size set in `$RIFF_STEM_SCRATCH/golden/mdx/` (the real parameters). Both are
+compensate 1.021, 201 KB) and the model-size set in `$SSTEM_SCRATCH/golden/mdx/` (the real parameters). Both are
 checked against audio-separator's own `stft`, `stft.inverse`, `demix` and `separate` with the gain network
 patched in as the ONNX session: STFT, iSTFT and short-input/pipeline parity 300 dB (bit-identical, capped), demix at
 overlap 0.25 / 0.5 at 150-158 dB. Gate is 90 dB.
 
 `tools/reference/record_mdx.py` (ORT CPU EP, 20 threads, eval clip 68.03 s, 16 chunks): warm demix median 15.54 s
 (cold first call 17.85 s, model load 3.45 s, in-memory pipeline 16.44 s), median SDR vs MUSDB truth vocals 9.313 dB,
-accompaniment 13.828 dB (Roformer: 11.38 / 14.59). Files in `$RIFF_STEM_SCRATCH/ref/mdx-cpu/`: `vocals.wav`,
+accompaniment 13.828 dB (Roformer: 11.38 / 14.59). Files in `$SSTEM_SCRATCH/ref/mdx-cpu/`: `vocals.wav`,
 `instrumental.wav`, `timing.json` (names the model sha256), `chunk0_spec_in.npy` / `chunk0_spec_out.npy`
 (`[1, 4, 3072, 256]`, post zeroing for the input).
 
 ## Core parity (L2 #07)
 
-`crates/riff-stem-core/tests/real_models.rs` (ignored; `bash scripts/gpu.sh cargo test --release -p riff-stem-core --test real_models -- --ignored --nocapture`). Eval clip `mix.wav` (68.03 s) through `Separator::separate_file` / `separate_pcm`, RTX 5060 Ti 16 GB, model server stopped, 2026-12-16. Mel-Roformer uses the embedded registry (fp16/fp32 hard-linked into `$RIFF_STEM_SCRATCH/cache`); Voc_FT uses an injected registry entry (D7 schema). Mel references: `ref/cpu/{vocals,instrumental}.wav` (PyTorch CPU fp32). Voc_FT references: `ref/mdx-cpu/file-pipeline/` (see docs/decisions.md for why not `ref/mdx-cpu/{vocals,instrumental}.wav`).
+`crates/sstem-core/tests/real_models.rs` (ignored; `bash scripts/gpu.sh cargo test --release -p sstem-core --test real_models -- --ignored --nocapture`). Eval clip `mix.wav` (68.03 s) through `Separator::separate_file` / `separate_pcm`, RTX 5060 Ti 16 GB, model server stopped, 2026-12-16. Mel-Roformer uses the embedded registry (fp16/fp32 hard-linked into `$SSTEM_SCRATCH/cache`); Voc_FT uses an injected registry entry (D7 schema). Mel references: `ref/cpu/{vocals,instrumental}.wav` (PyTorch CPU fp32). Voc_FT references: `ref/mdx-cpu/file-pipeline/` (see docs/decisions.md for why not `ref/mdx-cpu/{vocals,instrumental}.wav`).
 
 | Row | Vocals / instrumental SNR | Bar | `separate_file` | Batch | VRAM over idle |
 |---|---|---|---|---|---|

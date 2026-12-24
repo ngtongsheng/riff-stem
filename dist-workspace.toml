@@ -3,14 +3,14 @@ members = ["cargo:."]
 
 [dist]
 cargo-dist-version = "0.34.0"
-# Allow-list: only packages that set `dist = true` ship. riff-stem-runtime has a test-only bin.
+# Allow-list: only packages that set `dist = true` ship. sstem-runtime has a test-only bin.
 dist = false
 ci = "github"
 targets = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
 installers = ["shell", "powershell"]
 checksum = "sha256"
 # LICENSE-*, README.md are included automatically.
-include = ["skills/riff-stem/SKILL.md"]
+include = ["skills/sstem/SKILL.md"]
 install-path = "CARGO_HOME"
 install-updater = false
 # A pull request builds every artifact, so the release path is proven before a tag (D5).

@@ -1,6 +1,6 @@
 """Score the shipped binary on the MUSDB18-HQ test set (L5 D8, D9).
 
-Runs `riff-stem separate` once per track on CUDA, scores vocals and instrumental (drums + bass + other) with `snr_db`
+Runs `sstem separate` once per track on CUDA, scores vocals and instrumental (drums + bass + other) with `snr_db`
 over the whole song, and writes `<out>/<model>/<precision>/scores.json`. A track with a `score.json` is skipped on a
 rerun. The dataset is research-only: nothing from it leaves scratch. Run from the repo root through `scripts/gpu.sh`.
 """
@@ -25,7 +25,7 @@ from stage_hf import locate
 DATASET = SCRATCH / "musdb18hq" / "test"
 TEST_TRACKS = 50
 CACHE = SCRATCH / "musdb-eval" / "cache"
-BINARY = REPO / "target" / "release" / ("riff-stem.exe" if os.name == "nt" else "riff-stem")
+BINARY = REPO / "target" / "release" / ("sstem.exe" if os.name == "nt" else "sstem")
 INSTRUMENTS = ("drums", "bass", "other")
 STEMS = ("vocals", "instrumental")
 
@@ -41,7 +41,7 @@ def link(src: str | Path, dest: str | Path) -> None:
 
 def seed_cache(model_id: str, precision: str) -> None:
     """Puts the model (checked by size and sha256) and any downloaded ORT and CUDA libraries in the eval cache."""
-    with (REPO / "crates" / "riff-stem-runtime" / "registry" / "models.toml").open("rb") as f:
+    with (REPO / "crates" / "sstem-runtime" / "registry" / "models.toml").open("rb") as f:
         models = {m["id"]: m for m in tomllib.load(f)["model"]}
     if model_id not in models:
         sys.exit(f"unknown model {model_id}, registry has {', '.join(models)}")
@@ -80,7 +80,7 @@ def separate(track: Path, out: Path, model_id: str, precision: str) -> dict[str,
     command += ["--preset", model_id, "--precision", precision, "--device", "cuda", "--force"]
     run = subprocess.run(
         command,
-        env=os.environ | {"RIFF_STEM_CACHE": str(CACHE)},
+        env=os.environ | {"SSTEM_CACHE": str(CACHE)},
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -123,7 +123,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not BINARY.is_file():
-        sys.exit(f"missing {BINARY}: run cargo build --release -p riff-stem")
+        sys.exit(f"missing {BINARY}: run cargo build --release -p sstem")
     tracks = find_tracks(args.dataset)
     if args.dataset == DATASET and len(tracks) != TEST_TRACKS:
         sys.exit(f"{DATASET}: {len(tracks)} tracks, expected {TEST_TRACKS}")

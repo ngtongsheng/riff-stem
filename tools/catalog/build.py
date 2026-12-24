@@ -2,10 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Writes the UVR snapshot compiled into riff-stem: the runnable MDX-Net and VR models, the VR band layouts and the
+"""Writes the UVR snapshot compiled into sstem: the runnable MDX-Net and VR models, the VR band layouts and the
 unsupported UVR models.
 
-Model files land in <scratch>/models/uvr/, where <scratch> is RIFF_STEM_SCRATCH, else <repo>/scratch.
+Model files land in <scratch>/models/uvr/, where <scratch> is SSTEM_SCRATCH, else <repo>/scratch.
 `--check` writes nothing and exits 1 if a committed file differs from what would be generated.
 """
 
@@ -21,9 +21,9 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SCRATCH = Path(os.environ.get("RIFF_STEM_SCRATCH") or REPO / "scratch")
+SCRATCH = Path(os.environ.get("SSTEM_SCRATCH") or REPO / "scratch")
 MODELS_DIR = SCRATCH / "models" / "uvr"
-REGISTRY_DIR = REPO / "crates" / "riff-stem-runtime" / "registry"
+REGISTRY_DIR = REPO / "crates" / "sstem-runtime" / "registry"
 MDX_PARITY = Path(__file__).with_name("mdx-parity.json")  # written by verify_mdx.py
 VR_PARITY = Path(__file__).with_name("vr-parity.json")  # written by verify_vr.py
 

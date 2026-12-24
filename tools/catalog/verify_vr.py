@@ -2,11 +2,11 @@
 
 Steps in order, all but the last resumable; --only <id> redoes one model. Build the release binary first.
 
-    export RIFF_STEM_SCRATCH=<scratch> RIFF_STEM_CACHE=<scratch>/cache
+    export SSTEM_SCRATCH=<scratch> SSTEM_CACHE=<scratch>/cache
     run="env -u PYTHONPATH uv run --project tools/reference python tools/catalog/verify_vr.py"
     $run reference                      # audio-separator on the CPU, window 320, aggression 5
     $run convert                        # .pth to ONNX on the CPU
-    bash scripts/gpu.sh $run compare    # riff-stem on CUDA, batch 1
+    bash scripts/gpu.sh $run compare    # sstem on CUDA, batch 1
 
 Then run tools/catalog/build.py to put status and VRAM into the registry. After another release build,
 `bash scripts/gpu.sh $run scaling` prints, for one model per network size, what the planned batch does at window 320 and
@@ -23,7 +23,7 @@ import soundfile as sf
 from parity import (
     MIX,
     REPO,
-    RIFF_STEM,
+    SSTEM,
     Results,
     Step,
     cache_dir,
@@ -55,7 +55,7 @@ def record_reference(model: dict) -> None:
 def convert(model: dict) -> None:
     """Pulling verifies the planted checkpoint's sha256, converts it and deletes the cache's copy."""
     plant_in_cache(model)
-    command = [str(RIFF_STEM), "models", "pull", model["id"], "--precision", "fp32", "--json"]
+    command = [str(SSTEM), "models", "pull", model["id"], "--precision", "fp32", "--json"]
     subprocess.run(command, check=True, capture_output=True, text=True)
 
 

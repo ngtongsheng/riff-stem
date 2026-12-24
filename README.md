@@ -50,7 +50,7 @@ The installers put `riff-stem` in `~/.cargo/bin`. Open a new shell afterwards.
 |---|---|---|
 | Windows x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | verified with CUDA (RTX 5060 Ti) |
 | Linux x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | CUDA not verified yet |
-| macOS, Apple silicon | CoreML, otherwise CPU | CoreML not verified yet |
+| macOS, Apple silicon | CoreML, otherwise CPU | verified with CoreML (M1) |
 
 v0.1 has no DirectML: AMD and Intel GPUs on Windows run on the CPU, which is much slower. Intel Macs are not supported.
 

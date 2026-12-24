@@ -30,6 +30,7 @@ FLAC check). A `+` after the commit means the build had uncommitted changes.
 | Date | Platform | OS | GPU | Commit | Device | Seconds | SNR vocals / instrumental (dB) | Failures |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-22 | windows | Windows 10.0-26300 | NVIDIA GeForce RTX 5060 Ti | 23fd89e+ | cuda | 6.5 | 48.17 / 52.77 | none |
+| 2026-12-24 | macos | macOS 27.2.1 | Apple M1 | a87698f | coreml | 667.8 | 46.92 / 51.04 | none |
 
 ## Manual checks
 

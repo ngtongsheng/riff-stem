@@ -1,0 +1,91 @@
+//! The one thread that splits. It owns the loaded model: kept between the songs of a run, freed when the run ends.
+
+use std::{io, thread};
+
+use sstem_batch::{Backend, Batch, Event, Input};
+
+use crate::placement::place;
+use crate::queue::{Job, Queue, Run};
+use crate::song_source::Source;
+use crate::state::{SongState, Stems};
+
+/// Splits the queue's runs until the app closes. `backend` makes one per run.
+pub fn start<B: Backend>(queue: Queue, backend: impl Fn() -> B + Send + 'static) -> io::Result<()> {
+    thread::Builder::new()
+        .name("split".to_owned())
+        .spawn(move || {
+            while let Some(run) = queue.next_run() {
+                split_run(&queue, &run, backend());
+            }
+            queue.worker_stopped();
+        })?;
+    Ok(())
+}
+
+fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: B) {
+    let mut batch = Batch::new(
+        backend,
+        sstem_batch::Run {
+            options: run.split.options(),
+            sample: run.split.sample,
+            ..Default::default()
+        },
+    );
+    while let Some(job) = queue.next_song(run) {
+        let state = split_song(queue, run, &mut batch, &job);
+        queue.finish(&job, state);
+    }
+}
+
+/// Runs `job` to its last state, reporting the ones before it.
+fn split_song<B: Backend>(queue: &Queue, run: &Run, batch: &mut Batch<B>, job: &Job) -> SongState {
+    let input = match &job.source {
+        Source::File(path) => Input::File(path),
+        Source::Link(link) => Input::Url(link),
+    };
+    let result = batch.separate(
+        input,
+        |track| {
+            // A link's audio is here now.
+            queue.update(job, SongState::Splitting { progress: 0.0 });
+            let title = track.source.map_or(&job.name, |source| &source.title);
+            place(&run.save_to, title, track.sha256, run.split.sample)
+        },
+        &job.cancel,
+        &mut |event| report(queue, job, event),
+    );
+    match result {
+        Ok(done) => SongState::Done(Stems {
+            model: batch.model_id().to_owned(),
+            folder: done
+                .sidecar
+                .parent()
+                .map_or_else(String::new, |folder| folder.display().to_string()),
+            stems: done.stems.into_iter().map(|stem| stem.name).collect(),
+        }),
+        Err(error) => SongState::Failed {
+            reason: error.message,
+        },
+    }
+}
+
+fn report(queue: &Queue, job: &Job, event: Event) {
+    use sstem_runtime::Event as Runtime;
+    let state = match event {
+        Event::Source(source) => {
+            queue.rename(job, source.title);
+            SongState::Downloading { progress: None }
+        }
+        Event::Progress { fraction, .. } => SongState::Splitting { progress: fraction },
+        Event::Runtime(Runtime::Download { done, total, .. }) => SongState::Downloading {
+            progress: (total > 0).then(|| done as f64 / total as f64),
+        },
+        Event::Runtime(Runtime::Convert { .. }) => SongState::Downloading { progress: None },
+        // Another process holds the device.
+        Event::Runtime(Runtime::Queued { .. }) => SongState::Ready,
+        Event::Runtime(Runtime::Fallback { reason, .. }) => {
+            return queue.fell_back_to_cpu(job, reason);
+        }
+    };
+    queue.update(job, state);
+}

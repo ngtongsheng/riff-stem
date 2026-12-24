@@ -1,0 +1,74 @@
+// The Rust side of the window. The state mirrors `src-tauri/src/state.rs`; `preview/state.json` is a real one.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+/** Progress is a fraction from 0 to 1, null when the size is unknown. */
+export type SongState =
+  | { state: "ready" }
+  | { state: "downloading"; progress: number | null }
+  | { state: "splitting"; progress: number }
+  | { state: "done"; model: string; folder: string; stems: string[] }
+  | { state: "failed"; reason: string };
+
+export type Song = { id: number; name: string } & SongState;
+
+/** Null means all stems, or the model's own default. */
+export interface SplitSettings {
+  /** A preset ("best") or a model id. */
+  model: string;
+  stems: string[] | null;
+  noNormalize: boolean;
+  sample: boolean;
+  overlap: number | null;
+  denoise: boolean;
+  window: number | null;
+  aggression: number | null;
+  tta: boolean;
+  postProcess: boolean;
+  device: "auto" | "cuda" | "coreml" | "cpu";
+  precision: "auto" | "fp32" | "fp16";
+}
+
+export interface AppState {
+  songs: Song[];
+  running: boolean;
+  /** For the next run; a running one keeps the settings it started with. */
+  split: SplitSettings;
+  lastModel: string;
+  saveTo: string;
+  /** Why the run uses the CPU although a GPU was asked for. */
+  cpuFallback: string | null;
+  settingsNotice: string | null;
+}
+
+/** Calls `onState` with the current state and then with every new one. */
+export async function watchState(onState: (state: AppState) => void): Promise<UnlistenFn> {
+  let changed = false;
+  const unlisten = await listen<AppState>("state", (event) => {
+    changed = true;
+    onState(event.payload);
+  });
+  const current = await invoke<AppState>("get_state");
+  // An event that came in meanwhile is at least as new.
+  if (!changed) onState(current);
+  return unlisten;
+}
+
+/** Adds files, folders and links; resolves to one line for each that is not a song. */
+export const addSongs = (paths: string[], links: string[]) => invoke<string[]>("add_songs", { paths, links });
+
+export const removeSong = (id: number) => invoke<void>("remove_song", { id });
+
+export const split = () => invoke<void>("split");
+
+export const cancelAll = () => invoke<void>("cancel_all");
+
+/** Lets a done or failed song be split again by the next run. */
+export const markSongReady = (id: number) => invoke<void>("mark_song_ready", { id });
+
+/** Rejects with a text when the model cannot run with these settings. */
+export const setSplitSettings = (settings: SplitSettings) => invoke<void>("set_split_settings", { settings });
+
+/** Rejects with a text when `folder` is not a full path. */
+export const setSaveTo = (folder: string) => invoke<void>("set_save_to", { folder });

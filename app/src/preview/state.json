@@ -1,0 +1,63 @@
+{
+  "songs": [
+    {
+      "id": 1,
+      "name": "Midnight Drive",
+      "state": "done",
+      "model": "melband-roformer-kim",
+      "folder": "C:\\Users\\Me\\Music\\Stems\\Midnight Drive",
+      "stems": [
+        "vocals",
+        "instrumental"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Paper Lanterns",
+      "state": "splitting",
+      "progress": 0.42
+    },
+    {
+      "id": 3,
+      "name": "Harbour Lights",
+      "state": "downloading",
+      "progress": 0.25
+    },
+    {
+      "id": 4,
+      "name": "https://example.com/watch?v=1",
+      "state": "downloading",
+      "progress": null
+    },
+    {
+      "id": 5,
+      "name": "Broken Tape",
+      "state": "failed",
+      "reason": "cannot read Broken Tape.mp3"
+    },
+    {
+      "id": 6,
+      "name": "Slow Train",
+      "state": "ready"
+    }
+  ],
+  "running": true,
+  "split": {
+    "model": "best",
+    "stems": null,
+    "noNormalize": true,
+    "sample": false,
+    "overlap": null,
+    "denoise": false,
+    "window": null,
+    "aggression": null,
+    "tta": false,
+    "postProcess": false,
+    "device": "auto",
+    "precision": "auto"
+  },
+  "lastModel": "best",
+  "saveTo": "C:\\Users\\Me\\Music\\Stems",
+  "cpuFallback": "CUDA is not available: no NVIDIA driver",
+  "settingsNotice": null
+}

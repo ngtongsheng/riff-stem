@@ -4,6 +4,7 @@
     "includes": ["**", "!!**/dist", "!!src-tauri/gen", "!!src-tauri/target"]
   },
   "formatter": {
+    "includes": ["**", "!src/preview/*.json"],
     "indentStyle": "space",
     "lineWidth": 120
   },

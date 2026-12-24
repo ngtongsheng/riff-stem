@@ -5,6 +5,8 @@ use std::{
 
 use ort::environment::Environment;
 
+#[cfg(not(any(windows, target_os = "linux")))]
+use crate::Device;
 use crate::{Error, Result};
 
 /// Where the libraries ONNX Runtime's CUDA provider needs live, so they load without touching `PATH`.
@@ -77,6 +79,7 @@ pub(crate) fn environment() -> Result<Environment> {
         .ok_or(Error::NotInitialised)
 }
 
+#[cfg(any(windows, target_os = "linux"))]
 fn preload_cuda(cuda: &CudaDirs) -> Result<()> {
     for path in &cuda.preload {
         ort::util::preload_dylib(path).map_err(|e| Error::CudaLibraries {
@@ -106,4 +109,12 @@ fn preload_cuda(cuda: &CudaDirs) -> Result<()> {
             .map_err(|e| cudnn_error(format!("failed to preload `{}`: {e}", path.display())))?;
     }
     Ok(())
+}
+
+/// ort only has the CUDA provider where ONNX Runtime ships one.
+#[cfg(not(any(windows, target_os = "linux")))]
+fn preload_cuda(_cuda: &CudaDirs) -> Result<()> {
+    Err(Error::Unsupported {
+        device: Device::Cuda,
+    })
 }

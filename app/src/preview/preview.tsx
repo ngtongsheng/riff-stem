@@ -20,7 +20,10 @@ mockWindows("main");
 mockIPC(
   (command) => {
     if (command === "get_state") return board.state;
-    if (command === "list_models") return catalog;
+    if (command === "list_models") {
+      const only = board.chooseModel?.only;
+      return only ? catalog.filter((model) => only.includes(model.id)) : catalog;
+    }
     return null;
   },
   { shouldMockEvents: true },
@@ -45,6 +48,14 @@ if (board.tooltip) {
   whenThere(
     () => document.querySelector(`[aria-label="${board.tooltip}"]`)?.parentElement,
     (tooltip) => tooltip.classList.add("ui-tooltip-open"),
+  );
+}
+
+// The main screen's model button is the only card until the window is open.
+if (board.chooseModel) {
+  whenThere(
+    () => document.querySelector(".ui-model-card-pick"),
+    (button) => (button as HTMLButtonElement).click(),
   );
 }
 

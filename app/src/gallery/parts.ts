@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import {
   BadgeStates,
   CardStates,
+  ColumnsStates,
   HeadingStates,
   HintStates,
   ProgressBarStates,
@@ -40,6 +41,7 @@ export const PARTS = {
   WindowButton: WindowButtonStates,
   Card: CardStates,
   ScrollArea: ScrollAreaStates,
+  Columns: ColumnsStates,
   Heading: HeadingStates,
   Badge: BadgeStates,
   ProgressBar: ProgressBarStates,

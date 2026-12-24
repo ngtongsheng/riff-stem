@@ -1,7 +1,9 @@
 // Things that hold or show: cards, headings and a song's status.
 
+import { Fragment } from "react";
 import { Badge } from "../design/badge.tsx";
 import { Card } from "../design/card.tsx";
+import { Columns } from "../design/columns.tsx";
 import { Heading } from "../design/heading.tsx";
 import { Hint } from "../design/hint.tsx";
 import { IconButton } from "../design/icon-button.tsx";
@@ -79,6 +81,28 @@ export function ScrollAreaStates() {
               ))}
             </ScrollArea>
           </Card>
+        </div>
+      </State>
+    </States>
+  );
+}
+
+export function ColumnsStates() {
+  return (
+    <States ground="surface">
+      <State name="one column with more than fits" width={732}>
+        <div className="gallery-scroll">
+          <Columns>
+            {[["One", "Two", "Three", "Four", "Five"], ["Six", "Seven"], ["Eight"]].map((column) => (
+              <Fragment key={column[0]}>
+                {column.map((row) => (
+                  <Card key={row} tone="group">
+                    <span>{row}</span>
+                  </Card>
+                ))}
+              </Fragment>
+            ))}
+          </Columns>
         </div>
       </State>
     </States>

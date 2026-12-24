@@ -1,0 +1,15 @@
+/* It shrinks to the room it is given; its one row is then that high and each column scrolls in it. */
+.ui-columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap-wide);
+  min-height: 0;
+}
+
+/* A scroll area reaches into the padding around it, which here is only the 4px for focus rings. */
+.ui-columns > .ui-scroll-area {
+  margin: -4px;
+  padding: 4px;
+}

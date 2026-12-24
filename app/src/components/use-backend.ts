@@ -1,6 +1,6 @@
 // The backend as the screen sees it: its state, the model catalog, and the last thing it refused.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   type AppState,
   addSongs,
@@ -18,6 +18,11 @@ export function useBackend() {
 
   const report = (reason: unknown) => setError(String(reason));
 
+  const reloadModels = useCallback(
+    () => listModels().then(setModels, (reason: unknown) => setError(String(reason))),
+    [],
+  );
+
   /** Runs a command and keeps what it says when it refuses. */
   const run = (command: Promise<unknown>) => {
     setError(undefined);
@@ -31,7 +36,7 @@ export function useBackend() {
       if (!gone) setState(next);
     });
     watching.catch(fail);
-    listModels().then(setModels, fail);
+    reloadModels();
     return () => {
       gone = true;
       // A failed watch is reported above.
@@ -40,7 +45,7 @@ export function useBackend() {
         () => {},
       );
     };
-  }, []);
+  }, [reloadModels]);
 
   /** Adds songs. What is not one is shown like any refusal. */
   const add = (paths: string[], links: string[]) => {
@@ -61,5 +66,5 @@ export function useBackend() {
     });
   };
 
-  return { state, models, error, run, add, changeSplit };
+  return { state, models, reloadModels, error, run, add, changeSplit };
 }

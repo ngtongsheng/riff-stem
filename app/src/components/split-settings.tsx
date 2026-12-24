@@ -10,6 +10,7 @@ import { ScrollArea } from "../design/scroll-area.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
 import { Switch } from "../design/switch.tsx";
 import { MethodSettings } from "./method-settings.tsx";
+import { findModel } from "./model-choice.ts";
 import { splitLabel, toSplit } from "./queue-text.ts";
 import { isKept, toggleStem } from "./stem-choice.ts";
 import "./split-settings.css";
@@ -21,12 +22,13 @@ interface SplitSettingsCardProps {
   state: AppState;
   models: readonly CatalogModel[];
   onChange: (split: SplitSettings) => void;
+  onChooseModel: () => void;
   run: (command: Promise<unknown>) => void;
 }
 
-export function SplitSettingsCard({ state, models, onChange, run }: SplitSettingsCardProps) {
+export function SplitSettingsCard({ state, models, onChange, onChooseModel, run }: SplitSettingsCardProps) {
   const settings = state.split;
-  const model = models.find((each) => each.id === settings.model || each.preset === settings.model);
+  const model = findModel(models, settings.model);
   const names = model?.stems.map((stem) => stem.name) ?? [];
   const count = toSplit(state.songs);
 
@@ -37,8 +39,7 @@ export function SplitSettingsCard({ state, models, onChange, run }: SplitSetting
           <>
             <div className="split-section">
               <Heading level="section">Model</Heading>
-              {/* Opens "Choose a model", which is not built yet. */}
-              <ModelCard name={model.name} sub={model.subLine} selected opens onPick={() => {}} />
+              <ModelCard name={model.name} sub={model.subLine} selected opens onPick={onChooseModel} />
             </div>
             <div className="split-section">
               <Heading level="section">Keep stems</Heading>

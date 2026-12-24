@@ -8,6 +8,8 @@ export interface Board {
   tooltip?: string;
   /** Opens "Add songs" with these files dropped on it. */
   addSongs?: string[];
+  /** Opens "Choose a model"; `only` cuts the catalog down to these ids. */
+  chooseModel?: { only?: readonly string[] };
 }
 
 const SPLIT: SplitSettings = {
@@ -47,6 +49,22 @@ const DONE: Song = {
   stems: ["vocals", "instrumental"],
 };
 
+// The catalog has many more than the PNG shows.
+const DRAWN_MODELS = [
+  "mel-roformer-vocals",
+  "mdx-kuielab-a-vocals",
+  "UVR-MDX-NET-Voc_FT",
+  "UVR-MDX-NET-Inst_HQ_5",
+  "UVR_MDXNET_KARA_2",
+  "Reverb_HQ_By_FoxJoy",
+  "kuielab_a_drums",
+  "kuielab_a_bass",
+  "6_HP-Karaoke-UVR",
+  "UVR-De-Echo-Normal",
+  "UVR-DeNoise-Lite",
+  "17_HP-Wind_Inst-UVR",
+];
+
 export const BOARDS: Record<string, Board> = {
   "main-idle": { state: IDLE },
   "add-songs": { state: IDLE, addSongs: [] },
@@ -54,6 +72,8 @@ export const BOARDS: Record<string, Board> = {
     state: IDLE,
     addSongs: ["C:\\Users\\Me\\Downloads\\Glass Harbor.mp3", "C:\\Users\\Me\\Downloads\\North Window.flac"],
   },
+  "choose-model": { state: IDLE, chooseModel: { only: DRAWN_MODELS } },
+  "choose-model-all": { state: IDLE, chooseModel: {} },
   "main-vr-settings": {
     state: { ...IDLE, split: { ...SPLIT, model: "6_HP-Karaoke-UVR" } },
     tooltip: "About Aggression",

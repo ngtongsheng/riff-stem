@@ -46,6 +46,7 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card) |
 | Card title, section name | `Heading` | `level`: page, section |
 | The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide |
+| Lists side by side, each scrolling | `Columns` | one child per column |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |
 | Where there is nothing yet | `Hint` | one line of text |
 | Song status | `Badge` | `tone`: `StatusTone` |

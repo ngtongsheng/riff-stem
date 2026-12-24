@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import { Badge } from "../design/badge.tsx";
+import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
 import { Columns } from "../design/columns.tsx";
 import { Heading } from "../design/heading.tsx";
@@ -23,6 +24,24 @@ export function CardStates() {
             <span>A row on the group</span>
           </Card>
         </Card>
+      </State>
+      <State name="bar" width={376}>
+        <Card tone="bar">
+          <Caption tone="strong">A row of controls</Caption>
+        </Card>
+      </State>
+    </States>
+  );
+}
+
+export function CaptionStates() {
+  return (
+    <States ground="surface">
+      <State name="strong">
+        <Caption tone="strong">1:24</Caption>
+      </State>
+      <State name="soft">
+        <Caption tone="soft">3:42</Caption>
       </State>
     </States>
   );

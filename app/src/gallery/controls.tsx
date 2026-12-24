@@ -26,8 +26,8 @@ export function ButtonStates() {
   return (
     <>
       <States title="On the page">
-        <State name="quiet, with icon">
-          <Button tone="quiet" icon="settings">
+        <State name="quiet, ringed, with icon">
+          <Button tone="quiet" icon="settings" ringed>
             Settings
           </Button>
         </State>

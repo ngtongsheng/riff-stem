@@ -70,6 +70,8 @@
   --pad-bar-top: 14px; /* above the top bar */
   --pad-bar-bottom: 10px;
   --gap-title: 4px; /* under a card's title row, on top of the card's row gap */
+  --pad-title-top: 6px; /* above a screen's title row */
+  --pad-title-bottom: 14px;
 
   /* Motion */
   --motion-slide: 220ms; /* a progress fill moving to a new value */

@@ -120,13 +120,8 @@
 
 /* The player's footer, which the popup stands above. */
 .gallery-footer {
-  position: relative;
-  display: flex;
   justify-content: flex-end;
   width: 1152px;
-  padding: 14px 18px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
 }
 
 .gallery-lanes {

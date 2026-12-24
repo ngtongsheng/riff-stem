@@ -1,8 +1,11 @@
-// The main window: the top bar over the queue (two columns) and the split settings (one).
+// The window: the top bar over the main screen, which is the queue (two columns) and the split settings (one), or
+// over the player of one song.
 
 import { useState } from "react";
+import { markSongReady } from "./api.ts";
 import { AddSongs } from "./components/add-songs.tsx";
 import { ChooseModel } from "./components/choose-model.tsx";
+import { Player } from "./components/player.tsx";
 import { Queue } from "./components/queue.tsx";
 import { SplitSettingsCard } from "./components/split-settings.tsx";
 import { TopBar } from "./components/top-bar.tsx";
@@ -16,27 +19,43 @@ export default function App() {
   const files = useModelFiles(reloadModels);
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  // A drop goes to the list of "Add songs" while that is open, and nowhere behind "Choose a model".
-  useFileDrop(adding || choosing ? null : (paths) => add(paths, []));
+  const [opened, setOpened] = useState<number>();
+  const song = state?.songs.find((candidate) => candidate.id === opened);
+  const playable = song?.state === "done" ? song : undefined;
+  // A drop goes to the list of "Add songs" while that is open, and nowhere behind "Choose a model" or on the player.
+  useFileDrop(adding || choosing || playable ? null : (paths) => add(paths, []));
 
   return (
     <div className="app" data-tauri-drag-region>
-      {/* The main screen is the only one so far, so there is nowhere to go back from. */}
-      <TopBar onHome={() => {}} />
-      <main className="app-columns" data-tauri-drag-region>
-        {state && (
-          <>
-            <Queue state={state} error={error} run={run} onAddSongs={() => setAdding(true)} />
-            <SplitSettingsCard
-              state={state}
-              models={models}
-              onChange={changeSplit}
-              onChooseModel={() => setChoosing(true)}
-              run={run}
-            />
-          </>
-        )}
-      </main>
+      <TopBar onHome={() => setOpened(undefined)} />
+      {playable ? (
+        <Player
+          key={playable.id}
+          song={playable}
+          model={models.find((model) => model.id === playable.model)}
+          onBack={() => setOpened(undefined)}
+          onSplitAgain={() => {
+            setOpened(undefined);
+            run(markSongReady(playable.id));
+            setChoosing(true);
+          }}
+        />
+      ) : (
+        <main className="app-columns" data-tauri-drag-region>
+          {state && (
+            <>
+              <Queue state={state} error={error} run={run} onAddSongs={() => setAdding(true)} onPlay={setOpened} />
+              <SplitSettingsCard
+                state={state}
+                models={models}
+                onChange={changeSplit}
+                onChooseModel={() => setChoosing(true)}
+                run={run}
+              />
+            </>
+          )}
+        </main>
+      )}
       {adding && <AddSongs onAdd={add} onClose={() => setAdding(false)} run={run} />}
       {choosing && state && (
         <ChooseModel

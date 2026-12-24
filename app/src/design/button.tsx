@@ -10,11 +10,17 @@ interface ButtonProps extends ComponentProps<"button"> {
   /** `black` is the main action of its card; `quiet` is grey, for any other. */
   tone: "black" | "quiet";
   icon?: IconName;
+  /** Keeps room for a 2px ring, as the header's Settings button does. */
+  ringed?: boolean;
 }
 
-export function Button({ tone, icon, className, children, ...button }: ButtonProps) {
+export function Button({ tone, icon, ringed, className, children, ...button }: ButtonProps) {
   return (
-    <button type="button" {...button} className={classNames("ui-button", `ui-button-${tone}`, className)}>
+    <button
+      type="button"
+      {...button}
+      className={classNames("ui-button", `ui-button-${tone}`, ringed && "ui-button-ringed", className)}
+    >
       {icon && <Icon name={icon} size={18} />}
       {children}
     </button>

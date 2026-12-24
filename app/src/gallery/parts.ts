@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import {
   BadgeStates,
+  CaptionStates,
   CardStates,
   ColumnsStates,
   HeadingStates,
@@ -43,6 +44,7 @@ export const PARTS = {
   ScrollArea: ScrollAreaStates,
   Columns: ColumnsStates,
   Heading: HeadingStates,
+  Caption: CaptionStates,
   Badge: BadgeStates,
   ProgressBar: ProgressBarStates,
   PlayButton: PlayButtonStates,

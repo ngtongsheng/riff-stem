@@ -19,6 +19,8 @@ interface QueueProps {
   error?: string;
   run: (command: Promise<unknown>) => void;
   onAddSongs: () => void;
+  /** Opens a done song in the player. */
+  onPlay: (id: number) => void;
 }
 
 /** One line at a time, the most urgent first. */
@@ -30,7 +32,7 @@ function notice({ state, error }: Pick<QueueProps, "state" | "error">) {
   return null;
 }
 
-export function Queue({ state, error, run, onAddSongs }: QueueProps) {
+export function Queue({ state, error, run, onAddSongs, onPlay }: QueueProps) {
   const browse = async () => {
     const folder = await open({ directory: true, defaultPath: state.saveTo });
     if (folder) await setSaveTo(folder);
@@ -49,7 +51,7 @@ export function Queue({ state, error, run, onAddSongs }: QueueProps) {
         <ScrollArea gap="tight">
           {state.songs.length === 0 && <Hint>No songs yet. Choose "Add songs" to start.</Hint>}
           {state.songs.map((song) => (
-            <QueueSong key={song.id} song={song} run={run} />
+            <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
           ))}
         </ScrollArea>
         <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />

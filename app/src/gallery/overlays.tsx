@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Button } from "../design/button.tsx";
+import { Card } from "../design/card.tsx";
 import { Dialog } from "../design/dialog.tsx";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
@@ -148,7 +149,7 @@ export function PopupStates() {
   const [open, setOpen] = useState(() => asked() === "popup" || asked() === "saving");
   return (
     <div className="gallery-popup-room">
-      <div className="gallery-footer">
+      <Card tone="bar" className="gallery-footer">
         <Button tone="black" icon="download" aria-expanded={open} onClick={() => setOpen(!open)}>
           Export
         </Button>
@@ -157,7 +158,7 @@ export function PopupStates() {
             <ExportChoices saving={asked() === "saving"} />
           </Popup>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

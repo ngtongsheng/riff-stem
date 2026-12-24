@@ -5,6 +5,9 @@
 .ui-heading-page {
   font-size: var(--text-title);
   font-weight: var(--weight-title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ui-heading-section {

@@ -1,0 +1,16 @@
+.ui-caption {
+  flex: none;
+  font-size: var(--text-label);
+  /* A running time keeps its width. */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ui-caption-strong {
+  font-weight: var(--weight-label);
+}
+
+.ui-caption-soft {
+  color: var(--ink-soft);
+  font-weight: 400;
+}

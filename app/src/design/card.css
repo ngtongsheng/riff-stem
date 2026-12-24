@@ -12,6 +12,17 @@
   background: var(--surface);
 }
 
+/* A popup of one of its controls stands above it. */
+.ui-card-bar {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
 .ui-card-group {
   --segments-ground: var(--track);
 

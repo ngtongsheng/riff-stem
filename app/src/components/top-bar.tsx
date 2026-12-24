@@ -16,7 +16,7 @@ export function TopBar({ onHome }: TopBarProps) {
       <Wordmark onClick={onHome} />
       <div className="top-bar-end" data-tauri-drag-region>
         {/* The Settings screen is not built yet (docs/debt.md). */}
-        <Button tone="quiet" icon="settings">
+        <Button tone="quiet" icon="settings" ringed>
           Settings
         </Button>
         <WindowButton icon="minimise" label="Minimise" onClick={() => getCurrentWindow().minimize()} />

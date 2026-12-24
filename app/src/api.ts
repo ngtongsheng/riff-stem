@@ -90,6 +90,9 @@ export async function watchState(onState: (state: AppState) => void): Promise<Un
   return unlisten;
 }
 
+/** The FLAC file of one stem of a done song. Rejects with a text when it cannot be read. */
+export const readStem = (id: number, stem: string) => invoke<ArrayBuffer>("stem_audio", { id, stem });
+
 /** Adds files, folders and links; resolves to one line for each that is not a song. */
 export const addSongs = (paths: string[], links: string[]) => invoke<string[]>("add_songs", { paths, links });
 

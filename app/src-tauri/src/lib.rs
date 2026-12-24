@@ -11,6 +11,7 @@ mod queue;
 mod song_source;
 mod split_settings;
 mod state;
+mod stem_audio;
 mod worker;
 #[cfg(test)]
 mod worker_tests;
@@ -44,6 +45,7 @@ pub fn run() -> tauri::Result<()> {
             commands::list_models,
             commands::download_model,
             commands::remove_model,
+            stem_audio::stem_audio,
         ])
         .run(tauri::generate_context!())
 }

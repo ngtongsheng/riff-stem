@@ -8,6 +8,12 @@ import { createRoot } from "react-dom/client";
 import App from "../App.tsx";
 import { BOARDS } from "./boards.ts";
 import catalog from "./catalog.json";
+import { mockDecoding, toneBytes } from "./tones.ts";
+
+/** The length of the board's song, 3:42. */
+const SONG_SECONDS = 222;
+const SEEDS: Record<string, number> = { vocals: 1.3, instrumental: 2.1 };
+mockDecoding(SONG_SECONDS);
 
 const name = new URLSearchParams(window.location.search).get("board") ?? "main-idle";
 const board = BOARDS[name];
@@ -18,7 +24,11 @@ if (!root) throw new Error("preview.html has no #root element");
 // The drop events belong to a webview, which needs a name.
 mockWindows("main");
 mockIPC(
-  (command) => {
+  (command, args) => {
+    if (command === "stem_audio") {
+      if (board.unreadable) throw "cannot read Midnight Drive.vocals.flac: the file is not there";
+      return toneBytes(SEEDS[String((args as { stem?: unknown }).stem)] ?? 1);
+    }
     if (command === "get_state") return board.state;
     if (command === "list_models") {
       const only = board.chooseModel?.only;
@@ -48,6 +58,32 @@ if (board.tooltip) {
   whenThere(
     () => document.querySelector(`[aria-label="${board.tooltip}"]`)?.parentElement,
     (tooltip) => tooltip.classList.add("ui-tooltip-open"),
+  );
+}
+
+/** Moves a slider as the pointer would: React follows the value only when its own setter is bypassed. */
+function slide(input: HTMLInputElement, value: number) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, String(value));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+const { player } = board;
+if (player) {
+  whenThere(
+    () => document.querySelector(`[aria-label="Play ${board.state.songs[0].name}"]`),
+    (button) => {
+      (button as HTMLButtonElement).click();
+      if (player.position === undefined) return;
+      // The seek bar is enabled once the stems are decoded.
+      whenThere(
+        () => document.querySelector('[aria-label="Position"]:enabled'),
+        (seek) => {
+          slide(seek as HTMLInputElement, player.position ?? 0);
+          const volumes = document.querySelectorAll<HTMLInputElement>('[aria-label="Volume"]');
+          for (const [at, slider] of volumes.entries()) slide(slider, player.volumes?.[at] ?? 100);
+        },
+      );
+    },
   );
 }
 

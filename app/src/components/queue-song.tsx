@@ -25,15 +25,15 @@ function share(song: Song) {
 interface QueueSongProps {
   song: Song;
   run: (command: Promise<unknown>) => void;
+  onPlay: () => void;
 }
 
-export function QueueSong({ song, run }: QueueSongProps) {
+export function QueueSong({ song, run, onPlay }: QueueSongProps) {
   return (
     <SongRow
       name={song.name}
       play={
-        // Opens the player, which is not built yet.
-        <PlayButton playing={false} label={`Play ${song.name}`} disabled={song.state !== "done"} onClick={() => {}} />
+        <PlayButton playing={false} label={`Play ${song.name}`} disabled={song.state !== "done"} onClick={onPlay} />
       }
       badge={<Badge tone={song.state}>{WORDS[song.state]}</Badge>}
       reason={song.state === "failed" ? song.reason : undefined}

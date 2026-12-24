@@ -19,9 +19,11 @@
 }
 
 .ui-button-quiet {
-  /* The board's Settings button keeps room for a ring, which makes it 4px wider. */
-  border: 2px solid transparent;
   background: var(--neutral);
+}
+
+.ui-button-ringed {
+  border: 2px solid transparent;
 }
 
 .ui-button:disabled {

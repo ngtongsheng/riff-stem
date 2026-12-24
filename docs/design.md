@@ -28,7 +28,7 @@ Use `var(--name)` outside `app/src/design/`. A screen's own layout length or wid
 | Sizes | `--size-control` 44, `--size-bar` 10 px; `--opacity-off` for a stem left out |
 | Corners | `--radius-bar` 4, `--radius-control` 12, `--radius-group` 16, `--radius-card` 20 px, `--radius-pill` |
 | Spacing | `--gap-tight` 8, `--gap-wide` 12, `--pad-card` 16 px |
-| Window edges | `--pad-window` 24, `--pad-window-bottom` 20, `--pad-bar-top` 14, `--pad-bar-bottom` 10, `--gap-title` 4 px |
+| Window edges | `--pad-window` 24, `--pad-window-bottom` 20, `--pad-bar-top` 14, `--pad-bar-bottom` 10, `--gap-title` 4, `--pad-title-top` 6, `--pad-title-bottom` 14 px |
 | Motion | `--motion-slide`, `--motion-sweep`; 0 ms under reduced motion |
 
 A part's own dimensions (the 112 x 26 badge) stay in its CSS; they become a token when a second file needs them.
@@ -39,11 +39,12 @@ One file per part, its CSS in a file of the same name. The gallery shows each on
 | Job | Part | Main props |
 |---|---|---|
 | Icon | `Icon` | `name` (`IconName`, list in `icon.tsx`, only icons on the screens), `size` |
-| Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled` |
+| Action with text | `Button` | `tone`: black, quiet; `icon`; `disabled`; `ringed` (the header's Settings) |
 | Action with only an icon | `IconButton` | `icon`, `label`, `size`: 14, 16, 18; `tone`: quiet (grey, on the page) |
 | The app's name, goes to the main screen | `Wordmark` | `onClick` |
 | Minimise, maximise, close the window | `WindowButton` | `icon`, `label`, `onClick` |
-| Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card) |
+| Box that stacks content | `Card` | `tone`: surface (white), group (rows on a card), bar (white row of controls, popups stand above it) |
+| Short text on a row of controls | `Caption` | `tone`: strong, soft |
 | Card title, section name | `Heading` | `level`: page, section |
 | The part of a card that scrolls | `ScrollArea` | `gap`: tight, wide |
 | Lists side by side, each scrolling | `Columns` | one child per column |

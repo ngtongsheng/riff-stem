@@ -10,6 +10,10 @@ export interface Board {
   addSongs?: string[];
   /** Opens "Choose a model"; `only` cuts the catalog down to these ids. */
   chooseModel?: { only?: readonly string[] };
+  /** Opens the player on the first song and moves its sliders: the position in seconds, the volume of each lane. */
+  player?: { position?: number; volumes?: readonly number[] };
+  /** The player's stems cannot be read. */
+  unreadable?: boolean;
 }
 
 const SPLIT: SplitSettings = {
@@ -48,6 +52,8 @@ const DONE: Song = {
   folder: "C:\\Users\\Me\\Music\\Stems\\Midnight Drive",
   stems: ["vocals", "instrumental"],
 };
+
+const PLAYABLE: AppState = { ...IDLE, songs: [{ ...DONE, model: "mel-roformer-vocals" }, READY[1], READY[2]] };
 
 // The catalog has many more than the PNG shows.
 const DRAWN_MODELS = [
@@ -89,6 +95,8 @@ export const BOARDS: Record<string, Board> = {
       ],
     },
   },
+  player: { state: PLAYABLE, player: { position: 84, volumes: [80, 100] } },
+  "player-unreadable": { state: PLAYABLE, player: {}, unreadable: true },
   "main-empty": { state: { ...IDLE, songs: [] } },
   "main-failed": {
     state: {

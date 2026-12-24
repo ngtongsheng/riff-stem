@@ -28,7 +28,8 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`. CI runs it on Linux, Windows, macOS.
 - On Windows with `CI` unset it ends with `bash scripts/check-app.sh`: `cargo fmt`, clippy and tests in
   `app/src-tauri`, and Biome, typecheck, tests and build in `app/`. CI does not check the app yet.
-  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273); build its exe with `pnpm --dir app tauri build --no-bundle`.
+  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273); build its exe with `pnpm --dir app tauri build --no-bundle`, and the
+  per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`) with `pnpm --dir app tauri build`.
   Parts: `pnpm --dir app gallery`. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
   `app/src/preview/boards.ts`.
 - `unsafe` is forbidden workspace-wide. Fix lint causes; never silence lints to pass.

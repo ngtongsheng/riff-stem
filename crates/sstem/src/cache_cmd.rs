@@ -103,14 +103,14 @@ fn display(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     #[cfg(windows)]
-    use std::process::Command;
+    use sstem_runtime::hidden_command;
 
     use super::*;
 
     /// uv links its managed Python with a junction on Windows and a symlink elsewhere.
     fn link_dir(target: &Path, link: &Path) {
         #[cfg(windows)]
-        let made = Command::new("cmd")
+        let made = hidden_command("cmd")
             .args(["/c", "mklink", "/J"])
             .args([link, target])
             .output()

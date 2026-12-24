@@ -4,6 +4,8 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use sstem_runtime::hidden_command;
+
 use super::{Pcm, SAMPLE_RATE};
 use crate::{Error, Result};
 
@@ -28,7 +30,7 @@ pub(super) fn missing(what: &str, reason: &str) -> Error {
 }
 
 fn command(program: &Path, input: &str) -> Command {
-    let mut command = Command::new(program);
+    let mut command = hidden_command(program);
     command
         .args(["-v", "error", "-i", input, "-f", "f32le", "-ac", "2", "-ar"])
         .arg(SAMPLE_RATE.to_string())

@@ -24,6 +24,8 @@ use crate::{sanitize, sidecar};
 const SAMPLE_FRAMES: usize = 30 * audio::SAMPLE_RATE as usize;
 
 pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> SeparateReport {
+    let cancel = CancellationToken::new();
+    backend.watch_interrupt(&cancel);
     let setting = run.setting;
     let mut batch = Batch {
         options: Options {
@@ -50,6 +52,7 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
         yt_dlp: run.yt_dlp,
         downloader: Downloader::Unresolved,
         bases: BaseNames::default(),
+        cancel,
     };
     let inputs = inputs::expand(&run.inputs);
     out.name_inputs(inputs.iter().map(display_name).collect());
@@ -59,7 +62,8 @@ pub fn run(run: RunOptions, backend: &dyn Backend, out: &mut Output<'_>) -> Sepa
         .map(|(index, input)| {
             let result = match batch.separate(index, &input, out) {
                 Ok(done) => batch.succeeded(input.arg, done),
-                Err(error) => failed(input.arg, error),
+                // Whatever broke after Ctrl+C, the caller stopped the run.
+                Err(error) => failed(input.arg, batch.check_cancel().err().unwrap_or(error)),
             };
             out.emit_event(&Event::Done {
                 input: index,
@@ -133,6 +137,7 @@ struct Batch<'a> {
     yt_dlp: Option<PathBuf>,
     downloader: Downloader,
     bases: BaseNames,
+    cancel: CancellationToken,
 }
 
 impl Batch<'_> {
@@ -142,6 +147,7 @@ impl Batch<'_> {
         input: &Input,
         out: &mut Output<'_>,
     ) -> Result<Done, ErrorInfo> {
+        self.check_cancel()?;
         let mut source = None;
         let (base, audio) = match &input.source {
             Source::Invalid(message) => return Err(ErrorInfo::new(ErrorKind::Input, message)),
@@ -201,6 +207,9 @@ impl Batch<'_> {
             out.emit_event(&event.into());
         })
         .map_err(|e| exit::core_error(&e))?;
+        // The load can download a model.
+        self.check_cancel()?;
+        let cancel = self.cancel.clone();
         let separator = self.separator(out)?;
         let started = Instant::now();
         let mut throttle = Throttle::default();
@@ -214,9 +223,11 @@ impl Batch<'_> {
             }
         };
         let stems = separator
-            .separate_pcm(&pcm, &mut progress, &CancellationToken::new())
+            .separate_pcm(&pcm, &mut progress, &cancel)
             .map_err(|e| exit::core_error(&e))?;
         drop(pcm);
+        // The separator does not look at the token after its last batch.
+        self.check_cancel()?;
         let format = self.options.format;
         let Model::Loaded(separator) = &self.model else {
             unreachable!("separation ran, so the model is loaded");
@@ -259,11 +270,28 @@ impl Batch<'_> {
             .open(url, &mut events)
             .map_err(|e| exit::runtime_error(&e))?;
         let mut bytes = Vec::new();
+        let mut chunk = vec![0; 64 * 1024];
         // The stream's end checks yt-dlp's exit status, so a read error is a failed download.
-        stream
-            .read_to_end(&mut bytes)
-            .map_err(|e| ErrorInfo::new(ErrorKind::Source, format!("cannot fetch {url}: {e}")))?;
-        Ok((meta, bytes))
+        loop {
+            // yt-dlp gets no Ctrl+C of its own; dropping the stream stops it.
+            self.check_cancel()?;
+            match stream.read(&mut chunk) {
+                Ok(0) => return Ok((meta, bytes)),
+                Ok(read) => bytes.extend_from_slice(&chunk[..read]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => {
+                    let message = format!("cannot fetch {url}: {e}");
+                    return Err(ErrorInfo::new(ErrorKind::Source, message));
+                }
+            }
+        }
+    }
+
+    fn check_cancel(&self) -> Result<(), ErrorInfo> {
+        if self.cancel.is_cancelled() {
+            return Err(exit::core_error(&sstem_core::Error::Cancelled));
+        }
+        Ok(())
     }
 
     fn separator(&mut self, out: &mut Output<'_>) -> Result<&mut Separator, ErrorInfo> {

@@ -14,6 +14,7 @@ mod lock;
 pub mod models;
 pub mod ort_lib;
 mod plan;
+mod process;
 mod registry;
 mod source;
 #[cfg(feature = "managed-tools")]
@@ -29,6 +30,7 @@ pub use ffmpeg::{Ffmpeg, ffmpeg, find_ffmpeg, on_path};
 pub use load::{Fallback, Host, Loaded, Probe, load, probe};
 pub use lock::DeviceLock;
 pub use plan::{DeviceRequest, default_precision};
+pub use process::hidden_command;
 pub use registry::{
     ChunkParams, MdxChunk, ModelEntry, ModelFile, Precision, Quality, Registry, RoformerChunk,
     Status, UnsupportedModel,

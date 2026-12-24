@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 #[cfg(feature = "managed-tools")]
 use crate::tools::{self, PinnedBuild};
-use crate::{Cache, Error, Event, Result};
+use crate::{Cache, Error, Event, Result, hidden_command};
 
 #[cfg(feature = "managed-tools")]
 const VERSION: &str = "0.14.0";
@@ -67,7 +67,7 @@ pub(crate) fn script(uv: &Path, cache: &Cache, script: &Path) -> Result<Command>
     let temp = home.join("tmp");
     fs::create_dir_all(&temp).map_err(|e| Error::io(&temp, e))?;
 
-    let mut command = Command::new(uv);
+    let mut command = hidden_command(uv);
     for (name, _) in std::env::vars_os() {
         if is_python_or_uv_setting(&name) {
             command.env_remove(name);

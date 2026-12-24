@@ -5,12 +5,12 @@ use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, Command, Stdio};
+use std::process::{ChildStdin, Stdio};
 
 use flacenc::component::BitRepr;
 use flacenc::error::Verify;
 use mp3lame_encoder::{Bitrate, Builder, DualPcm, FlushGap, Quality, max_required_buffer_size};
-use sstem_runtime::{Cache, Event};
+use sstem_runtime::{Cache, Event, hidden_command};
 
 use super::{Pcm, SAMPLE_RATE};
 use crate::{Error, Result};
@@ -196,7 +196,7 @@ fn write_m4a(ffmpeg: &Path, part: &Path, pcm: &Pcm) -> Result<()> {
     // `file:` keeps a name with a leading `-` or a `:` from reading as an option or a protocol.
     let mut target = OsString::from("file:");
     target.push(part);
-    let mut child = Command::new(ffmpeg)
+    let mut child = hidden_command(ffmpeg)
         .args(["-v", "error", "-y", "-f", "f32le", "-ar"])
         .arg(SAMPLE_RATE.to_string())
         .args(["-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", "256k"])

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::{self, JoinHandle};
 
-use crate::{Cache, Error, Event, Result};
+use crate::{Cache, Error, Event, Result, hidden_command};
 
 /// Audio the first read waits for, so a failure that only shows once the media URL is fetched (HTTP 403) can
 /// still be retried before the caller sees a stream.
@@ -106,7 +106,7 @@ impl YtDlp {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(&self.program);
+        let mut command = hidden_command(&self.program);
         command
             .args(["--no-warnings", "--no-playlist", "--playlist-items", "1"])
             .stdin(Stdio::null());

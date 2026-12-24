@@ -9,6 +9,7 @@ mod doctor_cmd;
 pub mod exit;
 mod guided_cmd;
 mod inputs;
+mod interrupt;
 mod models_cmd;
 pub mod output;
 mod progress;

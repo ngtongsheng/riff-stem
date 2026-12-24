@@ -3,9 +3,9 @@
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
-use crate::{Error, Result};
+use crate::{Error, Result, hidden_command};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Format {
@@ -70,7 +70,7 @@ pub(crate) fn extract(
             unpack_tar(&mut stream, keep, &mut write, what)?;
         }
         Format::TarXz => {
-            let mut xz = Command::new("xz")
+            let mut xz = hidden_command("xz")
                 .args(["--decompress", "--stdout"])
                 .stdin(file)
                 .stdout(Stdio::piped())
@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn tar_xz_keeps_only_matching_files_flat() {
-        if Command::new("xz").arg("--version").output().is_err() {
+        if hidden_command("xz").arg("--version").output().is_err() {
             eprintln!("skip: xz not on PATH");
             return;
         }
@@ -255,7 +255,7 @@ mod tests {
                 .unwrap();
         }
         builder.into_inner().unwrap();
-        assert!(Command::new("xz").arg(&tar).status().unwrap().success());
+        assert!(hidden_command("xz").arg(&tar).status().unwrap().success());
         let archive = dir.path().join("a.tar.xz");
         let out = dir.path().join("out");
         fs::create_dir(&out).unwrap();

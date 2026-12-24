@@ -1,10 +1,12 @@
-//! The one seam (D1): loading a separator and opening a URL source. Tests swap in a fake network and source.
+//! The one seam (D1): loading a separator, opening a URL source and hearing Ctrl+C. Tests swap in fakes.
 
 use std::io::Read;
 use std::path::Path;
 
-use sstem_core::{Options, Separator};
+use sstem_core::{CancellationToken, Options, Separator};
 use sstem_runtime::{Cache, Event, SourceMeta, YtDlp};
+
+use crate::interrupt;
 
 /// A resolved audio downloader, opened once per URL.
 pub trait UrlSource {
@@ -27,6 +29,9 @@ impl UrlSource for YtDlp {
 }
 
 pub trait Backend {
+    /// Called once, when a separation run starts, with the token that stops it. The default never cancels.
+    fn watch_interrupt(&self, _cancel: &CancellationToken) {}
+
     /// Loads the model `options` names; `events` gets downloads, queueing and fallbacks.
     fn load(
         &self,
@@ -46,6 +51,10 @@ pub trait Backend {
 pub struct RealBackend;
 
 impl Backend for RealBackend {
+    fn watch_interrupt(&self, cancel: &CancellationToken) {
+        interrupt::cancel_on_ctrl_c(cancel.clone());
+    }
+
     fn load(
         &self,
         options: &Options,

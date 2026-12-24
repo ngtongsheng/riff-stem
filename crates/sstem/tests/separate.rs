@@ -1,6 +1,6 @@
 //! `separate` in process through the backend seam (D1): a fake network, tiny synthetic WAVs, no ORT or downloads.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -9,8 +9,8 @@ use serde_json::Value;
 use sstem::backend::UrlSource;
 use sstem::{Backend, Io, run};
 use sstem_core::{
-    ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator, SpecChunk, VrBand,
-    VrChunk, VrLayout,
+    CancellationToken, ChunkParams, EngineError, Error, Network, Options, RoformerChunk, Separator,
+    SpecChunk, VrBand, VrChunk, VrLayout,
 };
 use sstem_runtime::{Event, Registry, SourceMeta};
 use tempfile::TempDir;
@@ -19,6 +19,16 @@ struct Identity;
 
 impl Network for Identity {
     fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
+        Ok(batch.clone())
+    }
+}
+
+/// Ctrl+C arriving while a batch runs.
+struct Interrupted(CancellationToken);
+
+impl Network for Interrupted {
+    fn run(&mut self, batch: &SpecChunk) -> Result<SpecChunk, EngineError> {
+        self.0.cancel();
         Ok(batch.clone())
     }
 }
@@ -72,6 +82,8 @@ struct Fake {
     loads: Cell<usize>,
     resolves: Cell<usize>,
     out_of_memory: bool,
+    interrupt: bool,
+    cancel: RefCell<CancellationToken>,
 }
 
 /// Serves the tiny WAV under a title that needs sanitising; a URL containing `broken` fails.
@@ -98,6 +110,10 @@ impl UrlSource for FakeSource {
 }
 
 impl Backend for Fake {
+    fn watch_interrupt(&self, cancel: &CancellationToken) {
+        self.cancel.replace(cancel.clone());
+    }
+
     fn load(
         &self,
         options: &Options,
@@ -121,7 +137,12 @@ impl Backend for Fake {
             dim_t: 17,
             num_overlap: 4,
         });
-        Separator::with_network(Box::new(Identity), &chunk, &stems, 1, options)
+        let network: Box<dyn Network> = if self.interrupt {
+            Box::new(Interrupted(self.cancel.borrow().clone()))
+        } else {
+            Box::new(Identity)
+        };
+        Separator::with_network(network, &chunk, &stems, 1, options)
     }
 
     fn url_source(
@@ -296,6 +317,24 @@ fn a_load_failure_fails_every_input_without_reloading() {
         assert_eq!(result["error"]["kind"], "out_of_memory");
     }
     assert_eq!(backend.loads.get(), 1);
+}
+
+#[test]
+fn a_cancel_mid_run_writes_nothing_and_stops_the_batch() {
+    let dir = TempDir::new().unwrap();
+    let (a, b) = (song(dir.path(), "a.wav"), song(dir.path(), "b.wav"));
+    let backend = Fake {
+        interrupt: true,
+        ..Fake::default()
+    };
+    let ran = separate(&backend, dir.path(), &[], &[text(&a), text(&b)]);
+    assert_eq!(ran.code, 130);
+    for result in ran.report["results"].as_array().unwrap() {
+        assert_eq!(result["error"]["kind"], "cancelled");
+    }
+    // Neither stems, sidecars nor `.part` files.
+    let left = std::fs::read_dir(dir.path().join("out")).map_or(0, Iterator::count);
+    assert_eq!(left, 0);
 }
 
 #[test]

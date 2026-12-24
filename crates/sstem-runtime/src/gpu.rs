@@ -3,7 +3,8 @@
 
 use core::fmt;
 use std::io;
-use std::process::Command;
+
+use crate::hidden_command;
 
 /// Lowest CUDA version the driver must support for the managed CUDA 13 libraries (P10).
 pub const MIN_CUDA: CudaVersion = CudaVersion {
@@ -67,7 +68,7 @@ pub fn detect() -> Result<Nvidia, String> {
 }
 
 fn run(args: &[&str]) -> Result<String, String> {
-    let output = Command::new("nvidia-smi")
+    let output = hidden_command("nvidia-smi")
         .args(args)
         .output()
         .map_err(|e| spawn_failure(&e))?;

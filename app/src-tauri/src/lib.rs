@@ -8,6 +8,7 @@ mod export;
 #[cfg(test)]
 mod export_tests;
 mod export_turns;
+mod gpu;
 mod model_download;
 mod placement;
 #[cfg(test)]
@@ -55,6 +56,7 @@ pub fn run() -> tauri::Result<()> {
             commands::list_models,
             commands::download_model,
             commands::remove_model,
+            gpu::gpu_info,
             stem_audio::stem_audio,
             export::export_song,
         ])

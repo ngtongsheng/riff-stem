@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use sstem_batch::{DeviceChoice, PrecisionChoice};
-use sstem_core::Options;
 use sstem_core::audio::Format;
+use sstem_core::{Options, Precision};
 use sstem_runtime::{ModelEntry, Registry};
 
 use crate::catalog::MethodDefaults;
@@ -27,6 +27,8 @@ pub struct SplitSettings {
     pub post_process: bool,
     pub device: DeviceChoice,
     pub precision: PrecisionChoice,
+    /// The most of the card's memory, in whole GB and counting what others hold, that may be in use (D7).
+    pub max_memory_gb: Option<u32>,
 }
 
 impl Default for SplitSettings {
@@ -44,6 +46,7 @@ impl Default for SplitSettings {
             post_process: false,
             device: DeviceChoice::Auto,
             precision: PrecisionChoice::Auto,
+            max_memory_gb: None,
         }
     }
 }
@@ -54,7 +57,7 @@ impl SplitSettings {
         Options {
             model: self.model.clone(),
             device: self.device.into(),
-            precision: self.precision.precision(),
+            precision: self.available_precision(),
             stems: self.stems.clone(),
             overlap: self.overlap,
             denoise: self.denoise,
@@ -66,6 +69,14 @@ impl SplitSettings {
             format: Format::Flac,
             ..Options::default()
         }
+    }
+
+    /// The chosen precision, "not set" when the model has no file for it (D9).
+    fn available_precision(&self) -> Option<Precision> {
+        let asked = self.precision.precision()?;
+        let registry = Registry::embedded().ok()?;
+        let model = registry.find(&self.model).ok()?;
+        model.files.contains_key(&asked).then_some(asked)
     }
 
     /// The model, when it exists and can run with these choices.
@@ -86,5 +97,38 @@ impl SplitSettings {
             .stems
             .take()
             .filter(|kept| !model.stems.iter().all(|stem| kept.contains(stem)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+    use crate::app_settings;
+
+    #[test]
+    fn a_precision_the_model_has_no_file_for_is_not_set() {
+        let precision = |model: &str| {
+            let settings = SplitSettings {
+                model: model.to_owned(),
+                precision: PrecisionChoice::Fp16,
+                ..SplitSettings::default()
+            };
+            settings.options().precision
+        };
+        assert_eq!(precision("6_HP-Karaoke-UVR"), None);
+        assert_eq!(precision("best"), Some(Precision::Fp16));
+    }
+
+    #[test]
+    fn settings_saved_before_the_memory_limit_load_without_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(app_settings::FILE);
+        fs::write(&path, r#"{"version": 1, "split": {"model": "fast"}}"#).unwrap();
+        let (settings, notice) = app_settings::load(&path);
+        assert_eq!(notice, None);
+        assert_eq!(settings.split.model, "fast");
+        assert_eq!(settings.split.max_memory_gb, None);
     }
 }

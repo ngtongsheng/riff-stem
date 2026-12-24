@@ -28,7 +28,17 @@ export interface SplitSettings {
   postProcess: boolean;
   device: "auto" | "cuda" | "coreml" | "cpu";
   precision: "auto" | "fp32" | "fp16";
+  /** The most of the card's memory, in whole GB and counting what others hold, that may be in use; null for no limit. */
+  maxMemoryGb: number | null;
 }
+
+/** The card CUDA runs on, or why there is none to use. Mirrors `src-tauri/src/gpu.rs`. */
+export type GpuInfo =
+  | { state: "usable"; name: string; cuda: string; driver: string; totalMib: number; usedMib: number }
+  | { state: "unusable"; reason: string };
+
+/** Asks the driver each time. */
+export const gpuInfo = () => invoke<GpuInfo>("gpu_info");
 
 export interface ExportChoice {
   kind: "separate" | "mix";

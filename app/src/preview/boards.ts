@@ -33,6 +33,7 @@ const SPLIT: SplitSettings = {
   postProcess: false,
   device: "auto",
   precision: "auto",
+  maxMemoryGb: null,
 };
 
 const NAMES = ["Midnight Drive", "Paper Boats", "Lantern Hill"];

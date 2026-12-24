@@ -54,7 +54,8 @@
     "tta": false,
     "postProcess": false,
     "device": "auto",
-    "precision": "auto"
+    "precision": "auto",
+    "maxMemoryGb": null
   },
   "lastModel": "best",
   "saveTo": "C:\\Users\\Me\\Music\\Stems",

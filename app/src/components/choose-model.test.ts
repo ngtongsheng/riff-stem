@@ -24,6 +24,7 @@ const SPLIT: SplitSettings = {
   postProcess: false,
   device: "auto",
   precision: "auto",
+  maxMemoryGb: null,
 };
 
 const titles = (lastModel: string) =>
@@ -86,10 +87,19 @@ describe("picking a model", () => {
     aggression: 9,
     tta: true,
     postProcess: true,
+    precision: "fp16",
+    maxMemoryGb: 8,
   };
 
   it("resets stems and method settings, and nothing else", () => {
-    expect(pickModel(changed, model("best"))).toEqual({ ...SPLIT, model: "best", sample: true, device: "cpu" });
+    expect(pickModel(changed, model("best"))).toEqual({
+      ...SPLIT,
+      model: "best",
+      sample: true,
+      device: "cpu",
+      precision: "fp16",
+      maxMemoryGb: 8,
+    });
     expect(pickModel(changed, model("UVR-DeNoise-Lite")).model).toBe("UVR-DeNoise-Lite");
   });
 

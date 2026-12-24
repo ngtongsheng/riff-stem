@@ -5,6 +5,7 @@ use std::{io, thread};
 use sstem_batch::{Backend, Batch, Event, Input};
 
 use crate::catch_panic::catch_panic;
+use crate::gpu::MemoryLimited;
 use crate::model_download::fetch_progress;
 use crate::placement::place;
 use crate::queue::{Job, Queue, Run};
@@ -27,7 +28,10 @@ pub fn start<B: Backend>(queue: Queue, backend: impl Fn() -> B + Send + 'static)
 fn split_run<B: Backend>(queue: &Queue, run: &Run, backend: &impl Fn() -> B) {
     let new_batch = || {
         Batch::new(
-            backend(),
+            MemoryLimited {
+                backend: backend(),
+                limit_gb: run.split.max_memory_gb,
+            },
             sstem_batch::Run {
                 options: run.split.options(),
                 sample: run.split.sample,

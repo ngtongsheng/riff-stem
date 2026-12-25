@@ -24,42 +24,30 @@ Agent-first Rust CLI that splits songs into stems (vocals, instrumental). Instal
 stdin, get stems back. The tool manages models, GPU libraries, yt-dlp and memory itself. Open source,
 `MIT OR Apache-2.0`, repository `github.com/ngtongsheng/sstem`.
 
-Design: `docs/architecture.md`. Behaviour decisions: `docs/decisions.md`. Backlog: `docs/backlog.md`.
-Shortcuts: `docs/debt.md`.
-Read `docs/design.md` before any change in `app/`; how the app is built is in `docs/architecture.md` (Desktop app).
+Special docs: [desktop app](docs/app.md), [models](docs/models.md), [smoke test](docs/smoke-test.md),
+[backlog](docs/backlog.md), [first spike](docs/spike.md), [upscale spike](docs/upscale-spike.md),
+[agent skill](skills/sstem/SKILL.md), [contributing](CONTRIBUTING.md).
 
-## Layout
-| Path | Crate | Holds |
-|---|---|---|
-| `crates/sstem-dsp` | `sstem-dsp` | STFT/iSTFT, windows, chunking and overlap-add, VR band split and merge. Pure Rust, no I/O |
-| `crates/sstem-engine` | `sstem-engine` | ONNX Runtime (`ort`) sessions, execution-provider choice. Only crate that names `ort` |
-| `crates/sstem-runtime` | `sstem-runtime` | model registry, verified download cache, managed CUDA libs, managed yt-dlp, deno and uv, VR converter (`converter/`), GPU lock |
-| `crates/sstem-core` | `sstem-core` | `separate()` pipeline, decode/resample/encode, presets. The library other apps import |
-| `crates/sstem-batch` | `sstem-batch` | one input at a time through one loaded model: URL fetch, sidecars, `settings.json`. Shared by the CLI and the app |
-| `crates/sstem` | `sstem` | the CLI binary: commands, JSON contract, exit codes |
-| `app` | `stem-app` | the Windows desktop app "Stem": React and Vite in `src/`, Tauri in `src-tauri/`, its own Cargo workspace and lockfile |
-| `tools/reference` | (Python, uv) | dev-only PyTorch reference, golden recorder, ONNX export. Never shipped |
-| `tools/catalog` | (Python, uv) | dev-only UVR snapshot generator and model verification. Never shipped |
-| `tools/upscale` | (Python, uv) | dev-only spike: Apollo for "restore lossy audio", LSD and ONNX error gates, codec comparison. Never shipped |
-
-Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror`; the CLI uses `anyhow`.
-
-## Checks
-- `bash scripts/check.sh` before every commit: `cargo fmt --all --check`,
-  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`. CI runs it on Linux, Windows, macOS.
-- On Windows it ends with `bash scripts/check-app.sh`, locally and in CI: `cargo fmt`, clippy and tests in
-  `app/src-tauri`, and Biome, typecheck, tests and build in `app/`.
-  Run the app with `pnpm --dir app tauri dev` (Vite on port 5273); build its exe with `pnpm --dir app tauri build --no-bundle`, and the
-  per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`) with `pnpm --dir app tauri build`.
-  The `Release` workflow builds that installer too, on pull requests as well (`.github/workflows/build-app.yml`).
-  Parts: `pnpm --dir app gallery`. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
+## App
+- Read `docs/design.md` before any change in `app/`; how the app is built is in
+  [architecture](docs/architecture.md#desktop-app).
+- `pnpm --dir app tauri dev` runs it (Vite on port 5273). `pnpm --dir app tauri build --no-bundle` builds its exe,
+  `pnpm --dir app tauri build` the per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`).
+- `pnpm --dir app gallery` shows the parts. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
   `app/src/preview/boards.ts`.
-  `pnpm --dir app screenshots [folder] [board...]` writes the docs pictures from them with headless Edge, into
-  `docs/images/` unless a folder is given.
+- `pnpm --dir app screenshots <folder> [name...]` saves pictures of the screens in `app/screens.json` with headless Edge,
+  all of them without a name. The docs pictures, typed in the root of the repo:
+  `pnpm --dir app screenshots docs/images main-idle main-splitting add-songs-chosen choose-model player export settings`
+
+## Rules
+- A push to `dev` and a pull request run `check.sh` on Linux (`ci.yml`) and Windows (`platforms.yml`). A `v*` tag runs it
+  on Linux, Windows and macOS. By hand, `platforms.yml` runs Windows and macOS. `audit.sh` runs in `ci.yml`, on Linux.
+  The app is checked on Windows only.
 - `unsafe` is forbidden workspace-wide. Fix lint causes; never silence lints to pass.
 - Version-sensitive crates (`ort`, `symphonia`, `rubato`, `realfft`, `clap`): read the resolved version's docs
   (docs.rs or `cargo doc`) before use. `ort` is pinned to `=2.0.0-rc.15`.
 - Test DSP, parsers, transforms, registry/download logic, exit codes and the JSON contract. Skip glue.
+- Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; only the maintainer does that.
 
 ## Golden tests
 - `tools/reference` records PyTorch outputs. Rust must match: end-to-end audio SNR >= 40 dB against the reference;
@@ -91,8 +79,3 @@ Calls only go to lower layers (`docs/architecture.md`). Libraries use `thiserror
 - Python runs on a user's machine only to convert a VR checkpoint to ONNX, once per model: the locked converter in
   `crates/sstem-runtime/converter/` under a pinned uv, inside the cache (L9 P12). Separation itself is Rust and ONNX.
   All other Python (`tools/reference`, `tools/catalog`) is dev-only.
-
-## Branches
-- Work on a branch in a worktree, merge into `dev`, push `dev`.
-- `main` moves only in a release task, by a fast-forward from `dev` (`docs/release.md`), never by force.
-- Never publish to crates.io, Hugging Face, AUR, Homebrew, winget or scoop; only the maintainer does that.

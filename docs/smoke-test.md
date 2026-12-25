@@ -22,6 +22,12 @@ and the exit code is non-zero when a check failed. It needs git, Rust (rustup) a
 - Windows and Linux expect an NVIDIA GPU. sstem has no DirectML support, so on Windows without NVIDIA `auto` is the CPU and
   the GPU checks fail.
 
+## Desktop app
+
+`bash scripts/smoke-app.sh` builds Stem and opens it once, with an empty temporary cache and no settings. It passes when
+the window shows the main screen. It loads no model and does not use the graphics card. Windows only; elsewhere it prints
+that it skipped. It adds no row to the table below.
+
 ## Results
 
 Add the printed row, then commit. Seconds is the wall time of a `best` run on `auto` with everything downloaded (the

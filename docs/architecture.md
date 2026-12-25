@@ -3,24 +3,14 @@
 How sstem is put together. The reasons behind individual choices are in [`decisions.md`](decisions.md); the model
 licences and quality numbers are in [`models.md`](models.md).
 
-## Layers
+## Overview
 
-Six crates, and the [desktop app](#desktop-app) on top of them. Calls go one way, downwards.
+sstem splits songs into stems, such as vocals and instrumental, on the user's own computer. The `sstem` command and the
+[desktop app](#desktop-app) "Stem" are two clients of the same Rust crates. Calls go one way, downwards. Libraries return
+typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. Python runs on a user's machine only to
+[convert a VR checkpoint](#vr-converter), once per model; separation is Rust and ONNX Runtime.
 
-| Crate | Calls | Holds |
-|---|---|---|
-| [`sstem`](../crates/sstem/src/lib.rs) | batch, core, runtime | the CLI: commands, inputs, JSON contract, exit codes |
-| [`sstem-batch`](../crates/sstem-batch/src/lib.rs) | core, runtime | one input at a time through one loaded model: URL fetch, sidecars, saved settings; shared by the CLI and the app |
-| [`sstem-core`](../crates/sstem-core/src/lib.rs) | runtime, dsp | the library other apps import: decode, resample, chunk loop, write |
-| [`sstem-runtime`](../crates/sstem-runtime/src/lib.rs) | engine | registry, downloads, cache, managed libraries and tools, device choice, locks |
-| [`sstem-engine`](../crates/sstem-engine/src/lib.rs) | none | ONNX Runtime sessions; the only crate that names `ort` |
-| [`sstem-dsp`](../crates/sstem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add; pure Rust, no I/O |
-
-Libraries return typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. Python runs on a user's machine
-only to [convert a VR checkpoint](#vr-converter), once per model; separation is Rust and ONNX Runtime.
-[`tools/reference`](../tools/reference/README.md) and `tools/catalog` are development only.
-
-## One `separate` run
+### One `separate` run
 
 1. [`lib.rs`](../crates/sstem/src/lib.rs) parses the arguments ([`cli.rs`](../crates/sstem/src/cli.rs)) and picks
    JSON or human output ([`output.rs`](../crates/sstem/src/output.rs)). Bare `sstem` gets its arguments from the
@@ -50,7 +40,7 @@ only to [convert a VR checkpoint](#vr-converter), once per model; separation is 
 
 Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take another path.
 
-## VR flow
+### VR flow
 
 [`vr.rs`](../crates/sstem-core/src/vr.rs) mirrors audio-separator's `VRSeparator`, with the band maths in
 [`sstem-dsp/src/vr`](../crates/sstem-dsp/src/vr/mod.rs):
@@ -64,7 +54,7 @@ Step 5 and 6 above describe the Roformer and MDX-Net chunk loop. VR models take 
 4. The model's stem is the masked spectrogram and the other stem is the rest. Each is inverted band by band, returned to
    44.1 kHz with rubato when the model runs at 32000 or 33075 Hz, and peak-normalised unless `--no-normalize`.
 
-## VR converter
+### VR converter
 
 [`convert.rs`](../crates/sstem-runtime/src/convert.rs) turns a `.pth` into ONNX when the model is pulled or first
 loaded. The files in [`converter/`](../crates/sstem-runtime/converter/) (`convert.py`, its `uv` lock file with
@@ -82,7 +72,7 @@ hashes, UVR's network modules and their notices) are embedded in the binary and 
 A `convert` event (`what`, `done`) goes out at the start and the end. A failed conversion reports kind `download` (exit
 3), keeps the `.pth` for a retry and leaves no ONNX file.
 
-## Guided run
+### Guided run
 
 [`guided_cmd.rs`](../crates/sstem/src/guided_cmd.rs) prompts only when stdin, stdout and stderr are terminals and
 `--json` is absent. [`wizard/`](../crates/sstem/src/wizard/mod.rs) turns the answers into `separate` arguments, which
@@ -96,22 +86,70 @@ go through the same parser and run as typed ones:
 
 A new method adds its questions in `method_settings` and their flags in `Wizard::flags`.
 
-## Saved settings
-
-[`settings.rs`](../crates/sstem-batch/src/settings.rs) owns `settings.json`: named settings and the folders of the last
-guided run. It lives in `SSTEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
-temporary file and renames it ([`json_file.rs`](../crates/sstem-batch/src/json_file.rs)).
-
-## Human output
+### Human output
 
 On a terminal, events draw progress bars ([`progress_bars.rs`](../crates/sstem/src/progress_bars.rs)), and
 `models list` and `doctor` print tables ([`table.rs`](../crates/sstem/src/table.rs)) fitted to its width. Neither
 appears in JSON output.
 
-## Desktop app
+### JSON contract
 
-[`app/`](../app/) is the Windows app "Stem": a Tauri window with a React page. It is its own Cargo workspace, so the root
-one still builds on Linux and macOS. It calls batch, core and runtime directly, never the CLI. How it looks is in
+Stdout carries exactly one JSON object per run, stderr NDJSON events. Every shape is a type in
+[`contract.rs`](../crates/sstem/src/contract.rs); nothing else builds JSON. `sstem describe` generates the JSON
+Schema from those types, and a test compares it with the committed
+[fixture](../crates/sstem/tests/fixtures/contract.schema.json). The contract has its own semver
+(`SCHEMA_VERSION`), bumped with every fixture change.
+
+### ONNX Runtime is process-wide
+
+No ONNX Runtime is linked into the binary. The runtime downloads it and
+[`library.rs`](../crates/sstem-engine/src/library.rs) loads it by full path (`ort`'s `load-dynamic`). ONNX Runtime
+allows one library and one environment per process, so every engine shares them, and loading a second library is an
+error.
+
+Two sets exist ([`ort_lib.rs`](../crates/sstem-runtime/src/ort_lib.rs)):
+
+- `base`: CPU, plus CoreML on macOS.
+- `cuda`: CUDA and CPU, so a fallback from CUDA to the CPU stays in the same process. Its NVIDIA libraries
+  ([`cuda.rs`](../crates/sstem-runtime/src/cuda.rs)) are loaded before the first session; nothing is added to
+  `PATH`.
+
+An app that embeds `sstem-core` gets the same rule: it cannot also load a different ONNX Runtime.
+
+### Device chain and locks
+
+[`plan.rs`](../crates/sstem-runtime/src/plan.rs) holds the `auto` order: CUDA then CPU on Windows and Linux, CoreML
+then CPU on macOS. CUDA is tried only when [`gpu.rs`](../crates/sstem-runtime/src/gpu.rs) reads a new enough driver
+from `nvidia-smi`, so a machine without one never downloads the CUDA set. A device that fails emits a `fallback` event
+and the next one is tried. A forced `--device` fails instead. Model download, disk and lock errors stop the run: they
+are not device failures. GPUs default to fp16, the CPU to fp32.
+
+[`lock.rs`](../crates/sstem-runtime/src/lock.rs) holds one file lock per device, the CPU included, for as long as the
+model is loaded. Waiters queue by ticket in arrival order and receive `queued` events. The operating system releases
+the lock of a dead process. The lock covers sessions, not downloads.
+
+On CUDA the batch size comes from free GPU memory and the model's `vram_per_chunk_mib`, keeping 1024 MiB spare, and the
+ONNX Runtime arena is capped at the same limit so that running out of memory fails cleanly. Other devices use batch 1.
+
+## Parts
+
+### Crates
+
+Six crates, and the [desktop app](#desktop-app) on top of them. Each is in `crates/<crate>`.
+
+| Crate | Calls | Holds |
+|---|---|---|
+| [`sstem`](../crates/sstem/src/lib.rs) | batch, core, runtime | the CLI binary: commands, inputs, JSON contract, exit codes |
+| [`sstem-batch`](../crates/sstem-batch/src/lib.rs) | core, runtime | one input at a time through one loaded model: URL fetch, sidecars, saved settings (`settings.json`); shared by the CLI and the app |
+| [`sstem-core`](../crates/sstem-core/src/lib.rs) | runtime, dsp | the library other apps import: the `separate()` pipeline, presets, decode, resample, chunk loop, encode, write |
+| [`sstem-runtime`](../crates/sstem-runtime/src/lib.rs) | engine | model registry, verified download cache, managed CUDA libraries, managed yt-dlp, deno and uv, [VR converter](#vr-converter), device choice, GPU lock |
+| [`sstem-engine`](../crates/sstem-engine/src/lib.rs) | none | ONNX Runtime (`ort`) sessions, execution-provider choice; the only crate that names `ort` |
+| [`sstem-dsp`](../crates/sstem-dsp/src/lib.rs) | none | STFT and iSTFT, windows, chunking, overlap-add, VR band split and merge; pure Rust, no I/O |
+
+### Desktop app
+
+[`app/`](../app/) (crate `stem-app`) is the Windows app "Stem": a Tauri window in `src-tauri/` with a React and Vite page in
+`src/`. It is its own Cargo workspace with its own lockfile, so the root one still builds on Linux and macOS. It calls batch, core and runtime directly, never the CLI. How it looks is in
 [`design.md`](design.md), and what each screen does for a user in [`app.md`](app.md).
 
 Rust side, [`app/src-tauri/src`](../app/src-tauri/src/lib.rs):
@@ -146,40 +184,41 @@ so a changed shape shows in the diff.
 
 The installer is an unsigned NSIS one for the current user, set up in
 [`tauri.conf.json`](../app/src-tauri/tauri.conf.json). [`build-app.yml`](../.github/workflows/build-app.yml) builds it as one of
-`dist`'s own jobs, so a pull request builds it too and a release attaches it.
+`dist`'s own jobs, so a release attaches it. A pull request only plans the release and builds no installer;
+[`release.md`](release.md) has the proof that is run before a tag.
 
-## ONNX Runtime is process-wide
+### Tools
 
-No ONNX Runtime is linked into the binary. The runtime downloads it and
-[`library.rs`](../crates/sstem-engine/src/library.rs) loads it by full path (`ort`'s `load-dynamic`). ONNX Runtime
-allows one library and one environment per process, so every engine shares them, and loading a second library is an
-error.
+Development only, in Python with uv. Never shipped.
 
-Two sets exist ([`ort_lib.rs`](../crates/sstem-runtime/src/ort_lib.rs)):
+| Folder | Holds |
+|---|---|
+| [`tools/reference`](../tools/reference/README.md) | PyTorch reference, golden recorder, ONNX export |
+| `tools/catalog` | UVR snapshot generator and model verification |
+| `tools/upscale` | spike: Apollo for "restore lossy audio", LSD and ONNX error gates, codec comparison ([report](upscale-spike.md)) |
 
-- `base`: CPU, plus CoreML on macOS.
-- `cuda`: CUDA and CPU, so a fallback from CUDA to the CPU stays in the same process. Its NVIDIA libraries
-  ([`cuda.rs`](../crates/sstem-runtime/src/cuda.rs)) are loaded before the first session; nothing is added to
-  `PATH`.
+### Scripts, workflows and other folders
 
-An app that embeds `sstem-core` gets the same rule: it cannot also load a different ONNX Runtime.
+| Path | Holds |
+|---|---|
+| `scripts/check.sh` | format, lint and tests; on Windows ends with `check-app.sh`. Run before every commit, the same script CI runs |
+| `scripts/check-app.sh` | `cargo fmt`, clippy and tests in `app/src-tauri`; Biome, design check, typecheck, tests and build in `app/` |
+| `scripts/audit.sh` | `pnpm audit` of the app and `cargo deny check advisories` of both Cargo workspaces |
+| `scripts/smoke.sh` | builds the CLI and checks it end to end on this machine ([smoke test](smoke-test.md)) |
+| `scripts/smoke-app.sh` | builds the app and opens it once, without a model |
+| `scripts/gpu.sh` | runs a GPU command with the local model server stopped and restores it (Windows) |
+| `scripts/install.sh` | installs the command from this checkout and gives the agent skill to the agents on the machine |
+| `.github/workflows/ci.yml` | from `project-template`: `check.sh` on Linux for a push to `dev` and a pull request, on Linux, Windows and macOS for a `v*` tag; `audit.sh` on Linux |
+| `.github/workflows/platforms.yml` | `check.sh` on Windows for a push to `dev` and a pull request, on Windows and macOS when started by hand |
+| `.github/workflows/release.yml` | generated by `dist` from `dist-workspace.toml`: a `v*` tag builds and publishes the release, a pull request only plans it |
+| `.github/workflows/build-app.yml`, `build-packaged.yml` | jobs of the release: the Stem installer, and the archives for package managers (no `managed-tools`) |
+| `packaging/` | templates and renderer of the package-manager manifests |
+| `skills/sstem/SKILL.md` | agent skill: how an assistant drives the CLI |
+| `fixtures/` | small committed goldens and test models |
 
-## Device chain and locks
+## Data and files
 
-[`plan.rs`](../crates/sstem-runtime/src/plan.rs) holds the `auto` order: CUDA then CPU on Windows and Linux, CoreML
-then CPU on macOS. CUDA is tried only when [`gpu.rs`](../crates/sstem-runtime/src/gpu.rs) reads a new enough driver
-from `nvidia-smi`, so a machine without one never downloads the CUDA set. A device that fails emits a `fallback` event
-and the next one is tried. A forced `--device` fails instead. Model download, disk and lock errors stop the run: they
-are not device failures. GPUs default to fp16, the CPU to fp32.
-
-[`lock.rs`](../crates/sstem-runtime/src/lock.rs) holds one file lock per device, the CPU included, for as long as the
-model is loaded. Waiters queue by ticket in arrival order and receive `queued` events. The operating system releases
-the lock of a dead process. The lock covers sessions, not downloads.
-
-On CUDA the batch size comes from free GPU memory and the model's `vram_per_chunk_mib`, keeping 1024 MiB spare, and the
-ONNX Runtime arena is capped at the same limit so that running out of memory fails cleanly. Other devices use batch 1.
-
-## Cache
+### Cache
 
 The root is `SSTEM_CACHE`, else the platform's cache directory
 ([`cache.rs`](../crates/sstem-runtime/src/cache.rs)). In the desktop app the folder chosen in Settings comes between the two;
@@ -202,7 +241,16 @@ A converted VR model is `models/<id>/<id>.onnx` with its stamp `<id>.onnx.toml`.
 renamed to `<folder>.deleting-<digits>` and then deleted. A folder of that name is what could not be deleted; the next clear
 takes it. ONNX Runtime stays loaded until the process ends, so after a split its folders go only after a restart.
 
-## Download verification
+### Saved settings
+
+[`settings.rs`](../crates/sstem-batch/src/settings.rs) owns `settings.json`: named settings and the folders of the last
+guided run. It lives in `SSTEM_CONFIG`, else the platform's config directory, outside the cache. A save writes a
+temporary file and renames it ([`json_file.rs`](../crates/sstem-batch/src/json_file.rs)).
+
+The desktop app keeps its own choices in `app.json` in the same folder
+([`app_settings.rs`](../app/src-tauri/src/app_settings.rs)).
+
+### Download verification
 
 [`download.rs`](../crates/sstem-runtime/src/download.rs) writes to `<file>.part`, resumes with an HTTP range request,
 checks the SHA-256 and only then renames. A mismatch deletes the partial file. Where each hash comes from:
@@ -219,14 +267,6 @@ complete ([`archive.rs`](../crates/sstem-runtime/src/archive.rs)).
 
 The `managed-tools` cargo feature (on by default) is what lets sstem download yt-dlp, deno and uv. Builds without it
 take them from PATH.
-
-## JSON contract
-
-Stdout carries exactly one JSON object per run, stderr NDJSON events. Every shape is a type in
-[`contract.rs`](../crates/sstem/src/contract.rs); nothing else builds JSON. `sstem describe` generates the JSON
-Schema from those types, and a test compares it with the committed
-[fixture](../crates/sstem/tests/fixtures/contract.schema.json). The contract has its own semver
-(`SCHEMA_VERSION`), bumped with every fixture change.
 
 ## Adding a model
 
@@ -248,6 +288,6 @@ Schema from those types, and a test compares it with the committed
 
 ## Tests and assets
 
-`bash scripts/check.sh` runs format, lint and tests; CI runs the same script. Small synthetic goldens are committed in
+`bash scripts/check.sh` runs format, lint and tests, and on Windows the app's checks; CI runs the same script. Small synthetic goldens are committed in
 `fixtures/golden/`. Tests that need model weights or real audio are ignored by default and read `SSTEM_SCRATCH`
 (default `scratch/`). `bash scripts/smoke.sh` checks a machine end to end ([`smoke-test.md`](smoke-test.md)).

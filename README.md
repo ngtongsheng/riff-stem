@@ -366,13 +366,16 @@ entry for `mp3lame-sys`.
 ONNX Runtime, the NVIDIA libraries, yt-dlp, deno, uv, Python, PyTorch and ONNX are downloaded from their publishers and
 keep their own licences.
 
-## Build from source
+## Development
+
+Build from source:
 
 ```sh
 cargo build --release -p sstem
 target/release/sstem doctor
 ```
 
+`bash scripts/check.sh` runs all checks. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change, and
 [`docs/architecture.md`](docs/architecture.md) explains how the code is laid out.
 
 ## Licence

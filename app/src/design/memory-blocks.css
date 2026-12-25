@@ -7,7 +7,6 @@
 .ui-memory-grid {
   flex: 1;
   grid-auto-rows: minmax(0, 1fr);
-  grid-template-columns: repeat(8, minmax(0, 1fr));
   min-height: 0;
 }
 

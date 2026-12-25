@@ -1,7 +1,7 @@
 // The window: the shell's bar over the main screen, which is the queue (two columns) and the split settings (one), over
 // the player of one song, or over Settings.
 
-import { AppShell, Button, Stack, type WindowActions } from "@ngtongsheng/design-system";
+import { AppShell, Button, Grid, type WindowActions } from "@ngtongsheng/design-system";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useState } from "react";
 import { markSongReady } from "./api.ts";
@@ -104,7 +104,7 @@ export default function App() {
           }}
         />
       ) : (
-        <Stack direction="row" gap={16} className="app-screen app-columns">
+        <Grid columns={3} gap={16} className="app-screen app-columns">
           {state && (
             <>
               <Queue
@@ -124,7 +124,7 @@ export default function App() {
               />
             </>
           )}
-        </Stack>
+        </Grid>
       )}
       {adding && <AddSongs onAdd={add} onClose={() => setAdding(false)} run={run} />}
       {choosing && state && (

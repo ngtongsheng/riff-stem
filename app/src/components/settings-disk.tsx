@@ -22,11 +22,11 @@ export function DiskCard({ cache, running }: DiskCardProps) {
   const { info } = cache;
   const total = info ? sizeText(info.modelsBytes + info.runtimeBytes + info.toolsBytes) : "";
   return (
-    <div className="app-cell settings-disk">
-      <Card hue="coral">
+    <>
+      <Card hue="coral" gap={16} className="settings-disk">
         {info && (
-          <Stack gap={16} className="app-fill settings-content">
-            <Stack gap={8} className="app-fill">
+          <>
+            <Stack gap={8} className="settings-sizes">
               <Figure text={total} hint="on disk" />
               <SizeTiles
                 tiles={[
@@ -44,12 +44,12 @@ export function DiskCard({ cache, running }: DiskCardProps) {
                 <Button label="Clear cache" tone="white" wide disabled={running} onClick={cache.askToClear} />
               </Stack>
             </Stack>
-          </Stack>
+          </>
         )}
       </Card>
       {total && cache.asking && (
         <ClearCacheDialog size={total} clearing={cache.clearing} onCancel={cache.cancelClear} onClear={cache.clear} />
       )}
-    </div>
+    </>
   );
 }

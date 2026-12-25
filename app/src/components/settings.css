@@ -8,9 +8,7 @@
 }
 
 .settings-cards {
-  display: grid;
   flex: 1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
@@ -21,6 +19,12 @@
 
 .settings-disk {
   grid-column: span 2;
+}
+
+/* The figure and the tiles take the height that the folder and its buttons leave. */
+.settings-sizes {
+  flex: 1;
+  min-height: 0;
 }
 
 /* The two choices are equally wide. */

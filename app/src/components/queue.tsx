@@ -43,25 +43,19 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
   };
 
   return (
-    <div className="app-cell queue">
-      <Card>
-        <Stack gap={16} className="app-fill">
-          <Stack direction="row" gap={16} align="center" className="queue-title">
-            <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
-            <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
-          </Stack>
-          <Stack gap={16} className="app-fill">
-            {notice({ state, error, exported })}
-            <ScrollArea>
-              {state.songs.length === 0 && <EmptyArea title="No songs yet" />}
-              {state.songs.map((song) => (
-                <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
-              ))}
-            </ScrollArea>
-            <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
-          </Stack>
-        </Stack>
-      </Card>
-    </div>
+    <Card gap={16} className="queue">
+      <Stack direction="row" gap={16} align="center" className="queue-title">
+        <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
+        <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
+      </Stack>
+      {notice({ state, error, exported })}
+      <ScrollArea>
+        {state.songs.length === 0 && <EmptyArea title="No songs yet" />}
+        {state.songs.map((song) => (
+          <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
+        ))}
+      </ScrollArea>
+      <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
+    </Card>
   );
 }

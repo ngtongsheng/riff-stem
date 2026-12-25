@@ -1,6 +1,6 @@
 // The Settings screen: the graphics card on the left, what Stem keeps on disk on the right.
 
-import { Stack } from "@ngtongsheng/design-system";
+import { Grid, Stack } from "@ngtongsheng/design-system";
 import type { SplitSettings } from "../api.ts";
 import { Heading } from "../design/heading.tsx";
 import { NoticeLine } from "./notice-line.tsx";
@@ -39,10 +39,10 @@ export function Settings({ split, running, error, onChange, run, reloadModels, o
         <Heading level="page">Settings</Heading>
         <div className="settings-notice">{notice(error, cache)}</div>
       </ScreenHead>
-      <Stack direction="row" gap={16} className="settings-cards">
+      <Grid columns={5} gap={16} className="settings-cards">
         <GpuCard split={split} onChange={onChange} run={run} />
         <DiskCard cache={cache} running={running} />
-      </Stack>
+      </Grid>
     </Stack>
   );
 }

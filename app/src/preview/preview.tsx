@@ -140,8 +140,8 @@ if (settings) {
     if (settings.clear) whenThere(buttonOf("Clear cache"), press);
   });
   // Both cards fill when the backend has answered; the dialog needs the disk card's answer.
-  const disk = settings.clear ? "dialog[open]" : ".settings-disk .settings-content";
-  completeWhen(() => the(".settings-gpu .settings-content")() && the(disk)());
+  const disk = settings.clear ? "dialog[open]" : ".settings-disk .ui-figure";
+  completeWhen(() => the(".settings-gpu .ui-figure")() && the(disk)());
 }
 
 const paths = board.addSongs;

@@ -31,72 +31,63 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
   const count = toSplit(state.songs);
 
   return (
-    <div className="app-cell">
-      <Card>
-        <Stack gap={16} className="app-fill">
-          <ScrollArea>
-            <Stack gap={16}>
-              {model && (
-                <>
-                  <Stack gap={8}>
-                    <Heading level="section">Model</Heading>
-                    <ModelCard name={model.name} sub={model.subLine} selected opens onPick={onChooseModel} />
-                  </Stack>
-                  <Stack gap={8}>
-                    <Heading level="section">Keep stems</Heading>
-                    <Stack direction="row" gap={8}>
-                      {model.stems.map((stem, index) => (
-                        <StemToggle
-                          key={stem.name}
-                          name={stem.label}
-                          tone={laneTone(index)}
-                          on={isKept(settings.stems, stem.name)}
-                          onFlip={() => onChange({ ...settings, stems: toggleStem(names, settings.stems, stem.name) })}
-                        />
-                      ))}
-                    </Stack>
-                  </Stack>
-                </>
-              )}
+    <Card gap={16}>
+      <ScrollArea>
+        <Stack gap={16}>
+          {model && (
+            <>
               <Stack gap={8}>
-                <Heading level="section">Options</Heading>
-                <Block>
-                  <SettingRow label="Keep original levels">
-                    <Switch
-                      label="Keep original levels"
-                      on={settings.noNormalize}
-                      onFlip={() => onChange({ ...settings, noNormalize: !settings.noNormalize })}
-                    />
-                  </SettingRow>
-                  <SettingRow label="30 s sample only">
-                    <Switch
-                      label="30 s sample only"
-                      on={settings.sample}
-                      onFlip={() => onChange({ ...settings, sample: !settings.sample })}
-                    />
-                  </SettingRow>
-                </Block>
+                <Heading level="section">Model</Heading>
+                <ModelCard name={model.name} sub={model.subLine} selected opens onPick={onChooseModel} />
               </Stack>
-              {model?.method && (
-                <Stack gap={8}>
-                  <Heading level="section">{`${METHOD_NAMES[model.method]} settings`}</Heading>
-                  <MethodSettings
-                    method={model.method}
-                    defaults={model.defaults}
-                    split={settings}
-                    onChange={onChange}
-                  />
+              <Stack gap={8}>
+                <Heading level="section">Keep stems</Heading>
+                <Stack direction="row" gap={8}>
+                  {model.stems.map((stem, index) => (
+                    <StemToggle
+                      key={stem.name}
+                      name={stem.label}
+                      tone={laneTone(index)}
+                      on={isKept(settings.stems, stem.name)}
+                      onFlip={() => onChange({ ...settings, stems: toggleStem(names, settings.stems, stem.name) })}
+                    />
+                  ))}
                 </Stack>
-              )}
+              </Stack>
+            </>
+          )}
+          <Stack gap={8}>
+            <Heading level="section">Options</Heading>
+            <Block>
+              <SettingRow label="Keep original levels">
+                <Switch
+                  label="Keep original levels"
+                  on={settings.noNormalize}
+                  onFlip={() => onChange({ ...settings, noNormalize: !settings.noNormalize })}
+                />
+              </SettingRow>
+              <SettingRow label="30 s sample only">
+                <Switch
+                  label="30 s sample only"
+                  on={settings.sample}
+                  onFlip={() => onChange({ ...settings, sample: !settings.sample })}
+                />
+              </SettingRow>
+            </Block>
+          </Stack>
+          {model?.method && (
+            <Stack gap={8}>
+              <Heading level="section">{`${METHOD_NAMES[model.method]} settings`}</Heading>
+              <MethodSettings method={model.method} defaults={model.defaults} split={settings} onChange={onChange} />
             </Stack>
-          </ScrollArea>
-          {state.running ? (
-            <Button label="Cancel all" tone="quiet" wide onClick={() => run(cancelAll())} />
-          ) : (
-            <Button label={splitLabel(count)} wide disabled={count === 0} onClick={() => run(split())} />
           )}
         </Stack>
-      </Card>
-    </div>
+      </ScrollArea>
+      {state.running ? (
+        <Button label="Cancel all" tone="quiet" wide onClick={() => run(cancelAll())} />
+      ) : (
+        <Button label={splitLabel(count)} wide disabled={count === 0} onClick={() => run(split())} />
+      )}
+    </Card>
   );
 }

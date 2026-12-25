@@ -16,7 +16,7 @@ export function MemoryBlocks({ totalGb, inUseGb, limitGb }: MemoryBlocksProps) {
   const { blocks, inUse, label } = memoryGrid(totalGb, inUseGb, limitGb);
   return (
     <Stack gap={8} className="ui-memory">
-      <Grid min={24} gap={8} className="ui-memory-grid" role="img" aria-label={label}>
+      <Grid columns={8} gap={8} className="ui-memory-grid" role="img" aria-label={label}>
         {blocks.map(({ fromGb, state }) => (
           <span key={fromGb} className={`ui-memory-block ui-memory-${state}`} />
         ))}

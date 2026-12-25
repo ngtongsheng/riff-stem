@@ -1,12 +1,11 @@
 // The "Choose a model" window: pick one, and fetch or delete model files.
 
-import { Button, Dialog, Grid, Stack } from "@ngtongsheng/design-system";
+import { Button, Dialog, Grid, Message, Stack } from "@ngtongsheng/design-system";
 import { useEffect } from "react";
 import type { AppState, CatalogModel, SplitSettings } from "../api.ts";
 import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
 import { cardAction, findModel, modelSections, pickModel } from "./model-choice.ts";
-import { NoticeLine } from "./notice-line.tsx";
 import type { ModelFiles } from "./use-model-files.ts";
 
 interface ChooseModelProps {
@@ -70,7 +69,7 @@ export function ChooseModel({ state, models, files, reloadModels, onChange, onCl
       onClose={close}
       // In the head, so that it stays in sight above the list.
       hint={
-        problem && <NoticeLine tone="failed" text={failed ? `${failed.name}: ${problem.reason}` : problem.reason} />
+        problem && <Message tone="failed" lines={[failed ? `${failed.name}: ${problem.reason}` : problem.reason]} />
       }
       answers={<Button label="Close" tone="white" onClick={close} />}
     >

@@ -1,13 +1,12 @@
 // The player's Export button and its popup: what to save, in which format and where, then the bar while it saves.
 
-import { Button, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
+import { Button, Message, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import type { ExportChoice, Song } from "../api.ts";
 import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { Popup } from "../design/popup.tsx";
-import { NoticeLine } from "./notice-line.tsx";
 import { lastFolders } from "./queue-text.ts";
 import type { Exports } from "./use-exports.ts";
 import "./player.css";
@@ -104,7 +103,7 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
             <Heading level="section">To</Heading>
             <PathField text={lastFolders(destination, 3)} onBrowse={browse} />
           </Stack>
-          {error && <NoticeLine tone="failed" text={error} />}
+          {error && <Message tone="failed" lines={[error]} />}
           {saving ? (
             <Stack direction="row" gap={8} align="center" className="player-saving">
               <ProgressBar label="Saving" tone="saving" value={progress ?? undefined} />

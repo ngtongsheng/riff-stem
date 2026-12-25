@@ -69,7 +69,13 @@ Only the parts that the library does not have, in `app/src/design/`. Every one i
 | A stem's picture | `Waveform` | `peaks`, `played` 0 to 1, `faded` |
 
 Not parts: `base.css` (the library's page plus Stem's; each part imports it), `class-names.ts`, `lane-tone.ts`,
-`memory-grid.ts`, `tile-ranks.ts`. `components/notice-line.tsx` is the library's `Notice` with its whole text as a tooltip.
+`memory-grid.ts`, `tile-ranks.ts`.
+
+Where a line may be long and has room (a failed model download, a failed export), the library's `Message`. In the
+bar-like places (queue head, Settings head, player) a one-line `Notice`, through `components/notice-line.tsx`, which
+puts its whole text in a tooltip.
+
+"Stem" in the bar is the `h1`; a screen's title is an `h2`, a section of a card an `h3`.
 
 ## Do not
 - No generic AI look: no purple gradients, no glass blur, no emoji as icons.

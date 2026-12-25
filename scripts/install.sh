@@ -37,8 +37,8 @@ for agent in "$HOME/.claude" "$HOME/.agents"; do
 done
 
 need cargo "https://rustup.rs"
-# In a workspace: the folder of the package that builds the command.
-cargo install --path "." --locked
+# The command is the package in crates/sstem. The desktop app is not installed here: it has its own installer.
+cargo install --path crates/sstem --locked
 bin="${CARGO_INSTALL_ROOT:-${CARGO_HOME:-$HOME/.cargo}}/bin/$name"
 "$bin" --version
 

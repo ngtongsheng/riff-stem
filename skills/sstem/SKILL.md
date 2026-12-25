@@ -5,12 +5,13 @@ description: Split a song into vocals and instrumental stems with the sstem CLI.
 
 # sstem
 
-Pass `--json` on every call: stdout is then exactly one JSON object and stderr is NDJSON events.
+## When to use
 
-Always pass a command and flags. Bare `sstem` asks questions, which is for a person at a terminal; without a terminal
-or with `--json` it exits 2.
+To split a local audio file, stdin or a link into stems, and to list, download or remove the models that do it.
 
 ## Commands
+
+Pass `--json` on every call: stdout is then exactly one JSON object and stderr is NDJSON events.
 
 | Task | Command |
 |---|---|
@@ -40,7 +41,7 @@ and method settings. Without `--settings`, saved settings are never applied.
 - `best` (default): Mel-Band Roformer, highest quality.
 - `fast`: MDX-Net, much smaller download and less GPU memory, lower quality.
 
-## Other models
+### Other models
 
 Use a preset unless the user names a model or needs other stems. Otherwise list them with
 `sstem --json models list` and pass the `id` to `--model`.
@@ -56,7 +57,7 @@ Use a preset unless the user names a model or needs other stems. Otherwise list 
 - Neither preset splits lead from backing vocals. The `UVR_MDXNET_KARA` and `UVR_MDXNET_KARA_2` karaoke models are
   meant to keep backing vocals in the instrumental; sstem has not measured how well.
 
-### When to pick a VR model
+#### When to pick a VR model
 
 | The user wants | `--model` | Keep with `--stems` |
 |---|---|---|
@@ -71,8 +72,6 @@ only when the user asks or the result is not good enough.
 The first run of a VR model converts it on this machine: the first time it also fetches uv, Python and PyTorch (about
 210 MB, 850 MB on disk), then the model (18 to 550 MB). Allow several minutes in your timeout. Later runs skip this.
 
-- UVR models have licence `unknown`. Tell the user before using one for anything they will publish or sell.
-
 Licence details: `docs/models.md` in the sstem repo. Other flags: `--force`, `--max-memory <MIB>`, `--yt-dlp <PATH>`; see
 `sstem separate --help`.
 
@@ -83,7 +82,7 @@ libraries of the device `auto` picks here, and ffmpeg when PATH has none. After 
 that device needs no network for local files. Running it again downloads nothing. It reports the same `download` and
 `convert` events as `separate`.
 
-## Reading stdout
+### Reading stdout
 
 ```json
 {"schema_version": "1.2.0", "command": "separate", "status": "partial", "results": [
@@ -99,9 +98,8 @@ that device needs no network for local files. Running it again downloads nothing
 - Take output paths from `stems[].path`; names can be sanitised or suffixed.
 - `device` and `precision` are present only when the model ran for that input; cached results omit them.
 - URL results add `source` with `url`, `title` and, when known, `duration` in seconds.
-- A run that fails before its command starts (bad flags) prints `"command": "error"` with a top-level `error`.
 
-## Reading stderr
+### Reading stderr
 
 One object per line, keyed by `event`. `input` is an index into `results`.
 
@@ -112,7 +110,37 @@ One object per line, keyed by `event`. `input` is an index into `results`.
 - `{"event":"progress","input":0,"fraction":0.42,"eta_seconds":12.5}`
 - `{"event":"done","input":0,"status":"ok"}`
 
-## Exit codes and retries
+### Idempotency
+
+Retrying the same `separate` call is safe: an input whose stems exist and whose content and options match the sidecar
+returns at once with `"cached": true`, so only unfinished inputs run again. A URL is downloaded again to compare it.
+`--force` separates again regardless.
+
+### Schema
+
+`sstem describe` prints the JSON Schema of every stdout object and event, plus the exit codes. Use it for any field
+not shown here.
+
+## Safety rules
+
+- Always pass a command and flags. Bare `sstem` asks questions, which is for a person at a terminal; without a terminal
+  or with `--json` it exits 2.
+- UVR models have licence `unknown`. Tell the user before using one for anything they will publish or sell.
+- `sstem cache clear` deletes all downloaded models and libraries without asking. Run it only when the user asks.
+- Pass `--save-as` and `--settings` only when the user asks for them.
+
+## Errors
+
+sstem does not use the usual error form of command-line tools (a word in `error.code`, nothing else on stdout):
+`error.code` is a number, the word is in `error.kind`, and the `error` sits inside sstem's own report.
+
+- A failed input of `separate` has its `error` in its entry of `results`.
+- A run that fails before its command starts (bad flags) prints `"command": "error"` with a top-level `error`.
+- `kind` is `input`, `download`, `device_forced`, `out_of_memory`, `source`, `output`, `cancelled`, `in_use` or `internal`.
+- There is no `SSTEM_HOME`: `SSTEM_CACHE` sets the cache folder (models and libraries) and `SSTEM_CONFIG` the folder of
+  `settings.json`.
+
+### Exit codes and retries
 
 | Code | Meaning | Next |
 |---|---|---|
@@ -126,14 +154,3 @@ One object per line, keyed by `event`. `input` is an index into `results`.
 | 7 | some inputs of a batch failed | handle the failed results; the ok ones are done |
 | 8 | an output file could not be written | fix or change `--out`, retry |
 | 130 | cancelled | retry if still wanted |
-
-## Idempotency
-
-Retrying the same `separate` call is safe: an input whose stems exist and whose content and options match the sidecar
-returns at once with `"cached": true`, so only unfinished inputs run again. A URL is downloaded again to compare it.
-`--force` separates again regardless.
-
-## Schema
-
-`sstem describe` prints the JSON Schema of every stdout object and event, plus the exit codes. Use it for any field
-not shown here.

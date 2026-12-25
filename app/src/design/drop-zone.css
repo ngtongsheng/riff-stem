@@ -1,11 +1,7 @@
 .ui-drop-zone {
-  display: flex;
   flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   width: 100%;
-  padding: 24px 18px;
+  padding: 24px 16px;
   border: 2px dashed var(--drop-edge);
   border-radius: var(--radius-group);
   background: transparent;
@@ -21,11 +17,11 @@
 
 .ui-drop-zone-over {
   border-color: var(--ink);
-  background: var(--group);
+  background: var(--page);
 }
 
 .ui-drop-zone-title {
-  font-size: var(--text-drop);
+  font-size: var(--text-large);
   font-weight: var(--weight-title);
 }
 

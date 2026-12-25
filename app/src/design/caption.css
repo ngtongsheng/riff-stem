@@ -1,6 +1,6 @@
 .ui-caption {
   flex: none;
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   /* A running time keeps its width. */
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

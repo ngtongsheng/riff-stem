@@ -1,8 +1,6 @@
 .ui-tooltip {
   position: relative;
   display: inline-flex;
-  margin-left: 6px;
-  vertical-align: -2px;
 }
 
 .ui-tooltip-icon {
@@ -29,7 +27,7 @@
   background: var(--ink);
   color: var(--surface);
   font-size: var(--text-small);
-  font-weight: var(--weight-text);
+  font-weight: var(--weight-body);
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
@@ -44,7 +42,7 @@
   left: 50%;
   z-index: 3;
   visibility: hidden;
-  margin-left: -6px;
+  transform: translateX(-50%);
   border: 6px solid transparent;
   border-bottom: 0;
   border-top-color: var(--ink);

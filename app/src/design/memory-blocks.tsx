@@ -1,5 +1,6 @@
 // The card's memory as blocks, with what each look stands for under them. It takes the height that is left over.
 
+import { Grid, Stack } from "@ngtongsheng/design-system";
 import { memoryGrid } from "./memory-grid.ts";
 import "./base.css";
 import "./memory-blocks.css";
@@ -14,26 +15,26 @@ interface MemoryBlocksProps {
 export function MemoryBlocks({ totalGb, inUseGb, limitGb }: MemoryBlocksProps) {
   const { blocks, inUse, label } = memoryGrid(totalGb, inUseGb, limitGb);
   return (
-    <div className="ui-memory">
-      <div className="ui-memory-grid" role="img" aria-label={label}>
+    <Stack gap={8} className="ui-memory">
+      <Grid min={24} gap={8} className="ui-memory-grid" role="img" aria-label={label}>
         {blocks.map(({ fromGb, state }) => (
           <span key={fromGb} className={`ui-memory-block ui-memory-${state}`} />
         ))}
-      </div>
-      <div className="ui-memory-legend">
-        <span>
+      </Grid>
+      <Stack direction="row" gap={16} className="ui-memory-legend">
+        <Stack as="span" direction="row" gap={8} align="center">
           <span className="ui-memory-key ui-memory-used" />
           In use {inUse} GB
-        </span>
-        <span>
+        </Stack>
+        <Stack as="span" direction="row" gap={8} align="center">
           <span className="ui-memory-key ui-memory-stem" />
           For Stem
-        </span>
-        <span>
+        </Stack>
+        <Stack as="span" direction="row" gap={8} align="center">
           <span className="ui-memory-key ui-memory-off" />
           Off limits
-        </span>
-      </div>
-    </div>
+        </Stack>
+      </Stack>
+    </Stack>
   );
 }

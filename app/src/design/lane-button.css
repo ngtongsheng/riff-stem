@@ -5,8 +5,8 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--wash-control);
-  font-size: var(--text-label);
+  background: var(--surface);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
 }
 

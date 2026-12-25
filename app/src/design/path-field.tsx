@@ -1,5 +1,6 @@
 // A folder, such as where files go, as one button that picks another.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { classNames } from "./class-names.ts";
 import "./base.css";
 import "./path-field.css";
@@ -22,8 +23,10 @@ export function PathField({ text, onBrowse, action = "Browse", tone }: PathField
       title={text}
       onClick={onBrowse}
     >
-      <span className="ui-path-field-text">{text}</span>
-      <span>{action}</span>
+      <Stack as="span" direction="row" gap={8} align="center" className="ui-path-field-row">
+        <span className="ui-path-field-text">{text}</span>
+        <span>{action}</span>
+      </Stack>
     </button>
   );
 }

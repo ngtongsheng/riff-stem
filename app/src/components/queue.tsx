@@ -52,7 +52,7 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
           </Stack>
           <Stack gap={8} className="app-fill">
             {notice({ state, error, exported })}
-            <ScrollArea gap="tight">
+            <ScrollArea>
               {state.songs.length === 0 && <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />}
               {state.songs.map((song) => (
                 <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />

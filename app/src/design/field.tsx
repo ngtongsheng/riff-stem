@@ -1,5 +1,6 @@
 // A setting under its name, with an optional hint and current value on the name's line.
 
+import { Stack } from "@ngtongsheng/design-system";
 import type { ReactNode } from "react";
 import { Tooltip } from "./tooltip.tsx";
 import "./base.css";
@@ -16,15 +17,15 @@ interface FieldProps {
 
 export function Field({ label, hint, text, children }: FieldProps) {
   return (
-    <div className="ui-field">
-      <div className="ui-field-head">
-        <span>
+    <Stack gap={8} className="ui-field">
+      <Stack direction="row" gap={8} align="center" className="ui-field-head">
+        <Stack as="span" direction="row" gap={8} align="center">
           {label}
           {hint && <Tooltip text={hint} label={`About ${label}`} />}
-        </span>
+        </Stack>
         {text !== undefined && <span>{text}</span>}
-      </div>
+      </Stack>
       {children}
-    </div>
+    </Stack>
   );
 }

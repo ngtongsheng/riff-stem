@@ -1,5 +1,6 @@
 // One song in the queue: play, name, status, then its progress or why it failed, and remove.
 
+import { Stack } from "@ngtongsheng/design-system";
 import type { ReactNode } from "react";
 import "./base.css";
 import "./song-row.css";
@@ -16,7 +17,7 @@ interface SongRowProps {
 
 export function SongRow({ name, play, badge, progress, reason, remove }: SongRowProps) {
   return (
-    <div className="ui-song-row">
+    <Stack direction="row" gap={8} align="center" className="ui-song-row">
       {play}
       <span className="ui-song-row-name" title={name}>
         {name}
@@ -32,6 +33,6 @@ export function SongRow({ name, play, badge, progress, reason, remove }: SongRow
         )}
       </span>
       {remove}
-    </div>
+    </Stack>
   );
 }

@@ -1,5 +1,5 @@
 .ui-paragraph {
   margin: 0;
-  font-size: var(--text-name);
-  font-weight: var(--weight-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-body);
 }

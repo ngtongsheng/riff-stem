@@ -2,8 +2,6 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-tight);
   width: 100%;
   min-width: 0;
   height: var(--size-control);
@@ -11,13 +9,18 @@
   border: 0;
   border-radius: var(--radius-control);
   background: var(--neutral);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
   white-space: nowrap;
 }
 
 .ui-path-field-white {
   background: var(--surface);
+}
+
+.ui-path-field-row {
+  flex: 1;
+  justify-content: space-between;
 }
 
 .ui-path-field-text {

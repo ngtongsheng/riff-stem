@@ -1,6 +1,6 @@
 // A model by name and size. In the list it is picked, downloaded or removed; on the main screen it opens that list.
 
-import { Button, Icon } from "@ngtongsheng/design-system";
+import { Button, Icon, Stack } from "@ngtongsheng/design-system";
 import { useId } from "react";
 import { classNames } from "./class-names.ts";
 import { DownloadBar } from "./download-bar.tsx";
@@ -24,7 +24,10 @@ interface ModelCardProps {
 export function ModelCard({ name, sub, selected, download, action, opens, onPick }: ModelCardProps) {
   const subId = useId();
   return (
-    <div
+    <Stack
+      direction="row"
+      gap={8}
+      align="center"
       className={classNames(
         "ui-model-card",
         selected && "ui-model-card-selected",
@@ -53,6 +56,6 @@ export function ModelCard({ name, sub, selected, download, action, opens, onPick
         <Button iconOnly size="small" tone="white" icon={action.icon} label={action.label} onClick={action.onClick} />
       )}
       {opens && <Icon name="chevron-right" size={18} />}
-    </div>
+    </Stack>
   );
 }

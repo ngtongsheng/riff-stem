@@ -2,7 +2,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 3px;
+  justify-content: space-between;
   width: 100%;
   min-width: 0;
   height: 150px;
@@ -16,7 +16,8 @@
 }
 
 .ui-waveform span {
-  flex: 1;
+  /* Its 72 bars leave about 3px between two at the usual width. */
+  width: 0.8%;
   border-radius: 3px;
   background: var(--wave-faded);
 }

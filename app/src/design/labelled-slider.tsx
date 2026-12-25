@@ -1,6 +1,6 @@
 // A slider with its name and value: above it for a method setting or a lane's volume, or on one row with it.
 
-import { Slider } from "@ngtongsheng/design-system";
+import { Slider, Stack } from "@ngtongsheng/design-system";
 import type { ComponentProps } from "react";
 import { Field } from "./field.tsx";
 import "./base.css";
@@ -17,11 +17,11 @@ export function LabelledSlider({ label, hint, row, ...slider }: LabelledSliderPr
   const text = slider.text ?? slider.value;
   if (row) {
     return (
-      <div className="ui-slider-row">
+      <Stack direction="row" gap={8} align="center">
         <span className="ui-slider-row-name">{label}</span>
         <Slider {...slider} label={label} />
         <span className="ui-slider-row-value">{text}</span>
-      </div>
+      </Stack>
     );
   }
   return (

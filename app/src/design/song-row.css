@@ -1,9 +1,5 @@
 .ui-song-row {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--gap-wide);
-  min-width: 0;
   height: 60px;
 }
 
@@ -11,7 +7,7 @@
   flex: none;
   width: 170px;
   overflow: hidden;
-  font-size: var(--text-song);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -26,8 +22,8 @@
 .ui-song-row-reason {
   overflow: hidden;
   color: var(--danger);
-  font-size: var(--text-label);
-  font-weight: var(--weight-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

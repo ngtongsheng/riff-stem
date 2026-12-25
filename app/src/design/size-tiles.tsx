@@ -1,6 +1,7 @@
 // Three parts of a whole as tiles sized by their share: the largest on top, the other two side by side below. A tile
 // never gets smaller than its text; three empty ones are alike. It takes the height that is left over.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { rankTiles, type SizeTileSet } from "./tile-ranks.ts";
 import "./base.css";
 import "./size-tiles.css";
@@ -18,10 +19,10 @@ interface TileProps {
 
 function Tile({ rank, name, text, grow }: TileProps) {
   return (
-    <div className={`ui-size-tile ui-size-tile-${rank}`} style={{ flexGrow: grow }}>
+    <Stack gap={8} className={`ui-size-tile ui-size-tile-${rank}`} style={{ flexGrow: grow }}>
       <span className="ui-size-tile-text">{text}</span>
       <span>{name}</span>
-    </div>
+    </Stack>
   );
 }
 
@@ -33,20 +34,20 @@ export function SizeTiles({ tiles }: SizeTilesProps) {
   // With nothing to share out, the three stand one under the other, all alike.
   if (first.size === 0) {
     return (
-      <div className="ui-size-tiles">
+      <Stack gap={8} className="ui-size-tiles">
         <Tile rank={1} name={first.name} text={first.text} grow={1} />
         <Tile rank={2} name={second.name} text={second.text} grow={1} />
         <Tile rank={3} name={third.name} text={third.text} grow={1} />
-      </div>
+      </Stack>
     );
   }
   return (
-    <div className="ui-size-tiles">
+    <Stack gap={8} className="ui-size-tiles">
       <Tile rank={1} name={first.name} text={first.text} grow={first.share} />
-      <div className="ui-size-tiles-row" style={{ flexGrow: rest }}>
+      <Stack direction="row" gap={8} className="ui-size-tiles-row" style={{ flexGrow: rest }}>
         <Tile rank={2} name={second.name} text={second.text} grow={inRow(second.share)} />
         <Tile rank={3} name={third.name} text={third.text} grow={inRow(third.share)} />
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }

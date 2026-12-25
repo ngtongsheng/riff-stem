@@ -15,11 +15,11 @@ interface SettingRowProps {
 
 export function SettingRow({ label, hint, children }: SettingRowProps) {
   return (
-    <Stack direction="row" gap={8} align="center" className="ui-setting-row">
-      <span className="ui-setting-row-label">
+    <Stack direction="row" gap={8} align="center">
+      <Stack as="span" direction="row" gap={8} align="center" className="ui-setting-row-label">
         {label}
         {hint && <Tooltip text={hint} label={`About ${label}`} />}
-      </span>
+      </Stack>
       {children}
     </Stack>
   );

@@ -7,7 +7,7 @@
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
 }
 
@@ -26,9 +26,9 @@
 }
 
 .ui-stem-toggle-yellow {
-  background: var(--lane-yellow);
+  background: var(--yellow);
 }
 
 .ui-stem-toggle-green {
-  background: var(--lane-green);
+  background: var(--green);
 }

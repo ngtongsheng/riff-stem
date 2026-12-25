@@ -1,18 +1,13 @@
 .ui-memory {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--gap-wide);
   min-height: 0;
 }
 
 /* Eight to a row; the rows share the height. */
 .ui-memory-grid {
-  display: grid;
   flex: 1;
   grid-auto-rows: minmax(0, 1fr);
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--gap-wide);
   min-height: 0;
 }
 
@@ -35,16 +30,8 @@
 }
 
 .ui-memory-legend {
-  display: flex;
-  gap: var(--gap-wide);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
-}
-
-.ui-memory-legend > span {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-wide);
 }
 
 .ui-memory-key {

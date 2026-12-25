@@ -1,24 +1,17 @@
-.ui-slider-row {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-wide);
-  min-width: 0;
-}
-
 .ui-slider-row-name {
   flex: none;
-  font-size: var(--text-label);
-  font-weight: var(--weight-section);
+  font-size: var(--text-body);
+  font-weight: var(--weight-label);
 }
 
 /* Wide enough for "14 GB", so that the track does not move while the value changes. */
 .ui-slider-row-value {
   flex: none;
   min-width: 57px;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: 8px;
-  background: var(--wash-control);
-  font-size: var(--text-name);
+  background: var(--surface);
+  font-size: var(--text-body);
   font-weight: var(--weight-title);
   text-align: center;
 }

@@ -1,20 +1,16 @@
 .ui-lane {
-  display: flex;
   flex: 1;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
   min-height: 0;
   padding: 0 40px;
   border-radius: var(--radius-card);
 }
 
 .ui-lane-yellow {
-  background: var(--lane-yellow);
+  background: var(--yellow);
 }
 
 .ui-lane-green {
-  background: var(--lane-green);
+  background: var(--green);
 }
 
 .ui-lane-name {
@@ -27,6 +23,10 @@
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ui-lane-buttons {
+  flex: none;
 }
 
 .ui-lane-volume {

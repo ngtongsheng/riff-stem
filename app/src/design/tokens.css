@@ -1,5 +1,4 @@
-/* What the library has no token for, named by role, and old names that parts still use. `check-design` keeps colours,
-   fonts and lengths out of the screens. */
+/* What the library has no token for, named by role. `check-design` keeps colours, fonts and lengths out of the screens. */
 
 :root {
   /* Over other content */
@@ -11,22 +10,4 @@
   --wash-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
 
   --opacity-off: 0.4; /* a stem or lane that is left out */
-
-  /* Old names of the library's tokens */
-  --group: var(--page);
-  --ground-blue: var(--blue);
-  --ground-coral: var(--coral);
-  --lane-yellow: var(--yellow);
-  --lane-green: var(--green);
-  --wash-control: var(--surface);
-  --text-label: var(--text-body);
-  --text-name: var(--text-body);
-  --text-song: var(--text-body);
-  --text-drop: var(--text-large);
-  --weight-text: var(--weight-body);
-  --weight-section: var(--weight-label);
-  --gap-tight: var(--space-8);
-  --gap-wide: var(--space-8);
-  --gap-title: var(--space-8);
-  --pad-card: var(--space-16);
 }

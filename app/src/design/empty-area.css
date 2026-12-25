@@ -1,8 +1,8 @@
 .ui-empty-area {
   margin: 0;
-  padding: var(--pad-card) 0;
+  padding: var(--space-16) 0;
   color: var(--ink-soft);
-  font-size: var(--text-label);
-  font-weight: var(--weight-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-body);
   text-align: center;
 }

@@ -11,6 +11,6 @@
 }
 
 .ui-heading-section {
-  font-size: var(--text-label);
-  font-weight: var(--weight-section);
+  font-size: var(--text-body);
+  font-weight: var(--weight-label);
 }

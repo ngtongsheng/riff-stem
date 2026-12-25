@@ -92,7 +92,7 @@ export function ScrollAreaStates() {
       <State name="more than fits" width={376}>
         <div className="gallery-scroll">
           <Card>
-            <ScrollArea gap="tight">
+            <ScrollArea>
               {["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((row) => (
                 <Block key={row}>
                   <span>{row}</span>

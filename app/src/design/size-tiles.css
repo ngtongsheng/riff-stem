@@ -1,27 +1,21 @@
 .ui-size-tiles {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--gap-wide);
   min-height: 0;
 }
 
 /* The grow factors come from the shares; the least size is that of the text. */
 .ui-size-tiles-row {
-  display: flex;
   flex-basis: 0;
-  gap: var(--gap-wide);
 }
 
 .ui-size-tile {
-  display: flex;
   flex-basis: 0;
-  flex-direction: column;
   justify-content: flex-end;
-  gap: 2px;
-  padding: 14px;
+  /* A Stack may shrink below its text; a tile may not. */
+  min-width: auto;
+  padding: var(--space-16);
   border-radius: var(--radius-group);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
   white-space: nowrap;
 }

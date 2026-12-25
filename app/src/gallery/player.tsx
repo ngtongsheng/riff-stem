@@ -1,5 +1,6 @@
 // The player's lanes and what stands on them, at the board's size.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
@@ -38,10 +39,10 @@ function LiveLane({ name, tone, seed, level }: { name: string; tone: LaneTone; s
 
 export function LaneStates() {
   return (
-    <div className="gallery-lanes">
+    <Stack gap={8} className="gallery-lanes">
       <LiveLane name="Vocals" tone="yellow" seed={1.3} level={80} />
       <LiveLane name="Backing" tone="green" seed={2.1} level={100} />
-    </div>
+    </Stack>
   );
 }
 

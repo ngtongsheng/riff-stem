@@ -34,7 +34,7 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
     <div className="app-cell">
       <Card>
         <Stack gap={8} className="app-fill">
-          <ScrollArea gap="wide">
+          <ScrollArea>
             {model && (
               <>
                 <Stack gap={8}>

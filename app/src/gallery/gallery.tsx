@@ -1,19 +1,18 @@
 // Every design part in every state, one section at a time: `gallery.html?section=Badge`. Vite only; it is not part of
 // the build and reaches no backend.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { FOUNDATIONS } from "./foundations.tsx";
 import { PARTS } from "./parts.ts";
 import "../design/base.css";
 import "./gallery.css";
 
-const SECTIONS = { ...FOUNDATIONS, ...PARTS };
-const names = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
+const names = Object.keys(PARTS) as (keyof typeof PARTS)[];
 
 const asked = new URLSearchParams(window.location.search).get("section");
 const current = names.find((name) => name === asked) ?? names[0];
-const Section = SECTIONS[current];
+const Section = PARTS[current];
 
 function Gallery() {
   // `pnpm screenshots` waits for this mark.
@@ -27,17 +26,17 @@ function Gallery() {
 
   return (
     <>
-      <nav className="gallery-nav">
+      <Stack as="nav" direction="row" gap={8} wrap className="gallery-nav">
         {names.map((name) => (
           <a key={name} data-section={name} href={`?section=${name}`} aria-current={name === current && "page"}>
             {name}
           </a>
         ))}
-      </nav>
-      <main className="gallery-main">
+      </Stack>
+      <Stack as="main" gap={24} className="gallery-main">
         <h1>{current}</h1>
         <Section />
-      </main>
+      </Stack>
     </>
   );
 }

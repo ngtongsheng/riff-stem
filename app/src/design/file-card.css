@@ -1,12 +1,9 @@
 .ui-file-card {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--gap-wide);
   height: 48px;
-  padding: 0 var(--space-8) 0 14px;
+  padding: 0 var(--space-8) 0 var(--space-16);
   border-radius: var(--radius-group);
-  background: var(--group);
+  background: var(--page);
 }
 
 /* Its name only: the button has spans of its own. */
@@ -14,7 +11,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--text-name);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
   text-overflow: ellipsis;
   white-space: nowrap;

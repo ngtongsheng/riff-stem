@@ -1,5 +1,6 @@
 // How the gallery lays states out: each under its name, side by side.
 
+import { Stack } from "@ngtongsheng/design-system";
 import type { ReactNode } from "react";
 
 interface StateProps {
@@ -11,10 +12,10 @@ interface StateProps {
 
 export function State({ name, width, children }: StateProps) {
   return (
-    <figure className={width ? "gallery-state gallery-state-stretch" : "gallery-state"} style={{ width }}>
+    <Stack gap={8} align={width ? "stretch" : "start"} style={{ width }}>
       {children}
-      <figcaption>{name}</figcaption>
-    </figure>
+      <span className="gallery-state-name">{name}</span>
+    </Stack>
   );
 }
 
@@ -27,9 +28,11 @@ interface StatesProps {
 
 export function States({ title, ground, children }: StatesProps) {
   return (
-    <section>
-      {title && <h2>{title}</h2>}
-      <div className={ground ? "gallery-states gallery-ground-surface" : "gallery-states"}>{children}</div>
-    </section>
+    <Stack as="section" gap={8}>
+      {title && <h2 className="gallery-states-title">{title}</h2>}
+      <Stack direction="row" gap={24} wrap align="start" className={ground && "gallery-ground-surface"}>
+        {children}
+      </Stack>
+    </Stack>
   );
 }

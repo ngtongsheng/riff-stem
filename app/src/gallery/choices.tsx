@@ -1,6 +1,6 @@
 // The split settings: switches, sliders, choices, stem toggles and their tooltips, at the widths they have on the boards.
 
-import { Block, Card, Segments, Slider, Switch } from "@ngtongsheng/design-system";
+import { Block, Card, Segments, Slider, Stack, Switch } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import { Field } from "../design/field.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
@@ -126,16 +126,16 @@ export function StemToggleStates() {
   return (
     <States ground="surface">
       <State name="both kept" width={344}>
-        <div className="gallery-row">
+        <Stack direction="row" gap={8}>
           <LiveStem name="Vocals" tone="yellow" />
           <LiveStem name="Backing" tone="green" />
-        </div>
+        </Stack>
       </State>
       <State name="both left out" width={344}>
-        <div className="gallery-row">
+        <Stack direction="row" gap={8}>
           <LiveStem name="Vocals" tone="yellow" start={false} />
           <LiveStem name="Backing" tone="green" start={false} />
-        </div>
+        </Stack>
       </State>
     </States>
   );
@@ -145,22 +145,22 @@ export function TooltipStates() {
   return (
     <States ground="surface">
       <State name="closed: hover or Tab">
-        <span>
+        <Stack direction="row" gap={8} align="center">
           Window
           <Tooltip text={WINDOW} label="About Window" />
-        </span>
+        </Stack>
       </State>
       <State name="open, two lines" width={240}>
-        <div className="gallery-tooltip-room">
+        <Stack direction="row" gap={8} align="center" className="gallery-tooltip-room">
           Window
           <Tooltip text={WINDOW} label="About Window, shown" open />
-        </div>
+        </Stack>
       </State>
       <State name="open, wrapping" width={240}>
-        <div className="gallery-tooltip-room">
+        <Stack direction="row" gap={8} align="center" className="gallery-tooltip-room">
           Aggression
           <Tooltip text={AGGRESSION} label="About Aggression" open />
-        </div>
+        </Stack>
       </State>
     </States>
   );

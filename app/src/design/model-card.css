@@ -1,11 +1,8 @@
 .ui-model-card {
   position: relative;
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--gap-tight);
   height: 56px;
-  padding: 0 14px;
+  padding: 0 var(--space-16);
   border: 2px solid transparent;
   border-radius: var(--radius-group);
   background: var(--wash-faint);
@@ -38,7 +35,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: var(--text-name);
+  font-size: var(--text-body);
   font-weight: var(--weight-label);
   text-align: left;
   text-overflow: ellipsis;

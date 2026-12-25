@@ -1,6 +1,8 @@
-// The window: the top bar over the main screen, which is the queue (two columns) and the split settings (one), over
+// The window: the shell's bar over the main screen, which is the queue (two columns) and the split settings (one), over
 // the player of one song, or over Settings.
 
+import { AppShell, Button, Stack, type WindowActions } from "@ngtongsheng/design-system";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useState } from "react";
 import { markSongReady } from "./api.ts";
 import { AddSongs } from "./components/add-songs.tsx";
@@ -10,12 +12,17 @@ import { Queue } from "./components/queue.tsx";
 import { lastExportEnd } from "./components/queue-text.ts";
 import { Settings } from "./components/settings.tsx";
 import { SplitSettingsCard } from "./components/split-settings.tsx";
-import { TopBar } from "./components/top-bar.tsx";
 import { type Run, useBackend } from "./components/use-backend.ts";
 import { useExports } from "./components/use-exports.ts";
 import { useFileDrop } from "./components/use-file-drop.ts";
 import { useModelFiles } from "./components/use-model-files.ts";
 import "./app.css";
+
+const windowActions: WindowActions = {
+  minimise: () => getCurrentWindow().minimize(),
+  maximise: () => getCurrentWindow().toggleMaximize(),
+  close: () => getCurrentWindow().close(),
+};
 
 export default function App() {
   const { state, models, reloadModels, error, dismissError, run: runCommand, add, changeSplit } = useBackend();
@@ -57,8 +64,21 @@ export default function App() {
   };
 
   return (
-    <div className="app" data-tauri-drag-region>
-      <TopBar onHome={goHome} onSettings={openSettings} settingsOpen={settings} />
+    <AppShell
+      name="Stem"
+      onHome={goHome}
+      windowActions={windowActions}
+      tools={
+        <Button
+          label="Settings"
+          icon="settings"
+          size="small"
+          tone={settings ? "black" : "quiet"}
+          aria-current={settings ? "page" : undefined}
+          onClick={openSettings}
+        />
+      }
+    >
       {settings && state ? (
         <Settings
           split={state.split}
@@ -84,7 +104,7 @@ export default function App() {
           }}
         />
       ) : (
-        <main className="app-screen app-columns" data-tauri-drag-region>
+        <Stack direction="row" gap={8} className="app-screen app-columns">
           {state && (
             <>
               <Queue
@@ -104,7 +124,7 @@ export default function App() {
               />
             </>
           )}
-        </main>
+        </Stack>
       )}
       {adding && <AddSongs onAdd={add} onClose={() => setAdding(false)} run={run} />}
       {choosing && state && (
@@ -117,6 +137,6 @@ export default function App() {
           onClose={() => setChoosing(false)}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

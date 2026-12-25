@@ -19,7 +19,7 @@
 
 .ui-notice-done {
   background: var(--status-done);
-  color: var(--surface);
+  color: var(--on-hue);
 }
 
 .ui-notice-error {

@@ -1,22 +1,12 @@
-.player {
-  display: flex;
-  flex-direction: column;
-}
-
 /* Takes the room left, so that a long title is cut and the rest stays at the right edge. */
 .player-title {
   flex: 1;
   min-width: 0;
 }
 
+/* The lanes take the room that the head and the bar under them leave. */
+.player-body,
 .player-lanes {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--gap-wide);
   min-height: 0;
-}
-
-.player-bar {
-  margin-top: var(--gap-wide);
 }

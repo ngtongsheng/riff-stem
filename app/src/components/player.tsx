@@ -1,5 +1,6 @@
 // A done song: a lane per stem, and the bar that plays them.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import type { CatalogModel, ExportChoice, Song } from "../api.ts";
 import { Button } from "../design/button.tsx";
@@ -46,9 +47,9 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
     .filter((stem) => song.stems.includes(stem.name));
 
   return (
-    <main className="app-screen player">
+    <Stack gap={16} className="app-screen">
       <ScreenHead onBack={onBack}>
-        <div className="player-title" data-tauri-drag-region>
+        <div className="player-title">
           <Heading level="page">{song.name}</Heading>
         </div>
         <Caption tone="strong">{model?.name ?? song.model}</Caption>
@@ -56,68 +57,70 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
           Split again with another model
         </Button>
       </ScreenHead>
-      <div className="player-lanes">
-        {error ? (
-          <Notice tone="error">{error}</Notice>
-        ) : (
-          stems.map(({ name, label, tone }) => {
-            const index = song.stems.indexOf(name);
-            const lane = lanes[index];
-            return (
-              <Lane
-                key={name}
-                name={label}
-                tone={tone}
-                buttons={
-                  <>
-                    <LaneButton
-                      letter="M"
-                      label={`Mute ${label}`}
-                      on={lane.muted}
-                      onFlip={() => change(index, { muted: !lane.muted })}
+      <Stack gap={8} className="player-body">
+        <Stack gap={8} className="player-lanes">
+          {error ? (
+            <Notice tone="error">{error}</Notice>
+          ) : (
+            stems.map(({ name, label, tone }) => {
+              const index = song.stems.indexOf(name);
+              const lane = lanes[index];
+              return (
+                <Lane
+                  key={name}
+                  name={label}
+                  tone={tone}
+                  buttons={
+                    <>
+                      <LaneButton
+                        letter="M"
+                        label={`Mute ${label}`}
+                        on={lane.muted}
+                        onFlip={() => change(index, { muted: !lane.muted })}
+                      />
+                      <LaneButton
+                        letter="S"
+                        label={`Solo ${label}`}
+                        on={lane.solo}
+                        onFlip={() => change(index, { solo: !lane.solo })}
+                      />
+                    </>
+                  }
+                  volume={
+                    <LabelledSlider
+                      label="Volume"
+                      max={100}
+                      value={lane.volume}
+                      onChange={(volume) => change(index, { volume })}
                     />
-                    <LaneButton
-                      letter="S"
-                      label={`Solo ${label}`}
-                      on={lane.solo}
-                      onFlip={() => change(index, { solo: !lane.solo })}
-                    />
-                  </>
-                }
-                volume={
-                  <LabelledSlider
-                    label="Volume"
-                    max={100}
-                    value={lane.volume}
-                    onChange={(volume) => change(index, { volume })}
+                  }
+                >
+                  <Waveform
+                    peaks={peaks?.[index] ?? []}
+                    played={duration > 0 ? position / duration : 0}
+                    faded={!isAudible(lane, lanes)}
                   />
-                }
-              >
-                <Waveform
-                  peaks={peaks?.[index] ?? []}
-                  played={duration > 0 ? position / duration : 0}
-                  faded={!isAudible(lane, lanes)}
-                />
-              </Lane>
-            );
-          })
-        )}
-      </div>
-      <Card tone="bar" className="player-bar">
-        <PlayButton playing={playing} label={playing ? "Pause" : "Play"} disabled={!ready} onClick={toggle} />
-        <Caption tone="strong">{timeText(position)}</Caption>
-        <Slider
-          label="Position"
-          max={duration}
-          step="any"
-          value={position}
-          text={timeText(position)}
-          disabled={!ready}
-          onChange={seek}
-        />
-        <Caption tone="soft">{timeText(duration)}</Caption>
-        <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
-      </Card>
-    </main>
+                </Lane>
+              );
+            })
+          )}
+        </Stack>
+        <Card tone="bar">
+          <PlayButton playing={playing} label={playing ? "Pause" : "Play"} disabled={!ready} onClick={toggle} />
+          <Caption tone="strong">{timeText(position)}</Caption>
+          <Slider
+            label="Position"
+            max={duration}
+            step="any"
+            value={position}
+            text={timeText(position)}
+            disabled={!ready}
+            onChange={seek}
+          />
+          <Caption tone="soft">{timeText(duration)}</Caption>
+          <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
+        </Card>
+      </Stack>
+    </Stack>
   );
 }

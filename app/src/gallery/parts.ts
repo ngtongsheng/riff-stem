@@ -23,7 +23,7 @@ import {
   SwitchStates,
   TooltipStates,
 } from "./choices.tsx";
-import { ButtonStates, IconButtonStates, IconStates, PlayButtonStates, WordmarkStates } from "./controls.tsx";
+import { ButtonStates, IconButtonStates, IconStates, PlayButtonStates } from "./controls.tsx";
 import { DropZoneStates, FileCardStates, NoticeStates, PathFieldStates, TextFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
 import { DialogStates, PopupStates } from "./overlays.tsx";
@@ -32,7 +32,6 @@ import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
 export const PARTS = {
   Icon: IconStates,
-  Wordmark: WordmarkStates,
   Button: ButtonStates,
   IconButton: IconButtonStates,
   Card: CardStates,

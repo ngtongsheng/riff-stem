@@ -1,46 +1,9 @@
-/* What every part relies on, so that it looks the same on any page. Each part imports it. */
+/* What every screen starts from: the library's page, then Stem's own. Each part imports it. */
 
-@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@ngtongsheng/design-system/base.css";
 @import "./tokens.css";
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
 :root {
-  color-scheme: light;
-  font-family: var(--font-app);
-  color: var(--ink);
-  background: var(--page);
   user-select: none;
   cursor: default;
-}
-
-body {
-  margin: 0;
-}
-
-button {
-  margin: 0;
-  font: inherit;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: default;
-}
-
-input {
-  margin: 0;
-  font: inherit;
-  color: var(--ink);
-}
-
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }

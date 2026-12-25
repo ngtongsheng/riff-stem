@@ -5,7 +5,6 @@ import { Card } from "../design/card.tsx";
 import { ICON_NAMES, Icon } from "../design/icon.tsx";
 import { IconButton } from "../design/icon-button.tsx";
 import { PlayButton } from "../design/play-button.tsx";
-import { Wordmark } from "../design/wordmark.tsx";
 import { State, States } from "./state.tsx";
 
 const press = () => {};
@@ -121,16 +120,6 @@ export function IconButtonStates() {
         </State>
       </States>
     </>
-  );
-}
-
-export function WordmarkStates() {
-  return (
-    <States>
-      <State name="name, goes home">
-        <Wordmark onClick={press} />
-      </State>
-    </States>
   );
 }
 

@@ -24,7 +24,7 @@
 
 .ui-badge-done {
   background: var(--status-done);
-  color: var(--surface);
+  color: var(--on-hue);
 }
 
 .ui-badge-failed {

@@ -1,93 +1,35 @@
-/* Visual values that parts and screens share, named by role. scripts/check-design.mjs keeps colours, fonts and lengths
-   out of the rest of src/; a part's own dimensions stay in its CSS. */
+/* What the library has no token for, named by role, and old names that parts still use. `check-design` keeps colours,
+   fonts and lengths out of the screens. */
 
 :root {
-  /* Text */
-  --ink: #16211e;
-  --ink-disabled: #8b9691;
-  --ink-soft: #4a5854; /* secondary text */
-
-  /* Grounds */
-  --page: #f1f3f1;
-  --surface: #ffffff;
-  --neutral: #e6ebe8; /* quiet buttons */
-  --group: #eef2ef; /* a group of rows on a card */
-  --track: #dfe5e1; /* progress and slider track, the Ready badge and disabled controls */
-  --track-off: #c2ccc7; /* a switch that is off */
-  --ground-blue: #a9c6f5; /* the graphics card in Settings */
-  --ground-coral: #f3b0a2; /* the disk card in Settings */
-
-  /* Stem lanes */
-  --lane-yellow: #ffcb52;
-  --lane-green: #93d3bd;
-
-  /* Status */
-  --status-downloading: #ffcb52;
-  --status-splitting: #a9c6f5;
-  --status-done: #1c7a58;
-  --danger: #b3341a;
-
-  /* Keyboard focus, always 2px off what it goes round */
-  --focus-ring: var(--danger);
-
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
   --drop-edge: rgb(22 33 30 / 45%);
   --wash-faint: rgb(255 255 255 / 55%); /* a card that is not picked, the second size tile */
-  --wash-control: rgb(255 255 255 / 60%); /* a button on a lane, a value beside its slider */
   --wash-strong: rgb(255 255 255 / 70%); /* the largest size tile */
   --wash-thin: rgb(255 255 255 / 40%); /* the smallest size tile */
   --wash-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
-  --scrim: rgb(22 33 30 / 50%);
 
-  /* Type */
-  --font-app: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --text-small: 12px;
-  --text-label: 13px;
-  --text-name: 14px;
-  --text-song: 15px;
-  --text-drop: 18px;
-  --text-title: 22px;
-  --text-display: 36px; /* a lane's name, a card's figure */
-  --weight-text: 600;
-  --weight-label: 700;
-  --weight-section: 750;
-  --weight-title: 800;
-
-  /* Sizes */
-  --size-control: 44px;
-  --size-bar: 10px;
   --opacity-off: 0.4; /* a stem or lane that is left out */
 
-  /* Corners */
-  --radius-bar: 4px;
-  --radius-control: 12px;
-  --radius-group: 16px;
-  --radius-card: 20px;
-  --radius-pill: 999px;
-
-  /* Spacing */
-  --gap-tight: 8px;
-  --gap-wide: 12px;
-  --pad-card: 16px;
-
-  /* Window edges */
-  --pad-window: 24px; /* left and right of the page */
-  --pad-window-bottom: 20px;
-  --pad-bar-top: 14px; /* above the top bar */
-  --pad-bar-bottom: 10px;
-  --gap-title: 4px; /* under a card's title row, on top of the card's row gap */
-  --pad-title-top: 6px; /* above a screen's title row */
-  --pad-title-bottom: 14px;
-
-  /* Motion */
-  --motion-slide: 220ms; /* a progress fill moving to a new value */
-  --motion-sweep: 1200ms; /* one pass of an indeterminate bar */
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-slide: 0ms;
-    --motion-sweep: 0ms;
-  }
+  /* Old names of the library's tokens */
+  --group: var(--page);
+  --ground-blue: var(--blue);
+  --ground-coral: var(--coral);
+  --lane-yellow: var(--yellow);
+  --lane-green: var(--green);
+  --status-downloading: var(--yellow);
+  --status-splitting: var(--blue);
+  --status-done: var(--green);
+  --wash-control: var(--surface);
+  --text-label: var(--text-body);
+  --text-name: var(--text-body);
+  --text-song: var(--text-body);
+  --text-drop: var(--text-large);
+  --weight-text: var(--weight-body);
+  --weight-section: var(--weight-label);
+  --gap-tight: var(--space-8);
+  --gap-wide: var(--space-8);
+  --gap-title: var(--space-8);
+  --pad-card: var(--space-16);
 }

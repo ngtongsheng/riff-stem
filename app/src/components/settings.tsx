@@ -1,5 +1,6 @@
 // The Settings screen: the graphics card on the left, what Stem keeps on disk on the right.
 
+import { Stack } from "@ngtongsheng/design-system";
 import type { SplitSettings } from "../api.ts";
 import { Heading } from "../design/heading.tsx";
 import { Notice } from "../design/notice.tsx";
@@ -33,17 +34,15 @@ function notice(error: string | undefined, { kept, info }: DiskCache) {
 export function Settings({ split, running, error, onChange, run, reloadModels, onBack }: SettingsProps) {
   const cache = useDiskCache(run, reloadModels);
   return (
-    <main className="app-screen settings">
+    <Stack gap={16} className="app-screen">
       <ScreenHead onBack={onBack}>
         <Heading level="page">Settings</Heading>
-        <div className="settings-notice" data-tauri-drag-region>
-          {notice(error, cache)}
-        </div>
+        <div className="settings-notice">{notice(error, cache)}</div>
       </ScreenHead>
-      <div className="settings-cards" data-tauri-drag-region>
+      <Stack direction="row" gap={8} className="settings-cards">
         <GpuCard split={split} onChange={onChange} run={run} />
         <DiskCard cache={cache} running={running} />
-      </div>
-    </main>
+      </Stack>
+    </Stack>
   );
 }

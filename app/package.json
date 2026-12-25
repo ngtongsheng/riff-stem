@@ -8,14 +8,14 @@
     "gallery": "vite --port 5298 --strictPort --bypass-lock --open /gallery.html",
     "build": "tsc -b && vite build",
     "check": "biome check .",
-    "check:design": "node scripts/check-design.mjs",
+    "check:design": "check-design src",
     "screenshots": "node scripts/screenshots.mjs",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --reporter=verbose",
     "tauri": "tauri"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@ngtongsheng/design-system": "github:ngtongsheng/design-system#v0.2.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2",
     "react": "^19.3.1",

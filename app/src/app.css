@@ -1,20 +1,11 @@
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
-}
-
-/* What stands under the top bar. */
+/* As high as the shell's body, so that the cards fill it or scroll by themselves and the body does not. */
 .app-screen {
-  flex: 1;
-  min-height: 0;
-  padding: 0 var(--pad-window) var(--pad-window-bottom);
+  height: 100%;
 }
 
+/* The queue two parts wide, the split settings one. */
 .app-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--gap-wide);
 }

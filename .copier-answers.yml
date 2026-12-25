@@ -11,7 +11,7 @@ command: sstem
 copyright_holder: Tong Sheng Ng
 copyright_year: 2026
 default_branch: dev
-design_library: false
+design_library: true
 languages:
 - rust
 - node

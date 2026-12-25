@@ -112,7 +112,7 @@ appears in JSON output.
 
 [`app/`](../app/) is the Windows app "Stem": a Tauri window with a React page. It is its own Cargo workspace, so the root
 one still builds on Linux and macOS. It calls batch, core and runtime directly, never the CLI. How it looks is in
-[`design.md`](design.md).
+[`design.md`](design.md), and what each screen does for a user in [`app.md`](app.md).
 
 Rust side, [`app/src-tauri/src`](../app/src-tauri/src/lib.rs):
 

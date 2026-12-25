@@ -11,6 +11,14 @@ sstem separate song.mp3 --out stems
 This writes `stems/song.vocals.wav` and `stems/song.instrumental.wav`. To be asked instead, type `sstem` alone in a
 terminal ([guided run](#guided-run)).
 
+## Desktop app
+
+**Stem** is a Windows app for the same job, with no terminal: add songs, pick a model, listen to the stems and export
+them. Its installer is on the [release page](https://github.com/ngtongsheng/sstem/releases/latest). It is not signed,
+so Windows warns when you start it. [How to install and use Stem](docs/app.md).
+
+![Stem with three songs in the queue and the split settings](docs/images/main-idle.png)
+
 ## Install
 
 macOS (Apple silicon) and Linux (x86-64):
@@ -46,7 +54,7 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
 ### Requirements
 
 - **Windows:** the Microsoft Visual C++ 2015-2022 x64 redistributable. ONNX Runtime does not load without it, and
-  neither the PowerShell installer nor `cargo install` installs it. Get it from
+  neither the PowerShell installer, the Stem installer nor `cargo install` installs it. Get it from
   <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 - **NVIDIA GPU (Windows, Linux):** a driver that reports CUDA 13.2 or newer (`nvidia-smi` shows the version). No CUDA
   toolkit is needed. With an older driver, sstem runs on the CPU.
@@ -58,11 +66,11 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
 
 ## Platforms
 
-| Platform | `--device auto` uses | Status |
-|---|---|---|
-| Windows x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | verified with CUDA (RTX 5060 Ti) |
-| Linux x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | built by CI, never run on a Linux machine |
-| macOS, Apple silicon | CoreML, otherwise CPU | verified with CoreML (M1), last run at v0.1.0 |
+| Platform | `--device auto` uses | Command line status | [Stem app](docs/app.md) |
+|---|---|---|---|
+| Windows x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | verified with CUDA (RTX 5060 Ti) | yes |
+| Linux x86-64 | CUDA with an NVIDIA GPU, otherwise CPU | built by CI, never run on a Linux machine | no |
+| macOS, Apple silicon | CoreML, otherwise CPU | verified with CoreML (M1), last run at v0.1.0 | no |
 
 There is no DirectML support: AMD and Intel GPUs on Windows run on the CPU, which is much slower. Intel Macs are not supported.
 

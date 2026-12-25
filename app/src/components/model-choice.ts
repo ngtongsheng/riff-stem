@@ -13,20 +13,21 @@ export interface ModelSection {
   models: CatalogModel[];
 }
 
-/** The sections of the three columns. The model of the last run is listed only under "Last used". */
-export function modelColumns(models: readonly CatalogModel[], lastModel: string): ModelSection[][] {
+/** The list's sections, in order. The model of the last run is listed only under "Last used". */
+export function modelSections(models: readonly CatalogModel[], lastModel: string): ModelSection[] {
   // A model the catalog no longer has counts as none used yet.
   const last = findModel(models, lastModel) ?? findModel(models, "best");
   const section = (group: CatalogModel["group"]): ModelSection => ({
     title: group,
     models: models.filter((model) => model.group === group && model !== last),
   });
-  const columns: ModelSection[][] = [
-    [{ title: "Last used", models: last ? [last] : [] }, section("Presets")],
-    [section("MDX-Net")],
-    [section("VR")],
+  const sections: ModelSection[] = [
+    { title: "Last used", models: last ? [last] : [] },
+    section("Presets"),
+    section("MDX-Net"),
+    section("VR"),
   ];
-  return columns.map((sections) => sections.filter((each) => each.models.length > 0));
+  return sections.filter((each) => each.models.length > 0);
 }
 
 /** The button of a card that is not downloading. A selected model, or one a run uses, stays on disk. */

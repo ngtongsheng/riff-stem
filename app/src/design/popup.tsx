@@ -2,6 +2,7 @@
 // positioned box that holds its button: it stands above that box, against its right edge. Escape and a press outside
 // close it.
 
+import { Stack } from "@ngtongsheng/design-system";
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import "./base.css";
 import "./popup.css";
@@ -50,7 +51,7 @@ export function Popup({ title, onClose, children }: PopupProps) {
 
   return (
     <dialog open ref={popup} className="ui-popup" aria-label={title} tabIndex={-1}>
-      {children}
+      <Stack gap={8}>{children}</Stack>
     </dialog>
   );
 }

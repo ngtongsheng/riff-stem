@@ -1,9 +1,8 @@
 // The queue card: its songs, what to know about the run, and where the stems go.
 
-import { Button } from "@ngtongsheng/design-system";
+import { Button, Card, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type AppState, setSaveTo } from "../api.ts";
-import { Card } from "../design/card.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
 import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
@@ -44,21 +43,25 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
   };
 
   return (
-    <Card tone="surface" className="queue">
-      <div className="queue-body">
-        <div className="queue-title">
-          <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
-          <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
-        </div>
-        {notice({ state, error, exported })}
-        <ScrollArea gap="tight">
-          {state.songs.length === 0 && <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />}
-          {state.songs.map((song) => (
-            <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
-          ))}
-        </ScrollArea>
-        <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
-      </div>
-    </Card>
+    <div className="app-cell queue">
+      <Card>
+        <Stack gap={16} className="app-fill">
+          <Stack direction="row" gap={16} align="center" className="queue-title">
+            <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
+            <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
+          </Stack>
+          <Stack gap={8} className="app-fill">
+            {notice({ state, error, exported })}
+            <ScrollArea gap="tight">
+              {state.songs.length === 0 && <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />}
+              {state.songs.map((song) => (
+                <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
+              ))}
+            </ScrollArea>
+            <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
+          </Stack>
+        </Stack>
+      </Card>
+    </div>
   );
 }

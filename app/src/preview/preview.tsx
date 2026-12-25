@@ -130,7 +130,7 @@ if (player) {
 // The main screen's model button is the only card until the window is open.
 if (board.chooseModel) {
   whenThere(the(".ui-model-card-pick"), press);
-  completeWhen(the(".ui-dialog .ui-model-card-pick"));
+  completeWhen(the("dialog[open] .ui-model-card-pick"));
 }
 
 const { settings } = board;
@@ -140,7 +140,8 @@ if (settings) {
     if (settings.clear) whenThere(buttonOf("Clear cache"), press);
   });
   // Both cards fill when the backend has answered; the dialog needs the disk card's answer.
-  completeWhen(() => the(".settings-gpu > *")() && the(settings.clear ? ".ui-dialog" : ".settings-disk > *")());
+  const disk = settings.clear ? "dialog[open]" : ".settings-disk .settings-content";
+  completeWhen(() => the(".settings-gpu .settings-content")() && the(disk)());
 }
 
 const paths = board.addSongs;
@@ -150,7 +151,9 @@ if (paths) {
     // The overlay starts listening after it is drawn.
     setTimeout(() => emit("tauri://drag-drop", { paths, position: { x: 0, y: 0 } }), 100);
   });
-  completeWhen(() => (document.querySelectorAll(".ui-file-card").length === paths.length ? the(".ui-dialog")() : null));
+  completeWhen(() =>
+    document.querySelectorAll(".ui-file-card").length === paths.length ? the("dialog[open]")() : null,
+  );
 }
 
 // A board with no steps is complete when the model button shows: the state and the catalog are both there.

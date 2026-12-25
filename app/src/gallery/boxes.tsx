@@ -1,10 +1,7 @@
-// Things that hold or show: cards, headings and a song's status.
+// Things that hold or show: headings, rows and a song's status.
 
-import { Badge, Button, ProgressBar } from "@ngtongsheng/design-system";
-import { Fragment } from "react";
+import { Badge, Block, Button, Card, ProgressBar } from "@ngtongsheng/design-system";
 import { Caption } from "../design/caption.tsx";
-import { Card } from "../design/card.tsx";
-import { Columns } from "../design/columns.tsx";
 import { DownloadBar } from "../design/download-bar.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
 import { Figure } from "../design/figure.tsx";
@@ -13,36 +10,6 @@ import { Paragraph } from "../design/paragraph.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
-
-export function CardStates() {
-  return (
-    <States>
-      <State name="surface, with a group on it" width={376}>
-        <Card tone="surface">
-          <Heading level="section">Options</Heading>
-          <Card tone="group">
-            <span>A row on the group</span>
-          </Card>
-        </Card>
-      </State>
-      <State name="bar" width={376}>
-        <Card tone="bar">
-          <Caption tone="strong">A row of controls</Caption>
-        </Card>
-      </State>
-      <State name="blue" width={376}>
-        <Card tone="blue">
-          <Heading level="section">Run on</Heading>
-        </Card>
-      </State>
-      <State name="coral" width={376}>
-        <Card tone="coral">
-          <Heading level="section">Models folder</Heading>
-        </Card>
-      </State>
-    </States>
-  );
-}
 
 export function CaptionStates() {
   return (
@@ -124,37 +91,15 @@ export function ScrollAreaStates() {
     <States>
       <State name="more than fits" width={376}>
         <div className="gallery-scroll">
-          <Card tone="surface">
+          <Card>
             <ScrollArea gap="tight">
               {["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((row) => (
-                <Card key={row} tone="group">
+                <Block key={row}>
                   <span>{row}</span>
-                </Card>
+                </Block>
               ))}
             </ScrollArea>
           </Card>
-        </div>
-      </State>
-    </States>
-  );
-}
-
-export function ColumnsStates() {
-  return (
-    <States ground="surface">
-      <State name="one column with more than fits" width={732}>
-        <div className="gallery-scroll">
-          <Columns>
-            {[["One", "Two", "Three", "Four", "Five"], ["Six", "Seven"], ["Eight"]].map((column) => (
-              <Fragment key={column[0]}>
-                {column.map((row) => (
-                  <Card key={row} tone="group">
-                    <span>{row}</span>
-                  </Card>
-                ))}
-              </Fragment>
-            ))}
-          </Columns>
         </div>
       </State>
     </States>

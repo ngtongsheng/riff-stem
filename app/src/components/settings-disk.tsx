@@ -1,7 +1,6 @@
 // The disk card: what the cache takes, where it is, and the buttons that change, open and clear it.
 
-import { Button } from "@ngtongsheng/design-system";
-import { Card } from "../design/card.tsx";
+import { Button, Card, Stack } from "@ngtongsheng/design-system";
 import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
@@ -21,27 +20,32 @@ interface DiskCardProps {
 
 export function DiskCard({ cache, running }: DiskCardProps) {
   const { info } = cache;
-  if (!info) return <Card tone="coral" className="settings-disk" />;
-  const total = sizeText(info.modelsBytes + info.runtimeBytes + info.toolsBytes);
+  const total = info ? sizeText(info.modelsBytes + info.runtimeBytes + info.toolsBytes) : "";
   return (
-    <Card tone="coral" className="settings-disk">
-      <Figure text={total} hint="on disk" />
-      <SizeTiles
-        tiles={[
-          tile(PART_NAMES.models, info.modelsBytes),
-          tile(PART_NAMES.runtime, info.runtimeBytes),
-          tile(PART_NAMES.tools, info.toolsBytes),
-        ]}
-      />
-      <Heading level="section">Models folder</Heading>
-      <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
-      <div className="settings-pair">
-        <Button label="Open folder" tone="white" onClick={cache.openFolder} />
-        <Button label="Clear cache" tone="white" disabled={running} onClick={cache.askToClear} />
-      </div>
-      {cache.asking && (
+    <div className="app-cell settings-disk">
+      <Card hue="coral">
+        {info && (
+          <Stack gap={8} className="app-fill settings-content">
+            <Figure text={total} hint="on disk" />
+            <SizeTiles
+              tiles={[
+                tile(PART_NAMES.models, info.modelsBytes),
+                tile(PART_NAMES.runtime, info.runtimeBytes),
+                tile(PART_NAMES.tools, info.toolsBytes),
+              ]}
+            />
+            <Heading level="section">Models folder</Heading>
+            <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
+            <Stack direction="row" gap={8}>
+              <Button label="Open folder" tone="white" wide onClick={cache.openFolder} />
+              <Button label="Clear cache" tone="white" wide disabled={running} onClick={cache.askToClear} />
+            </Stack>
+          </Stack>
+        )}
+      </Card>
+      {total && cache.asking && (
         <ClearCacheDialog size={total} clearing={cache.clearing} onCancel={cache.cancelClear} onClear={cache.clear} />
       )}
-    </Card>
+    </div>
   );
 }

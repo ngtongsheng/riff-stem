@@ -1,6 +1,6 @@
 // What only the Settings screen has: the memory blocks and the size tiles.
 
-import { Card } from "../design/card.tsx";
+import { Card } from "@ngtongsheng/design-system";
 import { MemoryBlocks } from "../design/memory-blocks.tsx";
 import { SizeTiles } from "../design/size-tiles.tsx";
 import type { SizeTileSet } from "../design/tile-ranks.ts";
@@ -48,7 +48,7 @@ export function MemoryBlocksStates() {
       {MEMORY.map(({ name, ...memory }) => (
         <State key={name} name={name} width={480}>
           <div className="gallery-memory">
-            <Card tone="blue">
+            <Card hue="blue">
               <MemoryBlocks {...memory} />
             </Card>
           </div>
@@ -64,7 +64,7 @@ export function SizeTilesStates() {
       {TILES.map(({ name, tiles }) => (
         <State key={name} name={name} width={360}>
           <div className="gallery-tiles">
-            <Card tone="coral">
+            <Card hue="coral">
               <SizeTiles tiles={tiles} />
             </Card>
           </div>

@@ -10,6 +10,10 @@
   height: var(--size-control);
 }
 
+.player-bar {
+  position: relative;
+}
+
 /* The lanes take the room that the head and the bar under them leave. */
 .player-body,
 .player-lanes {

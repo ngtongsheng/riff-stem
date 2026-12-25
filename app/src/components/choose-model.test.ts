@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppState, CatalogModel, SplitSettings } from "../api.ts";
 import catalog from "../preview/catalog.json";
-import { cardAction, findModel, modelColumns, pickModel } from "./model-choice.ts";
+import { cardAction, findModel, modelSections, pickModel } from "./model-choice.ts";
 
 const MODELS = catalog as CatalogModel[];
 
@@ -27,14 +27,12 @@ const SPLIT: SplitSettings = {
   maxMemoryGb: null,
 };
 
-const titles = (lastModel: string) =>
-  modelColumns(MODELS, lastModel).map((column) => column.map((section) => section.title));
-const listed = (lastModel: string) =>
-  modelColumns(MODELS, lastModel).flatMap((column) => column.flatMap((section) => section.models));
+const titles = (lastModel: string) => modelSections(MODELS, lastModel).map((section) => section.title);
+const listed = (lastModel: string) => modelSections(MODELS, lastModel).flatMap((section) => section.models);
 
-describe("the columns", () => {
-  it("are last used and presets, MDX-Net and VR, with every model once", () => {
-    expect(titles("fast")).toEqual([["Last used", "Presets"], ["MDX-Net"], ["VR"]]);
+describe("the sections", () => {
+  it("are last used, presets, MDX-Net and VR, with every model once", () => {
+    expect(titles("fast")).toEqual(["Last used", "Presets", "MDX-Net", "VR"]);
     expect(
       listed("fast")
         .map((each) => each.id)
@@ -44,14 +42,14 @@ describe("the columns", () => {
 
   it("show the last used model only under Last used, named by preset or id", () => {
     for (const lastModel of ["best", "mdx-kuielab-a-vocals", "UVR-DeNoise-Lite"]) {
-      const [first] = modelColumns(MODELS, lastModel);
-      expect(first[0].models, lastModel).toEqual([model(lastModel)]);
+      const [first] = modelSections(MODELS, lastModel);
+      expect(first.models, lastModel).toEqual([model(lastModel)]);
       expect(listed(lastModel).filter((each) => each === model(lastModel))).toHaveLength(1);
     }
   });
 
   it("take Best as last used when the model is not in the catalog", () => {
-    expect(modelColumns(MODELS, "gone")[0][0].models).toEqual([model("best")]);
+    expect(modelSections(MODELS, "gone")[0].models).toEqual([model("best")]);
   });
 });
 

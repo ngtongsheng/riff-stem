@@ -1,13 +1,13 @@
 // What the "Add songs" window holds, and where files go.
 
-import { Card } from "../design/card.tsx";
+import { Card } from "@ngtongsheng/design-system";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { State, States } from "./state.tsx";
 
 const press = () => {};
-export const DROP = {
+const DROP = {
   title: "Drop songs or folder, or click to browse",
   hint: "MP3 · M4A · FLAC · WAV · OGG · Opus",
 };
@@ -54,7 +54,7 @@ export function PathFieldStates() {
         <PathField text="D:\Projects\Rehearsal recordings\Stems\Midnight Drive" onBrowse={press} />
       </State>
       <State name="white, to change a long folder" width={454}>
-        <Card tone="coral">
+        <Card hue="coral">
           <PathField
             tone="white"
             action="Change"

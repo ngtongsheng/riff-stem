@@ -1,10 +1,9 @@
 // A done song: a lane per stem, and the bar that plays them.
 
-import { Button, Slider, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, Slider, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import type { CatalogModel, ExportChoice, Song } from "../api.ts";
 import { Caption } from "../design/caption.tsx";
-import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
@@ -100,27 +99,32 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
             })
           )}
         </Stack>
-        <Card tone="bar">
-          <Button
-            iconOnly
-            icon={playing ? "pause" : "play"}
-            label={playing ? "Pause" : "Play"}
-            disabled={!ready}
-            onClick={toggle}
-          />
-          <Caption tone="strong">{timeText(position)}</Caption>
-          <Slider
-            label="Position"
-            max={duration}
-            step="any"
-            value={position}
-            text={timeText(position)}
-            disabled={!ready}
-            onChange={seek}
-          />
-          <Caption tone="soft">{timeText(duration)}</Caption>
-          <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
-        </Card>
+        {/* The Export popup stands above this box. */}
+        <div className="player-bar">
+          <Card>
+            <Stack direction="row" gap={16} align="center">
+              <Button
+                iconOnly
+                icon={playing ? "pause" : "play"}
+                label={playing ? "Pause" : "Play"}
+                disabled={!ready}
+                onClick={toggle}
+              />
+              <Caption tone="strong">{timeText(position)}</Caption>
+              <Slider
+                label="Position"
+                max={duration}
+                step="any"
+                value={position}
+                text={timeText(position)}
+                disabled={!ready}
+                onChange={seek}
+              />
+              <Caption tone="soft">{timeText(duration)}</Caption>
+              <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
+            </Stack>
+          </Card>
+        </div>
       </Stack>
     </Stack>
   );

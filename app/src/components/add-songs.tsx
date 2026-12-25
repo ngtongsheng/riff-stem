@@ -1,12 +1,10 @@
 // The "Add songs" window: browse, drop or paste a link, then add the whole list to the queue.
 
-import { Button, TextField } from "@ngtongsheng/design-system";
+import { Button, Dialog, Stack, TextField } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
-import { Dialog } from "../design/dialog.tsx";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
-import { ScrollArea } from "../design/scroll-area.tsx";
 import {
   AUDIO_EXTENSIONS,
   addLabel,
@@ -56,7 +54,16 @@ export function AddSongs({ onAdd, onClose, run }: AddSongsProps) {
   };
 
   return (
-    <Dialog title="Add songs" tone="white" size="narrow" onClose={onClose}>
+    <Dialog
+      title="Add songs"
+      onClose={onClose}
+      answers={
+        <>
+          <Button label="Cancel" tone="quiet" onClick={onClose} />
+          <Button label={addLabel(songs.length)} disabled={songs.length === 0} onClick={add} />
+        </>
+      }
+    >
       <DropZone
         title="Drop songs or folder, or click to browse"
         hint="MP3 · M4A · FLAC · WAV · OGG · Opus"
@@ -79,7 +86,7 @@ export function AddSongs({ onAdd, onClose, run }: AddSongsProps) {
         onBlur={() => setRefused(notLink)}
       />
       {chosen.length > 0 && (
-        <ScrollArea gap="tight">
+        <Stack gap={8}>
           {chosen.map((song) => (
             <FileCard
               key={song.value}
@@ -87,9 +94,8 @@ export function AddSongs({ onAdd, onClose, run }: AddSongsProps) {
               onRemove={() => setChosen((list) => list.filter((other) => other !== song))}
             />
           ))}
-        </ScrollArea>
+        </Stack>
       )}
-      <Button label={addLabel(songs.length)} wide disabled={songs.length === 0} onClick={add} />
     </Dialog>
   );
 }

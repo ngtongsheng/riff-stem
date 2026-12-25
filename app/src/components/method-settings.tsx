@@ -1,8 +1,7 @@
 // The settings only some methods have. A value that is not set shows the model's default.
 
-import { Segments, Switch } from "@ngtongsheng/design-system";
+import { Block, Segments, Switch } from "@ngtongsheng/design-system";
 import type { CatalogModel, SplitSettings } from "../api.ts";
-import { Card } from "../design/card.tsx";
 import { Field } from "../design/field.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { SettingRow } from "../design/setting-row.tsx";
@@ -22,7 +21,7 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
 
   if (method === "mdx-net") {
     return (
-      <Card tone="group">
+      <Block>
         <LabelledSlider
           label="Overlap"
           hint="Higher: better quality, slower"
@@ -34,13 +33,13 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
         <SettingRow label="Denoise" hint={SLOWER}>
           <Switch label="Denoise" on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
         </SettingRow>
-      </Card>
+      </Block>
     );
   }
 
   const window = split.window ?? defaults.window;
   return (
-    <Card tone="group">
+    <Block>
       <Field label="Window" hint={"320: better, slower\n1024: faster, worse"}>
         <Segments
           label="Window"
@@ -63,6 +62,6 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
       <SettingRow label="Post-process" hint="Removes leftovers in long passages of one stem">
         <Switch label="Post-process" on={split.postProcess} onFlip={() => set({ postProcess: !split.postProcess })} />
       </SettingRow>
-    </Card>
+    </Block>
   );
 }

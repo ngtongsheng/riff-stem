@@ -1,9 +1,8 @@
 // The graphics card: its facts, what songs run on, and how much of its memory Stem may take.
 
-import { Segments } from "@ngtongsheng/design-system";
+import { Card, Segments, Stack } from "@ngtongsheng/design-system";
 import { useEffect, useState } from "react";
 import { type GpuInfo, gpuInfo, type SplitSettings } from "../api.ts";
-import { Card } from "../design/card.tsx";
 import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
@@ -36,44 +35,46 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
   }, [run]);
 
   return (
-    <Card tone="blue" className="settings-gpu">
-      {gpu && (
-        <>
-          {gpu.state === "usable" ? (
-            <Figure text={gpu.name} hint={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
-          ) : (
-            <>
-              <Figure text="No usable GPU" />
-              <Paragraph>{gpu.reason}</Paragraph>
-            </>
-          )}
-          <div className="settings-pair">
-            <div className="settings-choice">
-              <Heading level="section">Run on</Heading>
-              <Segments
-                label="Run on"
-                options={DEVICES}
-                value={split.device}
-                unavailable={gpu.state === "usable" ? undefined : ["cuda"]}
-                onPick={(device) => onChange({ ...split, device })}
-              />
-            </div>
-            <div className="settings-choice">
-              <Heading level="section">Precision</Heading>
-              <Segments
-                label="Precision"
-                options={PRECISIONS}
-                value={split.precision}
-                onPick={(precision) => onChange({ ...split, precision })}
-              />
-            </div>
-          </div>
-          {gpu.state === "usable" && (
-            <MemoryLimit totalMib={gpu.totalMib} usedMib={gpu.usedMib} split={split} onChange={onChange} />
-          )}
-        </>
-      )}
-    </Card>
+    <div className="app-cell settings-gpu">
+      <Card hue="blue">
+        {gpu && (
+          <Stack gap={8} className="app-fill settings-content">
+            {gpu.state === "usable" ? (
+              <Figure text={gpu.name} hint={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
+            ) : (
+              <>
+                <Figure text="No usable GPU" />
+                <Paragraph>{gpu.reason}</Paragraph>
+              </>
+            )}
+            <Stack direction="row" gap={8}>
+              <Stack gap={8} className="settings-choice">
+                <Heading level="section">Run on</Heading>
+                <Segments
+                  label="Run on"
+                  options={DEVICES}
+                  value={split.device}
+                  unavailable={gpu.state === "usable" ? undefined : ["cuda"]}
+                  onPick={(device) => onChange({ ...split, device })}
+                />
+              </Stack>
+              <Stack gap={8} className="settings-choice">
+                <Heading level="section">Precision</Heading>
+                <Segments
+                  label="Precision"
+                  options={PRECISIONS}
+                  value={split.precision}
+                  onPick={(precision) => onChange({ ...split, precision })}
+                />
+              </Stack>
+            </Stack>
+            {gpu.state === "usable" && (
+              <MemoryLimit totalMib={gpu.totalMib} usedMib={gpu.usedMib} split={split} onChange={onChange} />
+            )}
+          </Stack>
+        )}
+      </Card>
+    </div>
   );
 }
 

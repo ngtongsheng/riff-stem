@@ -3,8 +3,6 @@
 import type { ComponentType } from "react";
 import {
   CaptionStates,
-  CardStates,
-  ColumnsStates,
   DownloadBarStates,
   EmptyAreaStates,
   FigureStates,
@@ -16,14 +14,12 @@ import {
 import { FieldStates, LabelledSliderStates, SettingRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
 import { DropZoneStates, FileCardStates, PathFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
-import { DialogStates, PopupStates } from "./overlays.tsx";
+import { PopupStates } from "./overlays.tsx";
 import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
 import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
 export const PARTS = {
-  Card: CardStates,
   ScrollArea: ScrollAreaStates,
-  Columns: ColumnsStates,
   Heading: HeadingStates,
   Figure: FigureStates,
   Caption: CaptionStates,
@@ -37,7 +33,6 @@ export const PARTS = {
   StemToggle: StemToggleStates,
   Tooltip: TooltipStates,
   ModelCard: ModelCardStates,
-  Dialog: DialogStates,
   Popup: PopupStates,
   DropZone: DropZoneStates,
   FileCard: FileCardStates,

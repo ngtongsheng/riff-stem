@@ -74,8 +74,9 @@
   height: 120px;
 }
 
-.gallery-scroll > section {
+.gallery-scroll > * {
   flex: 1;
+  min-height: 0;
 }
 
 /* Heights for parts that take what is left of their card. */
@@ -93,7 +94,7 @@
   height: 400px;
 }
 
-:is(.gallery-memory, .gallery-tiles) > section {
+:is(.gallery-memory, .gallery-tiles) > * {
   flex: 1;
 }
 
@@ -105,13 +106,6 @@
 .gallery-row {
   display: flex;
   gap: var(--gap-tight);
-}
-
-.gallery-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-tight);
-  min-width: 0;
 }
 
 /* Room for what opens upwards. */
@@ -126,8 +120,11 @@
 
 /* The player's footer, which the popup stands above. */
 .gallery-footer {
-  justify-content: flex-end;
   width: 1152px;
+}
+
+.gallery-footer-row {
+  justify-content: flex-end;
 }
 
 .gallery-lanes {

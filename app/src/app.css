@@ -3,6 +3,19 @@
   height: 100%;
 }
 
+/* A card takes no class. In a cell of one row and column it is as high as its place, and the Stack in it fills that. */
+.app-cell {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-fill {
+  flex: 1;
+  min-height: 0;
+}
+
 /* The queue two parts wide, the split settings one. */
 .app-columns {
   display: grid;

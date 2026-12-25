@@ -1,8 +1,7 @@
 // The split settings: switches, sliders, choices, stem toggles and their tooltips, at the widths they have on the boards.
 
-import { Segments, Slider, Switch } from "@ngtongsheng/design-system";
+import { Block, Card, Segments, Slider, Switch } from "@ngtongsheng/design-system";
 import { useState } from "react";
-import { Card } from "../design/card.tsx";
 import { Field } from "../design/field.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import type { LaneTone } from "../design/lane-tone.ts";
@@ -48,16 +47,16 @@ export function SettingRowStates() {
   return (
     <States ground="surface">
       <State name="on and off, in a group" width={344}>
-        <Card tone="group">
+        <Block>
           <LiveSwitch label="Keep original levels" start />
           <LiveSwitch label="30 s sample only" />
-        </Card>
+        </Block>
       </State>
       <State name="with a tooltip" width={344}>
-        <Card tone="group">
+        <Block>
           <LiveSwitch label="Test-time augmentation" hint="Better quality, twice as slow" />
           <LiveSwitch label="Post-process" hint="Removes leftovers in long passages of one stem" />
-        </Card>
+        </Block>
       </State>
     </States>
   );
@@ -67,19 +66,19 @@ export function LabelledSliderStates() {
   return (
     <States ground="surface">
       <State name="on one row, on a coloured card" width={638}>
-        <Card tone="blue">
+        <Card hue="blue">
           <LiveRow label="Memory limit" />
         </Card>
       </State>
       <State name="on one row, disabled" width={638}>
-        <Card tone="blue">
+        <Card hue="blue">
           <LiveRow label="Memory limit, disabled" disabled />
         </Card>
       </State>
       <State name="with a tooltip, in a group" width={344}>
-        <Card tone="group">
+        <Block>
           <LiveSetting label="Aggression" hint={AGGRESSION} min={-100} start={5} />
-        </Card>
+        </Block>
       </State>
       <State name="lane volume" width={170}>
         <LiveSetting label="Volume" start={80} />
@@ -108,11 +107,11 @@ export function FieldStates() {
   return (
     <States ground="surface">
       <State name="name, tooltip and a choice" width={344}>
-        <Card tone="group">
+        <Block>
           <Field label="Window" hint={WINDOW}>
             <LiveWindow />
           </Field>
-        </Card>
+        </Block>
       </State>
       <State name="name and value" width={344}>
         <Field label="Overlap" text={25}>

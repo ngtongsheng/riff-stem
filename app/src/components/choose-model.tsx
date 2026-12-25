@@ -1,12 +1,11 @@
 // The "Choose a model" window: pick one, and fetch or delete model files.
 
-import { Fragment, useEffect } from "react";
+import { Button, Dialog, Grid, Stack } from "@ngtongsheng/design-system";
+import { useEffect } from "react";
 import type { AppState, CatalogModel, SplitSettings } from "../api.ts";
-import { Columns } from "../design/columns.tsx";
-import { Dialog } from "../design/dialog.tsx";
 import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
-import { cardAction, findModel, modelColumns, pickModel } from "./model-choice.ts";
+import { cardAction, findModel, modelSections, pickModel } from "./model-choice.ts";
 import { NoticeLine } from "./notice-line.tsx";
 import type { ModelFiles } from "./use-model-files.ts";
 
@@ -64,20 +63,26 @@ export function ChooseModel({ state, models, files, reloadModels, onChange, onCl
   const failed = problem?.id ? findModel(models, problem.id) : undefined;
 
   return (
-    <Dialog title="Choose a model" tone="yellow" size="wide" onClose={close}>
-      {problem && <NoticeLine tone="failed" text={failed ? `${failed.name}: ${problem.reason}` : problem.reason} />}
-      <Columns>
-        {modelColumns(models, state.lastModel).map((sections) => (
-          <Fragment key={sections[0]?.title}>
-            {sections.map((section) => (
-              <Fragment key={section.title}>
-                <Heading level="section">{section.title}</Heading>
-                {section.models.map(card)}
-              </Fragment>
-            ))}
-          </Fragment>
-        ))}
-      </Columns>
+    <Dialog
+      title="Choose a model"
+      hue="yellow"
+      size="wide"
+      onClose={close}
+      // In the head, so that it stays in sight above the list.
+      hint={
+        problem && <NoticeLine tone="failed" text={failed ? `${failed.name}: ${problem.reason}` : problem.reason} />
+      }
+      answers={<Button label="Close" tone="white" onClick={close} />}
+    >
+      {modelSections(models, state.lastModel).map((section) => (
+        <Stack key={section.title} gap={8}>
+          <Heading level="section">{section.title}</Heading>
+          {/* Two cards abreast in the wide dialog. */}
+          <Grid min={240} gap={8}>
+            {section.models.map(card)}
+          </Grid>
+        </Stack>
+      ))}
     </Dialog>
   );
 }

@@ -1,5 +1,5 @@
 # Written by Copier. Do not edit by hand; change an answer with `copier update -d name=value`.
-_commit: v1.2.0
+_commit: v1.3.0
 _src_path: gh:ngtongsheng/project-template
 app: true
 audience: others
@@ -11,6 +11,7 @@ command: sstem
 copyright_holder: Tong Sheng Ng
 copyright_year: 2026
 default_branch: dev
+design_library: false
 languages:
 - rust
 - node

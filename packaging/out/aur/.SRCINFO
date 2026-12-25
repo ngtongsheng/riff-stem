@@ -1,0 +1,19 @@
+pkgbase = sstem-bin
+	pkgdesc = Agent-first CLI that splits songs into stems
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/ngtongsheng/sstem
+	arch = x86_64
+	license = MIT OR Apache-2.0
+	depends = gcc-libs
+	depends = glibc
+	depends = yt-dlp
+	depends = deno
+	provides = sstem
+	conflicts = sstem
+	options = !strip
+	options = !debug
+	source_x86_64 = sstem-bin-0.2.0-x86_64.tar.gz::https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz
+	sha256sums_x86_64 = 495fbb487c4f3220799c3e022ab966f145b180b720f1d5c48578f1a9ad87e48c
+
+pkgname = sstem-bin

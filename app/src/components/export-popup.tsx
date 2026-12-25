@@ -82,22 +82,28 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
       <Button label="Export" icon="download" disabled={disabled} aria-expanded={shown} onClick={toggle} />
       {shown && (
         <Popup title="Export" onClose={close}>
-          <Heading level="section">Save</Heading>
-          <Segments
-            label="Save"
-            options={KINDS}
-            value={choice.kind}
-            onPick={(kind) => setPicked({ ...choice, kind })}
-          />
-          <Heading level="section">Format</Heading>
-          <Segments
-            label="Format"
-            options={FORMATS}
-            value={choice.format}
-            onPick={(format) => setPicked({ ...choice, format })}
-          />
-          <Heading level="section">To</Heading>
-          <PathField text={lastFolders(destination, 3)} onBrowse={browse} />
+          <Stack gap={8}>
+            <Heading level="section">Save</Heading>
+            <Segments
+              label="Save"
+              options={KINDS}
+              value={choice.kind}
+              onPick={(kind) => setPicked({ ...choice, kind })}
+            />
+          </Stack>
+          <Stack gap={8}>
+            <Heading level="section">Format</Heading>
+            <Segments
+              label="Format"
+              options={FORMATS}
+              value={choice.format}
+              onPick={(format) => setPicked({ ...choice, format })}
+            />
+          </Stack>
+          <Stack gap={8}>
+            <Heading level="section">To</Heading>
+            <PathField text={lastFolders(destination, 3)} onBrowse={browse} />
+          </Stack>
           {error && <NoticeLine tone="failed" text={error} />}
           {saving ? (
             <Stack direction="row" gap={8} align="center" className="player-saving">

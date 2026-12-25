@@ -51,7 +51,7 @@ export function Popup({ title, onClose, children }: PopupProps) {
 
   return (
     <dialog open ref={popup} className="ui-popup" aria-label={title} tabIndex={-1}>
-      <Stack gap={8}>{children}</Stack>
+      <Stack gap={16}>{children}</Stack>
     </dialog>
   );
 }

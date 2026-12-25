@@ -25,20 +25,24 @@ export function DiskCard({ cache, running }: DiskCardProps) {
     <div className="app-cell settings-disk">
       <Card hue="coral">
         {info && (
-          <Stack gap={8} className="app-fill settings-content">
-            <Figure text={total} hint="on disk" />
-            <SizeTiles
-              tiles={[
-                tile(PART_NAMES.models, info.modelsBytes),
-                tile(PART_NAMES.runtime, info.runtimeBytes),
-                tile(PART_NAMES.tools, info.toolsBytes),
-              ]}
-            />
-            <Heading level="section">Models folder</Heading>
-            <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
-            <Stack direction="row" gap={8}>
-              <Button label="Open folder" tone="white" wide onClick={cache.openFolder} />
-              <Button label="Clear cache" tone="white" wide disabled={running} onClick={cache.askToClear} />
+          <Stack gap={16} className="app-fill settings-content">
+            <Stack gap={8} className="app-fill">
+              <Figure text={total} hint="on disk" />
+              <SizeTiles
+                tiles={[
+                  tile(PART_NAMES.models, info.modelsBytes),
+                  tile(PART_NAMES.runtime, info.runtimeBytes),
+                  tile(PART_NAMES.tools, info.toolsBytes),
+                ]}
+              />
+            </Stack>
+            <Stack gap={8}>
+              <Heading level="section">Models folder</Heading>
+              <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
+              <Stack direction="row" gap={8}>
+                <Button label="Open folder" tone="white" wide onClick={cache.openFolder} />
+                <Button label="Clear cache" tone="white" wide disabled={running} onClick={cache.askToClear} />
+              </Stack>
             </Stack>
           </Stack>
         )}

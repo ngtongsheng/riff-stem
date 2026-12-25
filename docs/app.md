@@ -43,7 +43,7 @@ Press "Add songs", then use any of these:
 - Drop files or folders on the window. A folder brings in the songs of its subfolders too.
 - Paste a web link, for example from YouTube.
 
-Press "Add 2 songs" (the number follows your list) to put them in the queue. You can also drop files straight onto the
+Press "Add 2 songs" (the number follows your list) to put them in the queue, or "Cancel" to leave it as it is. You can also drop files straight onto the
 main screen. A song that is already in the queue is not added twice. The queue is empty again after you close Stem.
 
 ## Choose a model
@@ -57,6 +57,7 @@ better and "Fast" is a small model for a quicker result or a small card. The
 - Click a card to choose it. A model that is not on disk yet is downloaded when you split.
 - The arrow icon downloads a model now.
 - The bin icon deletes a model from disk, without asking first. The chosen model and a running one have no bin.
+- The list scrolls. "Close" or Escape leaves the choice as it is.
 
 ## Settings of a split
 

@@ -177,8 +177,12 @@ Rust side, [`app/src-tauri/src`](../app/src-tauri/src/lib.rs):
 Closing hides the window at once, cancels the run and waits up to 5 s for the worker, then up to 60 s for the file an
 export is writing and up to 60 s for a clear.
 
+The window's frame (`AppShell`), the shared parts, the tokens and the design check come from
+`@ngtongsheng/design-system`, pinned to a release tag in `app/package.json`. The window has no system title bar
+(`decorations: false`); the frame draws its buttons and the places that drag it.
+
 Page, [`app/src`](../app/src/App.tsx): `api.ts` is the only file that names commands and state events. `components/`
-holds the screens and the hooks that follow the backend, `design/` the parts, `player/` the Web Audio graph and its
+holds the screens and the hooks that follow the backend, `design/` Stem's own parts, `player/` the Web Audio graph and its
 maths. `gallery/` and `preview/` are for development and not in the build. `preview/state.json` and `catalog.json` are written by Rust tests,
 so a changed shape shows in the diff.
 

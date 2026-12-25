@@ -50,7 +50,7 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
             <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
             <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
           </Stack>
-          <Stack gap={8} className="app-fill">
+          <Stack gap={16} className="app-fill">
             {notice({ state, error, exported })}
             <ScrollArea>
               {state.songs.length === 0 && <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />}

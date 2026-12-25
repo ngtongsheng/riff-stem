@@ -38,7 +38,7 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
     <div className="app-cell settings-gpu">
       <Card hue="blue">
         {gpu && (
-          <Stack gap={8} className="app-fill settings-content">
+          <Stack gap={16} className="app-fill settings-content">
             {gpu.state === "usable" ? (
               <Figure text={gpu.name} hint={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
             ) : (
@@ -47,7 +47,7 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
                 <Paragraph>{gpu.reason}</Paragraph>
               </>
             )}
-            <Stack direction="row" gap={8}>
+            <Stack direction="row" gap={16}>
               <Stack gap={8} className="settings-choice">
                 <Heading level="section">Run on</Heading>
                 <Segments

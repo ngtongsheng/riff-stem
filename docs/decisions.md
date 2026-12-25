@@ -396,6 +396,8 @@ Screens are composed from the parts in `app/src/design/`; `check:design` and the
 
 Why: A design system was wanted before any screen, not parts pulled out afterwards.
 
+Replaced by: 2026-12-25 · Stem is built from the design library (only that all parts are Stem's own)
+
 ## 2026-12-25 · L13 #12 · A panic is caught per song
 
 A library panic is caught per song and per model download. The batch is dropped after one, because the model may be half changed; the next song loads it again.
@@ -467,3 +469,14 @@ Why: This gives the exact size and the same files each run, with no new dependen
 Why: Shared files change in one place, and a push or pull request no longer waits for macOS runners or builds installers.
 
 Rejected: changing the template for one repo; Windows checks only at a tag; releases started by hand.
+
+Replaced by: 2026-12-25 · Stem is built from the design library (only the standard names and "the same look")
+
+## 2026-12-25 · Stem is built from the design library
+The window's frame, the shared parts, the tokens and the design check come from `@ngtongsheng/design-system` v0.2.0, and
+the look follows it. Stem keeps its colour map and the parts that only it has, in `app/src/design/`. A library part is used
+as it is; a fault in it is fixed in the library. "Choose a model" is the library's wide dialog, so its list scrolls.
+
+Why: One set of parts gives my apps one look, and a fix in a part reaches all of them.
+
+Rejected: own copies of the shared parts; a wider dialog of Stem's own.

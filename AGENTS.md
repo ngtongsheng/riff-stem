@@ -33,7 +33,7 @@ Special docs: [desktop app](docs/app.md), [models](docs/models.md), [smoke test]
   [architecture](docs/architecture.md#desktop-app).
 - `pnpm --dir app tauri dev` runs it (Vite on port 5273). `pnpm --dir app tauri build --no-bundle` builds its exe,
   `pnpm --dir app tauri build` the per-user NSIS installer (unsigned, `app/src-tauri/target/release/bundle/nsis/`).
-- `pnpm --dir app gallery` shows the parts. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
+- `pnpm --dir app gallery` shows Stem's own parts; the others are on the design library's site. Screens on a mocked backend: `/preview.html?board=<name>` there, boards in
   `app/src/preview/boards.ts`.
 - `pnpm --dir app screenshots <folder> [name...]` saves pictures of the screens in `app/screens.json` with headless Edge,
   all of them without a name. The docs pictures, typed in the root of the repo:

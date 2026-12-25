@@ -30,7 +30,9 @@ export function SongRowStates() {
   const remove = (
     <Button iconOnly size="small" tone="quiet" icon="close" label="Remove Midnight Drive" onClick={press} />
   );
-  const play = <Button iconOnly size="small" icon="play" label="Play Midnight Drive" disabled onClick={press} />;
+  const play = (
+    <Button iconOnly size="small" tone="quiet" icon="play" label="Play Midnight Drive" disabled onClick={press} />
+  );
   return (
     <States ground="surface">
       <State name="with its progress" width={732}>
@@ -67,7 +69,7 @@ export function EmptyAreaStates() {
   return (
     <States ground="surface">
       <State name="nothing yet" width={376}>
-        <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />
+        <EmptyArea title="No songs yet" />
       </State>
     </States>
   );

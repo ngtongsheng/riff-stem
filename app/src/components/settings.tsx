@@ -39,7 +39,7 @@ export function Settings({ split, running, error, onChange, run, reloadModels, o
         <Heading level="page">Settings</Heading>
         <div className="settings-notice">{notice(error, cache)}</div>
       </ScreenHead>
-      <Stack direction="row" gap={8} className="settings-cards">
+      <Stack direction="row" gap={16} className="settings-cards">
         <GpuCard split={split} onChange={onChange} run={run} />
         <DiskCard cache={cache} running={running} />
       </Stack>

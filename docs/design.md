@@ -9,7 +9,7 @@ and how pictures are made, is in [`app-standard.md`](app-standard.md).
 ## Principles
 - A song's state shows as a picture: a badge of fixed width and a progress bar. No percentages, no times, no captions.
 - Colour means state or stem, by the map below. Grounds and bars are else neutral.
-- One main action per card, black.
+- One main action per card, black. The round play buttons, in a queue row and in the player, are quiet.
 - On a coloured card every button is white, "Clear cache" too. Red is only the last answer of the question
   "Clear cache?".
 - A control that cannot act yet is grey, not hidden.

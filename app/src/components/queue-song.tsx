@@ -42,6 +42,7 @@ export function QueueSong({ song, run, onPlay }: QueueSongProps) {
         <Button
           iconOnly
           size="small"
+          tone="quiet"
           icon="play"
           label={`Play ${song.name}`}
           disabled={song.state !== "done"}

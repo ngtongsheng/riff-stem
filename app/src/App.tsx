@@ -104,7 +104,7 @@ export default function App() {
           }}
         />
       ) : (
-        <Stack direction="row" gap={8} className="app-screen app-columns">
+        <Stack direction="row" gap={16} className="app-screen app-columns">
           {state && (
             <>
               <Queue

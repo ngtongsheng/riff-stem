@@ -51,7 +51,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
         <Caption tone="strong">{model?.name ?? song.model}</Caption>
         <Button label="Split again with another model" tone="quiet" size="small" onClick={onSplitAgain} />
       </ScreenHead>
-      <Stack gap={8} className="player-body">
+      <Stack gap={16} className="player-body">
         <Stack gap={8} className="player-lanes">
           {error ? (
             <NoticeLine tone="failed" text={error} />
@@ -105,6 +105,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
             <Stack direction="row" gap={16} align="center">
               <Button
                 iconOnly
+                tone="quiet"
                 icon={playing ? "pause" : "play"}
                 label={playing ? "Pause" : "Play"}
                 disabled={!ready}

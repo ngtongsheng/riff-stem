@@ -1,0 +1,24 @@
+{
+  "window": { "width": 1200, "height": 780, "scale": 2 },
+  "screens": {
+    "main-idle": {},
+    "add-songs": {},
+    "add-songs-chosen": {},
+    "choose-model": {},
+    "choose-model-all": {},
+    "main-vr-settings": {},
+    "main-splitting": {},
+    "player": {},
+    "export": {},
+    "export-saving": {},
+    "main-exported": {},
+    "player-unreadable": {},
+    "main-empty": {},
+    "main-failed": {},
+    "main-cpu": {},
+    "settings": {},
+    "settings-no-gpu": {},
+    "settings-clear": {},
+    "settings-changed": {}
+  }
+}

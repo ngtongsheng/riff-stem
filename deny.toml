@@ -1,0 +1,10 @@
+# Read by scripts/audit.sh for both Cargo workspaces. All three advisories come in through `pgp`, which only checks the
+# publisher's signature of a downloaded file here (crates/sstem-runtime/src/tools.rs). No fixed version that `pgp` 0.22.1
+# accepts exists; see docs/debt.md.
+
+[advisories]
+ignore = [
+  { id = "RUSTSEC-2023-0071", reason = "rsa: timing leak of private keys, and there is no private key here" },
+  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint: timing of secret values, and there is no secret value here" },
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek: wrong result only with nightly Rust and AVX-512" },
+]

@@ -13,7 +13,8 @@ checksum = "sha256"
 include = ["skills/sstem/SKILL.md", "THIRD-PARTY-NOTICES.md"]
 install-path = "CARGO_HOME"
 install-updater = false
-# A pull request builds every artifact, so the release path is proven before a tag (D5).
-pr-run-mode = "upload"
+# A pull request only plans the release, so it costs one short Linux job. To build the installers before a tag, follow
+# docs/release.md. A release still starts from a tag.
+pr-run-mode = "plan"
 # Second flavour without `managed-tools`, for package managers (D6), and the desktop app's installer.
 local-artifacts-jobs = ["./build-packaged", "./build-app"]

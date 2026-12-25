@@ -1,10 +1,9 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!!**/dist", "!!src-tauri/gen", "!!src-tauri/target"]
+    "includes": ["**", "!!**/dist", "!!**/target", "!!src-tauri/gen", "!**/test/fixtures"]
   },
   "formatter": {
-    "includes": ["**", "!src/preview/*.json"],
     "indentStyle": "space",
     "lineWidth": 120
   },

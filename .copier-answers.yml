@@ -1,0 +1,22 @@
+# Written by Copier. Do not edit by hand; change an answer with `copier update -d name=value`.
+_commit: v1.2.0
+_src_path: gh:ngtongsheng/project-template
+app: true
+audience: others
+ci_os: ubuntu-latest
+ci_tag_os:
+- windows-latest
+- macos-latest
+command: sstem
+copyright_holder: Tong Sheng Ng
+copyright_year: 2026
+default_branch: dev
+languages:
+- rust
+- node
+licence: mit-or-apache
+node_dir: app
+project_name: sstem
+rust_dir: .
+summary: Splits songs into stems, such as vocals and instrumental, on your own computer.
+visibility: public

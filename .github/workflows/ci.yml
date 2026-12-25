@@ -1,47 +1,47 @@
-name: ci
+# Owned by project-template: change it there. Steps of this repo belong in scripts/check.sh and scripts/audit.sh.
+name: CI
+
 on:
   push:
     branches: [dev]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        # The first list is for a tag, the second for everything else.
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/tags/') && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Install toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-        shell: bash
-      - uses: actions/cache@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: ${{ runner.os }}-cargo-
-      - uses: actions/cache@v4
-        with:
-          path: scratch/cache
-          key: ${{ runner.os }}-ort-${{ hashFiles('crates/sstem-runtime/src/ort_lib.rs') }}
-      # check.sh also checks the desktop app, on Windows only.
-      - uses: pnpm/action-setup@v6
-        if: runner.os == 'Windows'
-        with:
-          package_json_file: app/package.json
-      - uses: actions/setup-node@v7
-        if: runner.os == 'Windows'
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
-      - uses: actions/cache@v4
-        if: runner.os == 'Windows'
-        with:
-          path: app/src-tauri/target
-          key: ${{ runner.os }}-app-${{ hashFiles('app/src-tauri/Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: ${{ runner.os }}-app-
+          workspaces: "."
       - run: bash scripts/check.sh
+        shell: bash
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "."
+      - run: cargo install cargo-deny --locked --version 0.22.3
+      - run: bash scripts/audit.sh
+        shell: bash

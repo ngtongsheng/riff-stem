@@ -164,7 +164,7 @@ My advice: do not reopen this for the error gate alone. The weak gain at -60 dB 
 1. Restore lossy audio: Apollo is a no-go (loop 15, `docs/upscale-spike.md`): ONNX error 1.44e-02 against 1e-3, and the treble gain nearly vanishes at a -60 dB floor. Retry needs an owner decision on the error gate, a passed blind test and a yes to CC BY-SA 4.0 weights. AudioSR not evaluated (P28)
 ```
 
-`AGENTS.md`, Layout table, after `tools/catalog`:
+`docs/architecture.md`, Tools table, after `tools/catalog`:
 
 ```markdown
 | `tools/upscale` | (Python, uv) | dev-only spike: Apollo for "restore lossy audio", LSD and ONNX error gates, codec comparison. Never shipped |

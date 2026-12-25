@@ -74,6 +74,20 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
 
 There is no DirectML support: AMD and Intel GPUs on Windows run on the CPU, which is much slower. Intel Macs are not supported.
 
+### Memory on the CPU
+
+Known limit: on the CPU the default `best` model needs about 21 GB of memory, about 14 GB of it in RAM. Without a usable
+NVIDIA card use `--preset fast`. Do the same when `auto` falls back to the CPU, since the fallback keeps the model.
+
+| Audio length | `best`: peak memory (in RAM) | `fast`: peak memory (in RAM) |
+|---|---|---|
+| 30 s | 21.0 GB (13.8 GB) | 2.5 GB (2.5 GB) |
+| 68 s | 21.1 GB (13.9 GB) | 2.6 GB (2.5 GB) |
+| 243 s | not measured | 2.9 GB (2.7 GB) |
+
+Peak private bytes and peak working set of the `sstem` command with `--device cpu`, on Windows with 32 GB of RAM.
+`fast` grows with the length of the audio. macOS, Linux and computers with less RAM were not measured.
+
 ## First run
 
 The first run downloads what that machine needs into the cache and checks every model and library against a pinned

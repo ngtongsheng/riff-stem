@@ -75,7 +75,8 @@ Choosing another model sets "Keep stems" and the model's own settings back to th
 "Split 3 songs" splits every song that is not "Done", including failed ones. A running split keeps the settings it
 started with, and songs added meanwhile join it. The X beside a song removes it, and "Cancel all" stops the split. A
 download that has started still finishes in the background. If the graphics card cannot be used, a warning on the main
-screen says that the CPU is used and why.
+screen says that the CPU is used and why. The CPU needs far more
+[memory for "Best"](#what-it-needs).
 
 ## Player
 
@@ -148,6 +149,12 @@ they were made. The environment variables `SSTEM_CACHE` and `SSTEM_CONFIG`, when
 - Internet for the first downloads and for links.
 
 Without such a card or driver, Stem runs on the CPU, which is much slower.
+
+**Choose "Fast" on the CPU.** This is a known limit: there "Best" needs about 21 GB of memory, about 14 GB of it in RAM,
+while "Fast" needed under 3 GB of RAM for a song of about 4 minutes. Stem starts on "Best", so change the model before
+the first split. The same applies with "Run on" set to "CPU", and when Stem warns that it uses the CPU instead of the
+graphics card. The peaks were measured with the `sstem` command, not in Stem itself
+([all numbers](../README.md#memory-on-the-cpu)).
 
 ## Limits
 

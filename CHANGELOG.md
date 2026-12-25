@@ -37,6 +37,10 @@ To upgrade by hand:
 3. To keep saved settings, rename the config folder: `%APPDATA%\riff-stem` on Windows, `~/Library/Application Support/riff-stem` on macOS and `~/.config/riff-stem` on Linux.
 4. Rename any `RIFF_STEM_*` variables, and give your agents the new skill.
 
+### Known limits
+
+- Memory on the CPU: without a usable NVIDIA card, or after a fallback from it, the default `best` model needs about 21 GB of memory, about 14 GB of it in RAM (measured on 30 s and 68 s of audio, not on a full song). Use `fast` there (`--preset fast`, "Fast" in Stem): it peaked under 3 GB of RAM on a song of about 4 minutes. Measured with the command line on Windows.
+
 ### Not tested
 
 - macOS: the command line was last run on a Mac at v0.1.0 (Apple M1).

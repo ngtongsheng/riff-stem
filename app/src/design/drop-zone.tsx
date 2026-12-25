@@ -1,7 +1,7 @@
 // Where songs are dropped, and a button that browses for them.
 
+import { Icon } from "@ngtongsheng/design-system";
 import { classNames } from "./class-names.ts";
-import { Icon } from "./icon.tsx";
 import "./base.css";
 import "./drop-zone.css";
 

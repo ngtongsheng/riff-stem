@@ -1,10 +1,9 @@
 // A model by name and size. In the list it is picked, downloaded or removed; on the main screen it opens that list.
 
+import { Button, Icon } from "@ngtongsheng/design-system";
 import { useId } from "react";
 import { classNames } from "./class-names.ts";
-import { Icon } from "./icon.tsx";
-import { IconButton } from "./icon-button.tsx";
-import { ProgressBar } from "./progress-bar.tsx";
+import { DownloadBar } from "./download-bar.tsx";
 import "./base.css";
 import "./model-card.css";
 
@@ -44,13 +43,15 @@ export function ModelCard({ name, sub, selected, download, action, opens, onPick
         </button>
         <span className="ui-model-card-sub">
           {download ? (
-            <ProgressBar label={`Downloading ${name}`} tone="downloading" value={download.value} />
+            <DownloadBar label={`Downloading ${name}`} value={download.value} />
           ) : (
             <span id={subId}>{sub}</span>
           )}
         </span>
       </span>
-      {action && <IconButton icon={action.icon} label={action.label} onClick={action.onClick} />}
+      {action && (
+        <Button iconOnly size="small" tone="white" icon={action.icon} label={action.label} onClick={action.onClick} />
+      )}
       {opens && <Icon name="chevron-right" size={18} />}
     </div>
   );

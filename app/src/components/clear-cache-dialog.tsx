@@ -1,6 +1,6 @@
 // Asks before the cache is cleared, and stays until that is done.
 
-import { Button } from "../design/button.tsx";
+import { Button } from "@ngtongsheng/design-system";
 import { Dialog } from "../design/dialog.tsx";
 import { Paragraph } from "../design/paragraph.tsx";
 
@@ -20,12 +20,8 @@ export function ClearCacheDialog({ size, clearing, onCancel, onClear }: ClearCac
       <Paragraph>In the default folder this also clears them for the sstem command, which shares it.</Paragraph>
       <Paragraph>Your stems and settings stay.</Paragraph>
       <div className="settings-pair">
-        <Button tone="quiet" disabled={clearing} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button tone="black" disabled={clearing} onClick={onClear}>
-          Clear cache
-        </Button>
+        <Button label="Cancel" tone="quiet" disabled={clearing} onClick={onCancel} />
+        <Button label="Clear cache" tone="danger" disabled={clearing} onClick={onClear} />
       </div>
     </Dialog>
   );

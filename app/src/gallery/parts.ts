@@ -2,65 +2,46 @@
 
 import type { ComponentType } from "react";
 import {
-  BadgeStates,
   CaptionStates,
   CardStates,
   ColumnsStates,
+  DownloadBarStates,
   EmptyAreaStates,
   FigureStates,
   HeadingStates,
   ParagraphStates,
-  ProgressBarStates,
   ScrollAreaStates,
   SongRowStates,
 } from "./boxes.tsx";
-import {
-  FieldStates,
-  LabelledSliderStates,
-  SegmentsStates,
-  SliderStates,
-  StemToggleStates,
-  SwitchStates,
-  TooltipStates,
-} from "./choices.tsx";
-import { ButtonStates, IconButtonStates, IconStates, PlayButtonStates } from "./controls.tsx";
-import { DropZoneStates, FileCardStates, NoticeStates, PathFieldStates, TextFieldStates } from "./inputs.tsx";
+import { FieldStates, LabelledSliderStates, SettingRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
+import { DropZoneStates, FileCardStates, PathFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
 import { DialogStates, PopupStates } from "./overlays.tsx";
 import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
 import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
 export const PARTS = {
-  Icon: IconStates,
-  Button: ButtonStates,
-  IconButton: IconButtonStates,
   Card: CardStates,
   ScrollArea: ScrollAreaStates,
   Columns: ColumnsStates,
   Heading: HeadingStates,
   Figure: FigureStates,
   Caption: CaptionStates,
-  Badge: BadgeStates,
-  ProgressBar: ProgressBarStates,
-  PlayButton: PlayButtonStates,
+  DownloadBar: DownloadBarStates,
   SongRow: SongRowStates,
   EmptyArea: EmptyAreaStates,
   Paragraph: ParagraphStates,
-  Switch: SwitchStates,
-  Slider: SliderStates,
+  SettingRow: SettingRowStates,
   LabelledSlider: LabelledSliderStates,
   Field: FieldStates,
-  Segments: SegmentsStates,
   StemToggle: StemToggleStates,
   Tooltip: TooltipStates,
   ModelCard: ModelCardStates,
   Dialog: DialogStates,
   Popup: PopupStates,
   DropZone: DropZoneStates,
-  TextField: TextFieldStates,
   FileCard: FileCardStates,
   PathField: PathFieldStates,
-  Notice: NoticeStates,
   Lane: LaneStates,
   LaneButton: LaneButtonStates,
   Waveform: WaveformStates,

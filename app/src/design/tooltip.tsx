@@ -1,8 +1,8 @@
 // An info icon whose note stands in a black bubble above it, on hover and on keyboard focus.
 
+import { Icon } from "@ngtongsheng/design-system";
 import { useId } from "react";
 import { classNames } from "./class-names.ts";
-import { Icon } from "./icon.tsx";
 import "./base.css";
 import "./tooltip.css";
 

@@ -119,7 +119,7 @@ if (player) {
             if (player.export === "saving") return completeWhen(the('[aria-label="Saving"]'));
             // The save ends on the main screen.
             whenThere(the('[aria-label="Back"]'), press);
-            completeWhen(the(".ui-notice-done"));
+            completeWhen(the('[role="status"][data-tone="done"]'));
           });
         },
       );

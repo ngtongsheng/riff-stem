@@ -1,9 +1,9 @@
 // A modal window over a scrim, on the native dialog: the rest of the app is inert while it is open, and whatever had
 // the keyboard gets it back. Mount it to open it.
 
+import { Button } from "@ngtongsheng/design-system";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Heading } from "./heading.tsx";
-import { IconButton } from "./icon-button.tsx";
 import "./base.css";
 import "./dialog.css";
 
@@ -48,7 +48,15 @@ export function Dialog({ title, tone, size, onClose, locked, children }: DialogP
     >
       <header className="ui-dialog-head">
         <Heading level="page">{title}</Heading>
-        <IconButton icon="close" label="Close" size="medium" disabled={locked} onClick={onClose} />
+        <Button
+          iconOnly
+          size="small"
+          tone={tone === "white" ? "quiet" : "white"}
+          icon="close"
+          label="Close"
+          disabled={locked}
+          onClick={onClose}
+        />
       </header>
       <div className="ui-dialog-body">{children}</div>
     </dialog>

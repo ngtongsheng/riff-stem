@@ -1,8 +1,8 @@
 // The modal dialogs and the export popup, filled as on the boards. `&open=white`, `yellow`, `locked`, `popup` or
 // `saving` opens one on load, for pictures.
 
+import { Button, ProgressBar, Segments, Stack, TextField } from "@ngtongsheng/design-system";
 import { Fragment, useState } from "react";
-import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
 import { Columns } from "../design/columns.tsx";
 import { Dialog } from "../design/dialog.tsx";
@@ -12,10 +12,8 @@ import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { Popup } from "../design/popup.tsx";
-import { ProgressBar } from "../design/progress-bar.tsx";
-import { Segments } from "../design/segments.tsx";
-import { TextField } from "../design/text-field.tsx";
 import { DROP } from "./inputs.tsx";
+import "../components/player.css";
 
 const press = () => {};
 const asked = () => new URLSearchParams(window.location.search).get("open");
@@ -61,7 +59,7 @@ function AddSongs() {
         <FileCard name="Glass Harbor" onRemove={press} />
         <FileCard name="North Window" onRemove={press} />
       </div>
-      <Button tone="black">Add 2 songs</Button>
+      <Button label="Add 2 songs" wide />
     </>
   );
 }
@@ -103,15 +101,9 @@ export function DialogStates() {
   return (
     <>
       <div className="gallery-states">
-        <Button tone="black" onClick={() => setShown("white")}>
-          White, narrow
-        </Button>
-        <Button tone="black" onClick={() => setShown("yellow")}>
-          Yellow, wide
-        </Button>
-        <Button tone="black" onClick={() => setShown("locked")}>
-          Locked
-        </Button>
+        <Button label="White, narrow" onClick={() => setShown("white")} />
+        <Button label="Yellow, wide" onClick={() => setShown("yellow")} />
+        <Button label="Locked" onClick={() => setShown("locked")} />
       </div>
       {shown === "white" && (
         <Dialog title="Add songs" tone="white" size="narrow" onClose={close}>
@@ -125,31 +117,39 @@ export function DialogStates() {
       )}
       {shown === "locked" && (
         <Dialog title="Clear cache?" tone="white" size="narrow" locked onClose={close}>
-          <Button tone="black" disabled>
-            Clear cache
-          </Button>
+          <Button label="Clear cache" tone="danger" disabled />
           {/* A locked dialog has no way out of its own. */}
-          <Button tone="quiet" onClick={close}>
-            Unlock
-          </Button>
+          <Button label="Unlock" tone="quiet" onClick={close} />
         </Dialog>
       )}
     </>
   );
 }
 
+const KINDS = [
+  { id: "separate", label: "Separate stems" },
+  { id: "mix", label: "One mixed file" },
+];
+const FORMATS = ["WAV", "FLAC", "MP3", "M4A"].map((id) => ({ id, label: id }));
+
 function ExportChoices({ saving }: { saving: boolean }) {
-  const [what, setWhat] = useState("Separate stems");
+  const [what, setWhat] = useState("separate");
   const [format, setFormat] = useState("M4A");
   return (
     <>
       <Heading level="section">Save</Heading>
-      <Segments label="Save" options={["Separate stems", "One mixed file"]} value={what} onPick={setWhat} />
+      <Segments label="Save" options={KINDS} value={what} onPick={setWhat} />
       <Heading level="section">Format</Heading>
-      <Segments label="Format" options={["WAV", "FLAC", "MP3", "M4A"]} value={format} onPick={setFormat} />
+      <Segments label="Format" options={FORMATS} value={format} onPick={setFormat} />
       <Heading level="section">To</Heading>
       <PathField text="Music\Stems\Midnight Drive" onBrowse={press} />
-      {saving ? <ProgressBar label="Saving" tone="saving" value={0.6} /> : <Button tone="black">Save</Button>}
+      {saving ? (
+        <Stack direction="row" gap={8} align="center" className="player-saving">
+          <ProgressBar label="Saving" tone="saving" value={0.6} />
+        </Stack>
+      ) : (
+        <Button label="Save" wide />
+      )}
     </>
   );
 }
@@ -159,9 +159,7 @@ export function PopupStates() {
   return (
     <div className="gallery-popup-room">
       <Card tone="bar" className="gallery-footer">
-        <Button tone="black" icon="download" aria-expanded={open} onClick={() => setOpen(!open)}>
-          Export
-        </Button>
+        <Button label="Export" icon="download" aria-expanded={open} onClick={() => setOpen(!open)} />
         {open && (
           <Popup title="Export" onClose={() => setOpen(false)}>
             <ExportChoices saving={asked() === "saving"} />

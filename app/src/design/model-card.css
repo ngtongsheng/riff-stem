@@ -18,7 +18,7 @@
 
 /* A button at the right brings its own room. */
 .ui-model-card-with-action {
-  padding-right: 4px;
+  padding-right: var(--space-8);
 }
 
 .ui-model-card:has(.ui-model-card-pick:focus-visible) {
@@ -63,9 +63,4 @@
   height: 15px;
   font-size: var(--text-small);
   white-space: nowrap;
-}
-
-/* The action stays above the card's press area. */
-.ui-model-card .ui-icon-button {
-  position: relative;
 }

@@ -1,29 +1,32 @@
 // The split settings: switches, sliders, choices, stem toggles and their tooltips, at the widths they have on the boards.
 
+import { Segments, Slider, Switch } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import { Card } from "../design/card.tsx";
 import { Field } from "../design/field.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import type { LaneTone } from "../design/lane-tone.ts";
-import { Segments } from "../design/segments.tsx";
-import { Slider } from "../design/slider.tsx";
+import { SettingRow } from "../design/setting-row.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
-import { Switch } from "../design/switch.tsx";
 import { Tooltip } from "../design/tooltip.tsx";
 import { State, States } from "./state.tsx";
 
 const AGGRESSION = "Higher removes more of the stem, but may take some of the rest";
 const WINDOW = "320: better, slower\n1024: faster, worse";
-const WINDOWS = [320, 512, 1024] as const;
+const WINDOWS = ([320, 512, 1024] as const).map((id) => ({ id, label: String(id) }));
 
 function LiveSwitch({ label, hint, start = false }: { label: string; hint?: string; start?: boolean }) {
   const [on, setOn] = useState(start);
-  return <Switch label={label} hint={hint} on={on} onFlip={() => setOn(!on)} />;
+  return (
+    <SettingRow label={label} hint={hint}>
+      <Switch label={label} on={on} onFlip={() => setOn(!on)} />
+    </SettingRow>
+  );
 }
 
-function LiveSlider({ label, start, disabled }: { label: string; start: number; disabled?: boolean }) {
+function LiveSlider({ label, start }: { label: string; start: number }) {
   const [value, setValue] = useState(start);
-  return <Slider label={label} value={value} max={100} disabled={disabled} onChange={setValue} />;
+  return <Slider label={label} value={value} max={100} onChange={setValue} />;
 }
 
 function LiveSetting({ label, hint, min, start }: { label: string; hint?: string; min?: number; start: number }) {
@@ -31,9 +34,9 @@ function LiveSetting({ label, hint, min, start }: { label: string; hint?: string
   return <LabelledSlider label={label} hint={hint} min={min} max={100} value={value} onChange={setValue} />;
 }
 
-function LiveSegments<T extends string | number>({ label, options }: { label: string; options: readonly T[] }) {
-  const [value, setValue] = useState(options[0]);
-  return <Segments label={label} options={options} value={value} onPick={setValue} />;
+function LiveWindow() {
+  const [value, setValue] = useState(WINDOWS[0].id as number);
+  return <Segments label="Window" options={WINDOWS} value={value} onPick={setValue} />;
 }
 
 function LiveStem({ name, tone, start = true }: { name: string; tone: LaneTone; start?: boolean }) {
@@ -41,7 +44,7 @@ function LiveStem({ name, tone, start = true }: { name: string; tone: LaneTone; 
   return <StemToggle name={name} tone={tone} on={on} onFlip={() => setOn(!on)} />;
 }
 
-export function SwitchStates() {
+export function SettingRowStates() {
   return (
     <States ground="surface">
       <State name="on and off, in a group" width={344}>
@@ -55,25 +58,6 @@ export function SwitchStates() {
           <LiveSwitch label="Test-time augmentation" hint="Better quality, twice as slow" />
           <LiveSwitch label="Post-process" hint="Removes leftovers in long passages of one stem" />
         </Card>
-      </State>
-    </States>
-  );
-}
-
-export function SliderStates() {
-  return (
-    <States ground="surface">
-      <State name="empty" width={320}>
-        <LiveSlider label="Empty" start={0} />
-      </State>
-      <State name="part way" width={320}>
-        <LiveSlider label="Part way" start={38} />
-      </State>
-      <State name="full" width={320}>
-        <LiveSlider label="Full" start={100} />
-      </State>
-      <State name="disabled" width={320}>
-        <LiveSlider label="Disabled" start={38} disabled />
       </State>
     </States>
   );
@@ -126,7 +110,7 @@ export function FieldStates() {
       <State name="name, tooltip and a choice" width={344}>
         <Card tone="group">
           <Field label="Window" hint={WINDOW}>
-            <LiveSegments label="Window" options={WINDOWS} />
+            <LiveWindow />
           </Field>
         </Card>
       </State>
@@ -134,50 +118,6 @@ export function FieldStates() {
         <Field label="Overlap" text={25}>
           <LiveSlider label="Overlap" start={25} />
         </Field>
-      </State>
-    </States>
-  );
-}
-
-export function SegmentsStates() {
-  return (
-    <States ground="surface">
-      <State name="on a group of rows" width={344}>
-        <Card tone="group">
-          <Field label="Window">
-            <LiveSegments label="Window" options={WINDOWS} />
-          </Field>
-        </Card>
-      </State>
-      <State name="two, on white" width={344}>
-        <LiveSegments label="Save" options={["Separate stems", "One mixed file"]} />
-      </State>
-      <State name="four, the last picked" width={344}>
-        <Segments
-          label="Format"
-          options={["wav", "flac", "mp3", "m4a"]}
-          text={(format) => format.toUpperCase()}
-          value="m4a"
-          onPick={() => {}}
-        />
-      </State>
-      <State name="one that cannot be picked" width={344}>
-        <Segments
-          label="Run on, no CUDA"
-          options={["Auto", "CUDA", "CPU"]}
-          value="Auto"
-          unavailable={["CUDA"]}
-          onPick={() => {}}
-        />
-      </State>
-      <State name="the picked one cannot be picked" width={344}>
-        <Segments
-          label="Run on, CUDA gone"
-          options={["Auto", "CUDA", "CPU"]}
-          value="CUDA"
-          unavailable={["CUDA"]}
-          onPick={() => {}}
-        />
       </State>
     </States>
   );

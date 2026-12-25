@@ -1,0 +1,4 @@
+/* In a box that does not stretch it, the unwrapped line would make it wider than that box. */
+.notice-line {
+  max-width: 100%;
+}

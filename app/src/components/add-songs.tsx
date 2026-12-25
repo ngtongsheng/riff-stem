@@ -1,13 +1,12 @@
 // The "Add songs" window: browse, drop or paste a link, then add the whole list to the queue.
 
+import { Button, TextField } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
-import { Button } from "../design/button.tsx";
 import { Dialog } from "../design/dialog.tsx";
 import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
-import { TextField } from "../design/text-field.tsx";
 import {
   AUDIO_EXTENSIONS,
   addLabel,
@@ -90,9 +89,7 @@ export function AddSongs({ onAdd, onClose, run }: AddSongsProps) {
           ))}
         </ScrollArea>
       )}
-      <Button tone="black" disabled={songs.length === 0} onClick={add}>
-        {addLabel(songs.length)}
-      </Button>
+      <Button label={addLabel(songs.length)} wide disabled={songs.length === 0} onClick={add} />
     </Dialog>
   );
 }

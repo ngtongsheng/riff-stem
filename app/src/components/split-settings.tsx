@@ -1,14 +1,14 @@
 // The right card: the model, what to keep, its settings, and the button that starts or stops the run.
 
+import { Button, Switch } from "@ngtongsheng/design-system";
 import { type AppState, type CatalogModel, cancelAll, type SplitSettings, split } from "../api.ts";
-import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
 import { laneTone } from "../design/lane-tone.ts";
 import { ModelCard } from "../design/model-card.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
+import { SettingRow } from "../design/setting-row.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
-import { Switch } from "../design/switch.tsx";
 import { MethodSettings } from "./method-settings.tsx";
 import { findModel } from "./model-choice.ts";
 import { splitLabel, toSplit } from "./queue-text.ts";
@@ -60,16 +60,20 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
         <div className="split-section">
           <Heading level="section">Options</Heading>
           <Card tone="group">
-            <Switch
-              label="Keep original levels"
-              on={settings.noNormalize}
-              onFlip={() => onChange({ ...settings, noNormalize: !settings.noNormalize })}
-            />
-            <Switch
-              label="30 s sample only"
-              on={settings.sample}
-              onFlip={() => onChange({ ...settings, sample: !settings.sample })}
-            />
+            <SettingRow label="Keep original levels">
+              <Switch
+                label="Keep original levels"
+                on={settings.noNormalize}
+                onFlip={() => onChange({ ...settings, noNormalize: !settings.noNormalize })}
+              />
+            </SettingRow>
+            <SettingRow label="30 s sample only">
+              <Switch
+                label="30 s sample only"
+                on={settings.sample}
+                onFlip={() => onChange({ ...settings, sample: !settings.sample })}
+              />
+            </SettingRow>
           </Card>
         </div>
         {model?.method && (
@@ -80,13 +84,9 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
         )}
       </ScrollArea>
       {state.running ? (
-        <Button tone="quiet" onClick={() => run(cancelAll())}>
-          Cancel all
-        </Button>
+        <Button label="Cancel all" tone="quiet" wide onClick={() => run(cancelAll())} />
       ) : (
-        <Button tone="black" disabled={count === 0} onClick={() => run(split())}>
-          {splitLabel(count)}
-        </Button>
+        <Button label={splitLabel(count)} wide disabled={count === 0} onClick={() => run(split())} />
       )}
     </Card>
   );

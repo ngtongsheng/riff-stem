@@ -4,6 +4,12 @@
   min-width: 0;
 }
 
+/* The bar of a save stands where Save was, and is as high as a control. */
+.player-saving {
+  flex: none;
+  height: var(--size-control);
+}
+
 /* The lanes take the room that the head and the bar under them leave. */
 .player-body,
 .player-lanes {

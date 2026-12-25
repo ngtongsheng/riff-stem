@@ -1,8 +1,8 @@
 // A slider with its name and value: above it for a method setting or a lane's volume, or on one row with it.
 
+import { Slider } from "@ngtongsheng/design-system";
 import type { ComponentProps } from "react";
 import { Field } from "./field.tsx";
-import { Slider } from "./slider.tsx";
 import "./base.css";
 import "./labelled-slider.css";
 

@@ -1,0 +1,6 @@
+/* The library's bar has no yellow tone. It fills with --blue, so here that is yellow. */
+.ui-download-bar {
+  --blue: var(--yellow);
+
+  width: 100%;
+}

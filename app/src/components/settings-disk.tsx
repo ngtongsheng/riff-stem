@@ -1,6 +1,6 @@
 // The disk card: what the cache takes, where it is, and the buttons that change, open and clear it.
 
-import { Button } from "../design/button.tsx";
+import { Button } from "@ngtongsheng/design-system";
 import { Card } from "../design/card.tsx";
 import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
@@ -36,12 +36,8 @@ export function DiskCard({ cache, running }: DiskCardProps) {
       <Heading level="section">Models folder</Heading>
       <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
       <div className="settings-pair">
-        <Button tone="white" onClick={cache.openFolder}>
-          Open folder
-        </Button>
-        <Button tone="danger" disabled={running} onClick={cache.askToClear}>
-          Clear cache
-        </Button>
+        <Button label="Open folder" tone="white" onClick={cache.openFolder} />
+        <Button label="Clear cache" tone="white" disabled={running} onClick={cache.askToClear} />
       </div>
       {cache.asking && (
         <ClearCacheDialog size={total} clearing={cache.clearing} onCancel={cache.cancelClear} onClear={cache.clear} />

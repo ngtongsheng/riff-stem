@@ -1,9 +1,8 @@
 // A done song: a lane per stem, and the bar that plays them.
 
-import { Stack } from "@ngtongsheng/design-system";
+import { Button, Slider, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import type { CatalogModel, ExportChoice, Song } from "../api.ts";
-import { Button } from "../design/button.tsx";
 import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
 import { Heading } from "../design/heading.tsx";
@@ -11,13 +10,11 @@ import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
 import { laneTone } from "../design/lane-tone.ts";
-import { Notice } from "../design/notice.tsx";
-import { PlayButton } from "../design/play-button.tsx";
-import { Slider } from "../design/slider.tsx";
 import { Waveform } from "../design/waveform.tsx";
 import { isAudible, type LaneSetting, laneGains, NEW_LANE } from "../player/levels.ts";
 import { timeText } from "../player/time-text.ts";
 import { ExportPopup } from "./export-popup.tsx";
+import { NoticeLine } from "./notice-line.tsx";
 import { ScreenHead } from "./screen-head.tsx";
 import type { Exports } from "./use-exports.ts";
 import { usePlayer } from "./use-player.ts";
@@ -53,14 +50,12 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
           <Heading level="page">{song.name}</Heading>
         </div>
         <Caption tone="strong">{model?.name ?? song.model}</Caption>
-        <Button tone="quiet" onClick={onSplitAgain}>
-          Split again with another model
-        </Button>
+        <Button label="Split again with another model" tone="quiet" size="small" onClick={onSplitAgain} />
       </ScreenHead>
       <Stack gap={8} className="player-body">
         <Stack gap={8} className="player-lanes">
           {error ? (
-            <Notice tone="error">{error}</Notice>
+            <NoticeLine tone="failed" text={error} />
           ) : (
             stems.map(({ name, label, tone }) => {
               const index = song.stems.indexOf(name);
@@ -106,7 +101,13 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
           )}
         </Stack>
         <Card tone="bar">
-          <PlayButton playing={playing} label={playing ? "Pause" : "Play"} disabled={!ready} onClick={toggle} />
+          <Button
+            iconOnly
+            icon={playing ? "pause" : "play"}
+            label={playing ? "Pause" : "Play"}
+            disabled={!ready}
+            onClick={toggle}
+          />
           <Caption tone="strong">{timeText(position)}</Caption>
           <Slider
             label="Position"

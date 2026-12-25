@@ -1,21 +1,22 @@
 // The player's Export button and its popup: what to save, in which format and where, then the bar while it saves.
 
+import { Button, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import type { ExportChoice, Song } from "../api.ts";
-import { Button } from "../design/button.tsx";
 import { Heading } from "../design/heading.tsx";
-import { Notice } from "../design/notice.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { Popup } from "../design/popup.tsx";
-import { ProgressBar } from "../design/progress-bar.tsx";
-import { Segments } from "../design/segments.tsx";
+import { NoticeLine } from "./notice-line.tsx";
 import { lastFolders } from "./queue-text.ts";
 import type { Exports } from "./use-exports.ts";
+import "./player.css";
 
-const KIND_TEXTS = { separate: "Separate stems", mix: "One mixed file" } as const;
-const KINDS = ["separate", "mix"] as const;
-const FORMATS = ["wav", "flac", "mp3", "m4a"] as const;
+const KINDS = [
+  { id: "separate", label: "Separate stems" },
+  { id: "mix", label: "One mixed file" },
+] as const;
+const FORMATS = (["wav", "flac", "mp3", "m4a"] as const).map((id) => ({ id, label: id.toUpperCase() }));
 
 interface ExportPopupProps {
   /** Its own folder is where the files go unless another is picked (D7). */
@@ -78,16 +79,13 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
 
   return (
     <>
-      <Button tone="black" icon="download" disabled={disabled} aria-expanded={shown} onClick={toggle}>
-        Export
-      </Button>
+      <Button label="Export" icon="download" disabled={disabled} aria-expanded={shown} onClick={toggle} />
       {shown && (
         <Popup title="Export" onClose={close}>
           <Heading level="section">Save</Heading>
           <Segments
             label="Save"
             options={KINDS}
-            text={(kind) => KIND_TEXTS[kind]}
             value={choice.kind}
             onPick={(kind) => setPicked({ ...choice, kind })}
           />
@@ -95,19 +93,18 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
           <Segments
             label="Format"
             options={FORMATS}
-            text={(format) => format.toUpperCase()}
             value={choice.format}
             onPick={(format) => setPicked({ ...choice, format })}
           />
           <Heading level="section">To</Heading>
           <PathField text={lastFolders(destination, 3)} onBrowse={browse} />
-          {error && <Notice tone="error">{error}</Notice>}
+          {error && <NoticeLine tone="failed" text={error} />}
           {saving ? (
-            <ProgressBar label="Saving" tone="saving" value={progress ?? undefined} />
+            <Stack direction="row" gap={8} align="center" className="player-saving">
+              <ProgressBar label="Saving" tone="saving" value={progress ?? undefined} />
+            </Stack>
           ) : (
-            <Button tone="black" disabled={silent} onClick={save}>
-              Save
-            </Button>
+            <Button label="Save" wide disabled={silent} onClick={save} />
           )}
         </Popup>
       )}

@@ -1,13 +1,13 @@
 // The settings only some methods have. A value that is not set shows the model's default.
 
+import { Segments, Switch } from "@ngtongsheng/design-system";
 import type { CatalogModel, SplitSettings } from "../api.ts";
 import { Card } from "../design/card.tsx";
 import { Field } from "../design/field.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
-import { Segments } from "../design/segments.tsx";
-import { Switch } from "../design/switch.tsx";
+import { SettingRow } from "../design/setting-row.tsx";
 
-const WINDOWS = [320, 512, 1024] as const;
+const WINDOWS = ([320, 512, 1024] as const).map((id) => ({ id, label: String(id) }));
 const SLOWER = "Better quality, twice as slow";
 
 interface MethodSettingsProps {
@@ -31,7 +31,9 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
           max={99}
           onChange={(value) => set({ overlap: value / 100 })}
         />
-        <Switch label="Denoise" hint={SLOWER} on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
+        <SettingRow label="Denoise" hint={SLOWER}>
+          <Switch label="Denoise" on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
+        </SettingRow>
       </Card>
     );
   }
@@ -43,7 +45,7 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
         <Segments
           label="Window"
           options={WINDOWS}
-          value={window ?? WINDOWS[0]}
+          value={window ?? WINDOWS[0].id}
           onPick={(value) => set({ window: value })}
         />
       </Field>
@@ -55,13 +57,12 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
         max={100}
         onChange={(value) => set({ aggression: value })}
       />
-      <Switch label="Test-time augmentation" hint={SLOWER} on={split.tta} onFlip={() => set({ tta: !split.tta })} />
-      <Switch
-        label="Post-process"
-        hint="Removes leftovers in long passages of one stem"
-        on={split.postProcess}
-        onFlip={() => set({ postProcess: !split.postProcess })}
-      />
+      <SettingRow label="Test-time augmentation" hint={SLOWER}>
+        <Switch label="Test-time augmentation" on={split.tta} onFlip={() => set({ tta: !split.tta })} />
+      </SettingRow>
+      <SettingRow label="Post-process" hint="Removes leftovers in long passages of one stem">
+        <Switch label="Post-process" on={split.postProcess} onFlip={() => set({ postProcess: !split.postProcess })} />
+      </SettingRow>
     </Card>
   );
 }

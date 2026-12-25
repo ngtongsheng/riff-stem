@@ -6,8 +6,8 @@ import { Columns } from "../design/columns.tsx";
 import { Dialog } from "../design/dialog.tsx";
 import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
-import { Notice } from "../design/notice.tsx";
 import { cardAction, findModel, modelColumns, pickModel } from "./model-choice.ts";
+import { NoticeLine } from "./notice-line.tsx";
 import type { ModelFiles } from "./use-model-files.ts";
 
 interface ChooseModelProps {
@@ -65,7 +65,7 @@ export function ChooseModel({ state, models, files, reloadModels, onChange, onCl
 
   return (
     <Dialog title="Choose a model" tone="yellow" size="wide" onClose={close}>
-      {problem && <Notice tone="error">{failed ? `${failed.name}: ${problem.reason}` : problem.reason}</Notice>}
+      {problem && <NoticeLine tone="failed" text={failed ? `${failed.name}: ${problem.reason}` : problem.reason} />}
       <Columns>
         {modelColumns(models, state.lastModel).map((sections) => (
           <Fragment key={sections[0]?.title}>

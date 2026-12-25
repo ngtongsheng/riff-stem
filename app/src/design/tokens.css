@@ -18,9 +18,6 @@
   --ground-coral: var(--coral);
   --lane-yellow: var(--yellow);
   --lane-green: var(--green);
-  --status-downloading: var(--yellow);
-  --status-splitting: var(--blue);
-  --status-done: var(--green);
   --wash-control: var(--surface);
   --text-label: var(--text-body);
   --text-name: var(--text-body);

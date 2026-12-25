@@ -1,19 +1,17 @@
 // A queued song as a row: what its state looks like.
 
+import { Badge, type BadgeTone, Button, ProgressBar } from "@ngtongsheng/design-system";
 import { removeSong, type Song } from "../api.ts";
-import { Badge } from "../design/badge.tsx";
-import { IconButton } from "../design/icon-button.tsx";
-import { PlayButton } from "../design/play-button.tsx";
-import { ProgressBar } from "../design/progress-bar.tsx";
+import { DownloadBar } from "../design/download-bar.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import type { Run } from "./use-backend.ts";
 
-const WORDS: Record<Song["state"], string> = {
-  ready: "Ready",
-  downloading: "Downloading",
-  splitting: "Splitting",
-  done: "Done",
-  failed: "Failed",
+const BADGES: Record<Song["state"], { word: string; tone: BadgeTone }> = {
+  ready: { word: "Ready", tone: "ready" },
+  downloading: { word: "Downloading", tone: "waiting" },
+  splitting: { word: "Splitting", tone: "working" },
+  done: { word: "Done", tone: "done" },
+  failed: { word: "Failed", tone: "failed" },
 };
 
 /** Undefined while the size is unknown, which keeps the bar moving. */
@@ -29,18 +27,43 @@ interface QueueSongProps {
   onPlay: () => void;
 }
 
+function bar(song: Song) {
+  if (song.state === "downloading") return <DownloadBar label={song.name} value={share(song)} />;
+  const tone = song.state === "done" || song.state === "failed" ? song.state : "working";
+  return <ProgressBar label={song.name} tone={tone} value={share(song)} />;
+}
+
 export function QueueSong({ song, run, onPlay }: QueueSongProps) {
+  const badge = BADGES[song.state];
   return (
     <SongRow
       name={song.name}
       play={
-        <PlayButton playing={false} label={`Play ${song.name}`} disabled={song.state !== "done"} onClick={onPlay} />
+        <Button
+          iconOnly
+          size="small"
+          icon="play"
+          label={`Play ${song.name}`}
+          disabled={song.state !== "done"}
+          onClick={onPlay}
+        />
       }
-      badge={<Badge tone={song.state}>{WORDS[song.state]}</Badge>}
+      badge={
+        <Badge fixed tone={badge.tone}>
+          {badge.word}
+        </Badge>
+      }
       reason={song.state === "failed" ? song.reason : undefined}
-      progress={<ProgressBar label={song.name} tone={song.state} value={share(song)} />}
+      progress={bar(song)}
       remove={
-        <IconButton icon="close" label={`Remove ${song.name}`} size="small" onClick={() => run(removeSong(song.id))} />
+        <Button
+          iconOnly
+          size="small"
+          tone="quiet"
+          icon="close"
+          label={`Remove ${song.name}`}
+          onClick={() => run(removeSong(song.id))}
+        />
       }
     />
   );

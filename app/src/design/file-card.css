@@ -4,12 +4,13 @@
   align-items: center;
   gap: var(--gap-wide);
   height: 48px;
-  padding: 0 2px 0 14px;
+  padding: 0 var(--space-8) 0 14px;
   border-radius: var(--radius-group);
   background: var(--group);
 }
 
-.ui-file-card span {
+/* Its name only: the button has spans of its own. */
+.ui-file-card > span {
   flex: 1;
   min-width: 0;
   overflow: hidden;

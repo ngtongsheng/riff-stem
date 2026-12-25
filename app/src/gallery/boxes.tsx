@@ -1,17 +1,15 @@
 // Things that hold or show: cards, headings and a song's status.
 
+import { Badge, Button, ProgressBar } from "@ngtongsheng/design-system";
 import { Fragment } from "react";
-import { Badge } from "../design/badge.tsx";
 import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
 import { Columns } from "../design/columns.tsx";
+import { DownloadBar } from "../design/download-bar.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
 import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
-import { IconButton } from "../design/icon-button.tsx";
 import { Paragraph } from "../design/paragraph.tsx";
-import { PlayButton } from "../design/play-button.tsx";
-import { ProgressBar } from "../design/progress-bar.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
@@ -62,16 +60,22 @@ export function CaptionStates() {
 const press = () => {};
 
 export function SongRowStates() {
-  const remove = <IconButton icon="close" label="Remove Midnight Drive" size="small" onClick={press} />;
-  const play = <PlayButton playing={false} label="Play Midnight Drive" disabled onClick={press} />;
+  const remove = (
+    <Button iconOnly size="small" tone="quiet" icon="close" label="Remove Midnight Drive" onClick={press} />
+  );
+  const play = <Button iconOnly size="small" icon="play" label="Play Midnight Drive" disabled onClick={press} />;
   return (
     <States ground="surface">
       <State name="with its progress" width={732}>
         <SongRow
           name="Midnight Drive"
           play={play}
-          badge={<Badge tone="splitting">Splitting</Badge>}
-          progress={<ProgressBar label="Midnight Drive" tone="splitting" value={0.62} />}
+          badge={
+            <Badge fixed tone="working">
+              Splitting
+            </Badge>
+          }
+          progress={<ProgressBar label="Midnight Drive" value={0.62} />}
           remove={remove}
         />
       </State>
@@ -79,7 +83,11 @@ export function SongRowStates() {
         <SongRow
           name="A very long song name that does not fit its column"
           play={play}
-          badge={<Badge tone="failed">Failed</Badge>}
+          badge={
+            <Badge fixed tone="failed">
+              Failed
+            </Badge>
+          }
           reason="cannot read Broken Tape.mp3: the file ends before the first audio frame could be decoded"
           remove={remove}
         />
@@ -182,47 +190,15 @@ export function FigureStates() {
   );
 }
 
-export function BadgeStates() {
+export function DownloadBarStates() {
   return (
     <States ground="surface">
-      <State name="ready">
-        <Badge tone="ready">Ready</Badge>
+      <State name="30%" width={314}>
+        <DownloadBar label="Downloading, 30%" value={0.3} />
       </State>
-      <State name="downloading">
-        <Badge tone="downloading">Downloading</Badge>
+      <State name="size unknown" width={314}>
+        <DownloadBar label="Downloading, size unknown" />
       </State>
-      <State name="splitting">
-        <Badge tone="splitting">Splitting</Badge>
-      </State>
-      <State name="done">
-        <Badge tone="done">Done</Badge>
-      </State>
-      <State name="failed">
-        <Badge tone="failed">Failed</Badge>
-      </State>
-    </States>
-  );
-}
-
-const BARS = [
-  { name: "ready", tone: "ready", value: 0 },
-  { name: "downloading, 30%", tone: "downloading", value: 0.3 },
-  { name: "splitting, 62%", tone: "splitting", value: 0.62 },
-  { name: "done", tone: "done", value: 1 },
-  { name: "failed, 40%", tone: "failed", value: 0.4 },
-  { name: "saving, 60%", tone: "saving", value: 0.6 },
-  { name: "indeterminate, splitting", tone: "splitting", value: undefined },
-  { name: "indeterminate, downloading", tone: "downloading", value: undefined },
-] as const;
-
-export function ProgressBarStates() {
-  return (
-    <States ground="surface">
-      {BARS.map(({ name, tone, value }) => (
-        <State key={name} name={name} width={314}>
-          <ProgressBar label={name} tone={tone} value={value} />
-        </State>
-      ))}
     </States>
   );
 }

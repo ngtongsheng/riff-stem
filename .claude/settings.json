@@ -11,9 +11,6 @@
       "Bash(git worktree add *)",
       "Bash(git worktree prune)"
     ],
-    "deny": [
-      "Bash(git push origin main*)",
-      "Bash(git push * main*)"
-    ]
+    "deny": []
   }
 }

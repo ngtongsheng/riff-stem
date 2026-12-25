@@ -163,7 +163,7 @@ export function PopupStates() {
           Export
         </Button>
         {open && (
-          <Popup label="Export" onClose={() => setOpen(false)}>
+          <Popup title="Export" onClose={() => setOpen(false)}>
             <ExportChoices saving={asked() === "saving"} />
           </Popup>
         )}

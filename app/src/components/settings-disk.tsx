@@ -2,6 +2,7 @@
 
 import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
+import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { SizeTiles } from "../design/size-tiles.tsx";
@@ -24,9 +25,7 @@ export function DiskCard({ cache, running }: DiskCardProps) {
   const total = sizeText(info.modelsBytes + info.runtimeBytes + info.toolsBytes);
   return (
     <Card tone="coral" className="settings-disk">
-      <Heading level="figure" caption="on disk">
-        {total}
-      </Heading>
+      <Figure text={total} hint="on disk" />
       <SizeTiles
         tiles={[
           tile(PART_NAMES.models, info.modelsBytes),

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type GpuInfo, gpuInfo, type SplitSettings } from "../api.ts";
 import { Card } from "../design/card.tsx";
+import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { MemoryBlocks } from "../design/memory-blocks.tsx";
@@ -33,12 +34,10 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
       {gpu && (
         <>
           {gpu.state === "usable" ? (
-            <Heading level="figure" caption={`CUDA ${gpu.cuda} · driver ${gpu.driver}`}>
-              {gpu.name}
-            </Heading>
+            <Figure text={gpu.name} hint={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
           ) : (
             <>
-              <Heading level="figure">No usable GPU</Heading>
+              <Figure text="No usable GPU" />
               <Paragraph>{gpu.reason}</Paragraph>
             </>
           )}
@@ -84,11 +83,11 @@ function MemoryLimit({ totalMib, usedMib, split, onChange }: MemoryLimitProps) {
       <MemoryBlocks totalGb={totalMib / 1024} inUseGb={usedMib / 1024} limitGb={savedLimit(limit, max)} />
       <LabelledSlider
         row
-        name="Memory limit"
+        label="Memory limit"
         min={min}
         max={max}
         value={limit}
-        valueText={`${limit} GB`}
+        text={`${limit} GB`}
         onChange={(picked) => onChange({ ...split, maxMemoryGb: savedLimit(picked, max) })}
       />
     </>

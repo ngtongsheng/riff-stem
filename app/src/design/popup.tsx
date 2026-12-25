@@ -7,13 +7,13 @@ import "./base.css";
 import "./popup.css";
 
 interface PopupProps {
-  /** The accessible name. */
-  label: string;
+  /** Read out, not shown. */
+  title: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Popup({ label, onClose, children }: PopupProps) {
+export function Popup({ title, onClose, children }: PopupProps) {
   const popup = useRef<HTMLDialogElement>(null);
   // Read while rendering, before the popup takes the keyboard. Chromium focuses a button that is pressed.
   const [opener] = useState(() => document.activeElement);
@@ -49,7 +49,7 @@ export function Popup({ label, onClose, children }: PopupProps) {
   }, [opener]);
 
   return (
-    <dialog open ref={popup} className="ui-popup" aria-label={label} tabIndex={-1}>
+    <dialog open ref={popup} className="ui-popup" aria-label={title} tabIndex={-1}>
       {children}
     </dialog>
   );

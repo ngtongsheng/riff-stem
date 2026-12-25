@@ -16,9 +16,9 @@ const AGGRESSION = "Higher removes more of the stem, but may take some of the re
 const WINDOW = "320: better, slower\n1024: faster, worse";
 const WINDOWS = [320, 512, 1024] as const;
 
-function LiveSwitch({ name, tooltip, start = false }: { name: string; tooltip?: string; start?: boolean }) {
+function LiveSwitch({ label, hint, start = false }: { label: string; hint?: string; start?: boolean }) {
   const [on, setOn] = useState(start);
-  return <Switch name={name} tooltip={tooltip} on={on} onFlip={() => setOn(!on)} />;
+  return <Switch label={label} hint={hint} on={on} onFlip={() => setOn(!on)} />;
 }
 
 function LiveSlider({ label, start, disabled }: { label: string; start: number; disabled?: boolean }) {
@@ -26,9 +26,9 @@ function LiveSlider({ label, start, disabled }: { label: string; start: number; 
   return <Slider label={label} value={value} max={100} disabled={disabled} onChange={setValue} />;
 }
 
-function LiveSetting({ name, tooltip, min, start }: { name: string; tooltip?: string; min?: number; start: number }) {
+function LiveSetting({ label, hint, min, start }: { label: string; hint?: string; min?: number; start: number }) {
   const [value, setValue] = useState(start);
-  return <LabelledSlider name={name} tooltip={tooltip} min={min} max={100} value={value} onChange={setValue} />;
+  return <LabelledSlider label={label} hint={hint} min={min} max={100} value={value} onChange={setValue} />;
 }
 
 function LiveSegments<T extends string | number>({ label, options }: { label: string; options: readonly T[] }) {
@@ -46,14 +46,14 @@ export function SwitchStates() {
     <States ground="surface">
       <State name="on and off, in a group" width={344}>
         <Card tone="group">
-          <LiveSwitch name="Keep original levels" start />
-          <LiveSwitch name="30 s sample only" />
+          <LiveSwitch label="Keep original levels" start />
+          <LiveSwitch label="30 s sample only" />
         </Card>
       </State>
       <State name="with a tooltip" width={344}>
         <Card tone="group">
-          <LiveSwitch name="Test-time augmentation" tooltip="Better quality, twice as slow" />
-          <LiveSwitch name="Post-process" tooltip="Removes leftovers in long passages of one stem" />
+          <LiveSwitch label="Test-time augmentation" hint="Better quality, twice as slow" />
+          <LiveSwitch label="Post-process" hint="Removes leftovers in long passages of one stem" />
         </Card>
       </State>
     </States>
@@ -84,36 +84,36 @@ export function LabelledSliderStates() {
     <States ground="surface">
       <State name="on one row, on a coloured card" width={638}>
         <Card tone="blue">
-          <LiveRow name="Memory limit" />
+          <LiveRow label="Memory limit" />
         </Card>
       </State>
       <State name="on one row, disabled" width={638}>
         <Card tone="blue">
-          <LiveRow name="Memory limit, disabled" disabled />
+          <LiveRow label="Memory limit, disabled" disabled />
         </Card>
       </State>
       <State name="with a tooltip, in a group" width={344}>
         <Card tone="group">
-          <LiveSetting name="Aggression" tooltip={AGGRESSION} min={-100} start={5} />
+          <LiveSetting label="Aggression" hint={AGGRESSION} min={-100} start={5} />
         </Card>
       </State>
       <State name="lane volume" width={170}>
-        <LiveSetting name="Volume" start={80} />
+        <LiveSetting label="Volume" start={80} />
       </State>
     </States>
   );
 }
 
-function LiveRow({ name, disabled }: { name: string; disabled?: boolean }) {
+function LiveRow({ label, disabled }: { label: string; disabled?: boolean }) {
   const [value, setValue] = useState(14);
   return (
     <LabelledSlider
       row
-      name={name}
+      label={label}
       min={4}
       max={16}
       value={value}
-      valueText={`${value} GB`}
+      text={`${value} GB`}
       disabled={disabled}
       onChange={setValue}
     />
@@ -125,13 +125,13 @@ export function FieldStates() {
     <States ground="surface">
       <State name="name, tooltip and a choice" width={344}>
         <Card tone="group">
-          <Field name="Window" tooltip={WINDOW}>
+          <Field label="Window" hint={WINDOW}>
             <LiveSegments label="Window" options={WINDOWS} />
           </Field>
         </Card>
       </State>
       <State name="name and value" width={344}>
-        <Field name="Overlap" value={25}>
+        <Field label="Overlap" text={25}>
           <LiveSlider label="Overlap" start={25} />
         </Field>
       </State>
@@ -144,7 +144,7 @@ export function SegmentsStates() {
     <States ground="surface">
       <State name="on a group of rows" width={344}>
         <Card tone="group">
-          <Field name="Window">
+          <Field label="Window">
             <LiveSegments label="Window" options={WINDOWS} />
           </Field>
         </Card>

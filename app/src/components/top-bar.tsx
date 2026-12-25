@@ -29,7 +29,7 @@ export function TopBar({ onHome, onSettings, settingsOpen }: TopBarProps) {
         <IconButton
           tone="quiet"
           icon="minimise"
-          size={16}
+          size="medium"
           label="Minimise"
           onClick={() => getCurrentWindow().minimize()}
         />
@@ -37,11 +37,11 @@ export function TopBar({ onHome, onSettings, settingsOpen }: TopBarProps) {
         <IconButton
           tone="quiet"
           icon="maximise"
-          size={15}
+          size="maximise"
           label="Maximise"
           onClick={() => getCurrentWindow().toggleMaximize()}
         />
-        <IconButton tone="quiet" icon="close" size={16} label="Close" onClick={() => getCurrentWindow().close()} />
+        <IconButton tone="quiet" icon="close" size="medium" label="Close" onClick={() => getCurrentWindow().close()} />
       </div>
     </header>
   );

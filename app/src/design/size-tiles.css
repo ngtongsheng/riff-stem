@@ -27,15 +27,15 @@
 }
 
 .ui-size-tile-1 {
-  background: var(--surface-strong);
+  background: var(--wash-strong);
 }
 
 .ui-size-tile-2 {
-  background: var(--surface-faint);
+  background: var(--wash-faint);
 }
 
 .ui-size-tile-3 {
-  background: var(--surface-thin);
+  background: var(--wash-thin);
 }
 
 .ui-size-tile-text {

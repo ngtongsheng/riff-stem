@@ -48,7 +48,7 @@ export function Dialog({ title, tone, size, onClose, locked, children }: DialogP
     >
       <header className="ui-dialog-head">
         <Heading level="page">{title}</Heading>
-        <IconButton icon="close" label="Close" size={16} disabled={locked} onClick={onClose} />
+        <IconButton icon="close" label="Close" size="medium" disabled={locked} onClick={onClose} />
       </header>
       <div className="ui-dialog-body">{children}</div>
     </dialog>

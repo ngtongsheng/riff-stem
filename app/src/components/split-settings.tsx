@@ -61,12 +61,12 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
           <Heading level="section">Options</Heading>
           <Card tone="group">
             <Switch
-              name="Keep original levels"
+              label="Keep original levels"
               on={settings.noNormalize}
               onFlip={() => onChange({ ...settings, noNormalize: !settings.noNormalize })}
             />
             <Switch
-              name="30 s sample only"
+              label="30 s sample only"
               on={settings.sample}
               onFlip={() => onChange({ ...settings, sample: !settings.sample })}
             />

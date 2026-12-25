@@ -24,14 +24,14 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
     return (
       <Card tone="group">
         <LabelledSlider
-          name="Overlap"
-          tooltip="Higher: better quality, slower"
+          label="Overlap"
+          hint="Higher: better quality, slower"
           // The backend takes a fraction; the slider counts in hundredths.
           value={Math.round((split.overlap ?? defaults.overlap ?? 0) * 100)}
           max={99}
           onChange={(value) => set({ overlap: value / 100 })}
         />
-        <Switch name="Denoise" tooltip={SLOWER} on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
+        <Switch label="Denoise" hint={SLOWER} on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
       </Card>
     );
   }
@@ -39,7 +39,7 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
   const window = split.window ?? defaults.window;
   return (
     <Card tone="group">
-      <Field name="Window" tooltip={"320: better, slower\n1024: faster, worse"}>
+      <Field label="Window" hint={"320: better, slower\n1024: faster, worse"}>
         <Segments
           label="Window"
           options={WINDOWS}
@@ -48,17 +48,17 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
         />
       </Field>
       <LabelledSlider
-        name="Aggression"
-        tooltip="Higher removes more of the stem, but may take some of the rest"
+        label="Aggression"
+        hint="Higher removes more of the stem, but may take some of the rest"
         value={split.aggression ?? defaults.aggression ?? 0}
         min={-100}
         max={100}
         onChange={(value) => set({ aggression: value })}
       />
-      <Switch name="Test-time augmentation" tooltip={SLOWER} on={split.tta} onFlip={() => set({ tta: !split.tta })} />
+      <Switch label="Test-time augmentation" hint={SLOWER} on={split.tta} onFlip={() => set({ tta: !split.tta })} />
       <Switch
-        name="Post-process"
-        tooltip="Removes leftovers in long passages of one stem"
+        label="Post-process"
+        hint="Removes leftovers in long passages of one stem"
         on={split.postProcess}
         onFlip={() => set({ postProcess: !split.postProcess })}
       />

@@ -13,7 +13,7 @@ export function FileCard({ name, onRemove }: FileCardProps) {
   return (
     <div className="ui-file-card">
       <span title={name}>{name}</span>
-      <IconButton icon="close" label={`Remove ${name}`} size={14} onClick={onRemove} />
+      <IconButton icon="close" label={`Remove ${name}`} size="small" onClick={onRemove} />
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function QueueSong({ song, run, onPlay }: QueueSongProps) {
       reason={song.state === "failed" ? song.reason : undefined}
       progress={<ProgressBar label={song.name} tone={song.state} value={share(song)} />}
       remove={
-        <IconButton icon="close" label={`Remove ${song.name}`} size={14} onClick={() => run(removeSong(song.id))} />
+        <IconButton icon="close" label={`Remove ${song.name}`} size="small" onClick={() => run(removeSong(song.id))} />
       }
     />
   );

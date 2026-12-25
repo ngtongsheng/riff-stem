@@ -8,7 +8,7 @@
   padding: 0 14px;
   border: 2px solid transparent;
   border-radius: var(--radius-group);
-  background: var(--surface-faint);
+  background: var(--wash-faint);
 }
 
 .ui-model-card-selected {
@@ -22,7 +22,7 @@
 }
 
 .ui-model-card:has(.ui-model-card-pick:focus-visible) {
-  outline: var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

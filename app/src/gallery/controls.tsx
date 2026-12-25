@@ -94,21 +94,21 @@ export function IconButtonStates() {
           <IconButton icon="arrow-left" label="Back" tone="quiet" onClick={press} />
         </State>
         <State name="minimise, 16">
-          <IconButton icon="minimise" label="Minimise" tone="quiet" size={16} onClick={press} />
+          <IconButton icon="minimise" label="Minimise" tone="quiet" size="medium" onClick={press} />
         </State>
         <State name="maximise, 15">
-          <IconButton icon="maximise" label="Maximise" tone="quiet" size={15} onClick={press} />
+          <IconButton icon="maximise" label="Maximise" tone="quiet" size="maximise" onClick={press} />
         </State>
         <State name="close, 16">
-          <IconButton icon="close" label="Close the window" tone="quiet" size={16} onClick={press} />
+          <IconButton icon="close" label="Close the window" tone="quiet" size="medium" onClick={press} />
         </State>
       </States>
       <States title="On a card" ground="surface">
         <State name="close, 14">
-          <IconButton icon="close" label="Remove Midnight Drive" size={14} onClick={press} />
+          <IconButton icon="close" label="Remove Midnight Drive" size="small" onClick={press} />
         </State>
         <State name="close, 16">
-          <IconButton icon="close" label="Close" size={16} onClick={press} />
+          <IconButton icon="close" label="Close" size="medium" onClick={press} />
         </State>
         <State name="download">
           <IconButton icon="download" label="Download Voc FT" onClick={press} />

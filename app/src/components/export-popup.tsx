@@ -82,7 +82,7 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
         Export
       </Button>
       {shown && (
-        <Popup label="Export" onClose={close}>
+        <Popup title="Export" onClose={close}>
           <Heading level="section">Save</Heading>
           <Segments
             label="Save"

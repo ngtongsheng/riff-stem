@@ -4,8 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { type AppState, setSaveTo } from "../api.ts";
 import { Button } from "../design/button.tsx";
 import { Card } from "../design/card.tsx";
+import { EmptyArea } from "../design/empty-area.tsx";
 import { Heading } from "../design/heading.tsx";
-import { Hint } from "../design/hint.tsx";
 import { Notice } from "../design/notice.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
@@ -53,7 +53,7 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
         </div>
         {notice({ state, error, exported })}
         <ScrollArea gap="tight">
-          {state.songs.length === 0 && <Hint>No songs yet. Choose "Add songs" to start.</Hint>}
+          {state.songs.length === 0 && <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />}
           {state.songs.map((song) => (
             <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
           ))}

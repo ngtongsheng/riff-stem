@@ -13,12 +13,12 @@ interface SliderProps {
   /** For a value that is not a whole number, such as a time. */
   step?: "any";
   /** What a screen reader says instead of the number, such as "1:24". */
-  valueText?: string;
+  text?: string;
   disabled?: boolean;
   onChange: (value: number) => void;
 }
 
-export function Slider({ label, value, min = 0, max, step, valueText, disabled, onChange }: SliderProps) {
+export function Slider({ label, value, min = 0, max, step, text, disabled, onChange }: SliderProps) {
   const share = max > min ? (value - min) / (max - min) : 0;
   return (
     <input
@@ -26,7 +26,7 @@ export function Slider({ label, value, min = 0, max, step, valueText, disabled, 
       className="ui-slider"
       style={{ "--slider-share": `${share * 100}%` } as CSSProperties}
       aria-label={label}
-      aria-valuetext={valueText}
+      aria-valuetext={text}
       min={min}
       max={max}
       step={step}

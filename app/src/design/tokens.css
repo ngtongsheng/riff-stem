@@ -28,16 +28,16 @@
   --danger: #b3341a;
 
   /* Keyboard focus, always 2px off what it goes round */
-  --focus-ring: 2px solid var(--danger);
+  --focus-ring: var(--danger);
 
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
   --drop-edge: rgb(22 33 30 / 45%);
-  --surface-faint: rgb(255 255 255 / 55%); /* a card that is not picked, the second size tile */
-  --surface-wash: rgb(255 255 255 / 60%); /* a button on a lane, a value beside its slider */
-  --surface-strong: rgb(255 255 255 / 70%); /* the largest size tile */
-  --surface-thin: rgb(255 255 255 / 40%); /* the smallest size tile */
-  --surface-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
+  --wash-faint: rgb(255 255 255 / 55%); /* a card that is not picked, the second size tile */
+  --wash-control: rgb(255 255 255 / 60%); /* a button on a lane, a value beside its slider */
+  --wash-strong: rgb(255 255 255 / 70%); /* the largest size tile */
+  --wash-thin: rgb(255 255 255 / 40%); /* the smallest size tile */
+  --wash-veil: rgb(255 255 255 / 42%); /* the ground of a waveform */
   --scrim: rgb(22 33 30 / 50%);
 
   /* Type */

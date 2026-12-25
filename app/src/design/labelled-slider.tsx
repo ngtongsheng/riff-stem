@@ -6,26 +6,27 @@ import { Slider } from "./slider.tsx";
 import "./base.css";
 import "./labelled-slider.css";
 
-type LabelledSliderProps = Omit<ComponentProps<typeof Slider>, "label"> & { name: string } & (
-    | { row?: false; tooltip?: string }
+type LabelledSliderProps = ComponentProps<typeof Slider> &
+  (
+    | { row?: false; hint?: string }
     /** Name, track and value side by side. */
-    | { row: true; tooltip?: never }
+    | { row: true; hint?: never }
   );
 
-export function LabelledSlider({ name, tooltip, row, ...slider }: LabelledSliderProps) {
-  const value = slider.valueText ?? slider.value;
+export function LabelledSlider({ label, hint, row, ...slider }: LabelledSliderProps) {
+  const text = slider.text ?? slider.value;
   if (row) {
     return (
       <div className="ui-slider-row">
-        <span className="ui-slider-row-name">{name}</span>
-        <Slider {...slider} label={name} />
-        <span className="ui-slider-row-value">{value}</span>
+        <span className="ui-slider-row-name">{label}</span>
+        <Slider {...slider} label={label} />
+        <span className="ui-slider-row-value">{text}</span>
       </div>
     );
   }
   return (
-    <Field name={name} tooltip={tooltip} value={value}>
-      <Slider {...slider} label={name} />
+    <Field label={label} hint={hint} text={text}>
+      <Slider {...slider} label={label} />
     </Field>
   );
 }

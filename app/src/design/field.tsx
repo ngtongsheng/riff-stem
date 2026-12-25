@@ -1,4 +1,4 @@
-// A setting under its name, with an optional tooltip and current value on the name's line.
+// A setting under its name, with an optional hint and current value on the name's line.
 
 import type { ReactNode } from "react";
 import { Tooltip } from "./tooltip.tsx";
@@ -6,22 +6,23 @@ import "./base.css";
 import "./field.css";
 
 interface FieldProps {
-  name: string;
-  tooltip?: string;
-  /** Shown at the right of the name. */
-  value?: ReactNode;
+  label: string;
+  /** Read in a tooltip beside the name. */
+  hint?: string;
+  /** The current value, shown at the right of the name. */
+  text?: ReactNode;
   children: ReactNode;
 }
 
-export function Field({ name, tooltip, value, children }: FieldProps) {
+export function Field({ label, hint, text, children }: FieldProps) {
   return (
     <div className="ui-field">
       <div className="ui-field-head">
         <span>
-          {name}
-          {tooltip && <Tooltip text={tooltip} label={`About ${name}`} />}
+          {label}
+          {hint && <Tooltip text={hint} label={`About ${label}`} />}
         </span>
-        {value !== undefined && <span>{value}</span>}
+        {text !== undefined && <span>{text}</span>}
       </div>
       {children}
     </div>

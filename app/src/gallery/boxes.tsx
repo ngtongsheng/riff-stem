@@ -5,8 +5,9 @@ import { Badge } from "../design/badge.tsx";
 import { Caption } from "../design/caption.tsx";
 import { Card } from "../design/card.tsx";
 import { Columns } from "../design/columns.tsx";
+import { EmptyArea } from "../design/empty-area.tsx";
+import { Figure } from "../design/figure.tsx";
 import { Heading } from "../design/heading.tsx";
-import { Hint } from "../design/hint.tsx";
 import { IconButton } from "../design/icon-button.tsx";
 import { Paragraph } from "../design/paragraph.tsx";
 import { PlayButton } from "../design/play-button.tsx";
@@ -61,7 +62,7 @@ export function CaptionStates() {
 const press = () => {};
 
 export function SongRowStates() {
-  const remove = <IconButton icon="close" label="Remove Midnight Drive" size={14} onClick={press} />;
+  const remove = <IconButton icon="close" label="Remove Midnight Drive" size="small" onClick={press} />;
   const play = <PlayButton playing={false} label="Play Midnight Drive" disabled onClick={press} />;
   return (
     <States ground="surface">
@@ -87,11 +88,11 @@ export function SongRowStates() {
   );
 }
 
-export function HintStates() {
+export function EmptyAreaStates() {
   return (
     <States ground="surface">
       <State name="nothing yet" width={376}>
-        <Hint>No songs yet. Choose "Add songs" to start.</Hint>
+        <EmptyArea title={'No songs yet. Choose "Add songs" to start.'} />
       </State>
     </States>
   );
@@ -164,15 +165,18 @@ export function HeadingStates() {
       <State name="section">
         <Heading level="section">Model</Heading>
       </State>
-      <State name="figure with its caption">
-        <Heading level="figure" caption="on disk">
-          3.1 GB
-        </Heading>
+    </States>
+  );
+}
+
+export function FigureStates() {
+  return (
+    <States ground="surface">
+      <State name="with its hint">
+        <Figure text="3.1 GB" hint="on disk" />
       </State>
-      <State name="figure too long for its room" width={376}>
-        <Heading level="figure" caption="CUDA 13.5 · driver 621.40">
-          RTX 4080 SUPER Laptop GPU
-        </Heading>
+      <State name="too long for its room" width={376}>
+        <Figure text="RTX 4080 SUPER Laptop GPU" hint="CUDA 13.5 · driver 621.40" />
       </State>
     </States>
   );

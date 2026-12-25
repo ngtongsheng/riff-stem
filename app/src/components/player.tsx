@@ -86,7 +86,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
                 }
                 volume={
                   <LabelledSlider
-                    name="Volume"
+                    label="Volume"
                     max={100}
                     value={lane.volume}
                     onChange={(volume) => change(index, { volume })}
@@ -111,7 +111,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
           max={duration}
           step="any"
           value={position}
-          valueText={timeText(position)}
+          text={timeText(position)}
           disabled={!ready}
           onChange={seek}
         />

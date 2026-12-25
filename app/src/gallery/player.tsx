@@ -29,7 +29,7 @@ function LiveLane({ name, tone, seed, level }: { name: string; tone: LaneTone; s
           <LiveButton letter="S" name={name} />
         </>
       }
-      volume={<LabelledSlider name="Volume" max={100} value={volume} onChange={setVolume} />}
+      volume={<LabelledSlider label="Volume" max={100} value={volume} onChange={setVolume} />}
     >
       <Waveform peaks={peaks(seed)} played={0.38} />
     </Lane>

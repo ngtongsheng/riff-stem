@@ -32,6 +32,7 @@ FLAC check). A `+` after the commit means the build had uncommitted changes.
 | 2026-12-22 | windows | Windows 10.0-26300 | NVIDIA GeForce RTX 5060 Ti | 23fd89e+ | cuda | 6.5 | 48.17 / 52.77 | none |
 | 2026-12-24 | macos | macOS 27.2.1 | Apple M1 | a87698f | coreml | 667.8 | 46.92 / 51.04 | none |
 | 2026-12-24 | windows | Windows 10.0-26300 | NVIDIA GeForce RTX 5060 Ti | 35ca540 | cuda | 11.2 | 48.16 / 52.76 | none |
+| 2026-12-25 | windows | Windows 10.0-26300 | NVIDIA GeForce RTX 5060 Ti | 6a93268 | cuda | 17.5 | 48.17 / 52.77 | none |
 
 ## Manual checks
 

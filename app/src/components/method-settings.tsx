@@ -1,9 +1,9 @@
 // The settings only some methods have. A value that is not set shows the model's default.
 
-import { Block, Segments, Slider, Switch } from "@ngtongsheng/design-system";
+import { Block, Segments, SettingRow, Slider, Switch } from "@ngtongsheng/design-system";
 import type { CatalogModel, SplitSettings } from "../api.ts";
 import { Field } from "../design/field.tsx";
-import { SettingRow } from "../design/setting-row.tsx";
+import { Tooltip } from "../design/tooltip.tsx";
 
 const WINDOWS = ([320, 512, 1024] as const).map((id) => ({ id, label: String(id) }));
 const SLOWER = "Better quality, twice as slow";
@@ -26,7 +26,7 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
         <Field label="Overlap" hint="Higher: better quality, slower" text={overlap}>
           <Slider label="Overlap" value={overlap} max={99} onChange={(value) => set({ overlap: value / 100 })} />
         </Field>
-        <SettingRow label="Denoise" hint={SLOWER}>
+        <SettingRow label="Denoise" info={<Tooltip text={SLOWER} label="About Denoise" />}>
           <Switch label="Denoise" on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
         </SettingRow>
       </Block>
@@ -54,10 +54,13 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
           onChange={(value) => set({ aggression: value })}
         />
       </Field>
-      <SettingRow label="Test-time augmentation" hint={SLOWER}>
+      <SettingRow label="Test-time augmentation" info={<Tooltip text={SLOWER} label="About Test-time augmentation" />}>
         <Switch label="Test-time augmentation" on={split.tta} onFlip={() => set({ tta: !split.tta })} />
       </SettingRow>
-      <SettingRow label="Post-process" hint="Removes leftovers in long passages of one stem">
+      <SettingRow
+        label="Post-process"
+        info={<Tooltip text="Removes leftovers in long passages of one stem" label="About Post-process" />}
+      >
         <Switch label="Post-process" on={split.postProcess} onFlip={() => set({ postProcess: !split.postProcess })} />
       </SettingRow>
     </Block>

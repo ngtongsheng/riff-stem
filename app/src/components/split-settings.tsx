@@ -1,11 +1,10 @@
 // The right card: the model, what to keep, its settings, and the button that starts or stops the run.
 
-import { Block, Button, Card, Heading, Stack, Switch } from "@ngtongsheng/design-system";
+import { Block, Button, Card, Heading, SettingRow, Stack, Switch } from "@ngtongsheng/design-system";
 import { type AppState, type CatalogModel, cancelAll, type SplitSettings, split } from "../api.ts";
 import { CardScroll } from "../design/card-scroll.tsx";
 import { laneTone } from "../design/lane-tone.ts";
 import { ModelCard } from "../design/model-card.tsx";
-import { SettingRow } from "../design/setting-row.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
 import { MethodSettings } from "./method-settings.tsx";
 import { findModel } from "./model-choice.ts";

@@ -1,11 +1,9 @@
 // The queue card: its songs, what to know about the run, and where the stems go.
 
-import { Button, Card, Heading, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, EmptyArea, Heading, PathField, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type AppState, setSaveTo } from "../api.ts";
 import { CardScroll } from "../design/card-scroll.tsx";
-import { EmptyArea } from "../design/empty-area.tsx";
-import { PathField } from "../design/path-field.tsx";
 import { NoticeLine } from "./notice-line.tsx";
 import { QueueSong } from "./queue-song.tsx";
 import { type ExportEnd, exportText, queueTitle, saveToText, toSplit } from "./queue-text.ts";
@@ -59,13 +57,16 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
         />
       </Stack>
       {notice({ state, error, exported })}
-      <CardScroll>
-        {state.songs.length === 0 && <EmptyArea title="No songs yet" />}
-        {state.songs.map((song) => (
-          <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
-        ))}
-      </CardScroll>
-      <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
+      {state.songs.length === 0 ? (
+        <EmptyArea title="No songs yet" />
+      ) : (
+        <CardScroll>
+          {state.songs.map((song) => (
+            <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
+          ))}
+        </CardScroll>
+      )}
+      <PathField text={saveToText(state.saveTo)} tooltip={state.saveTo} onBrowse={() => run(browse())} />
     </Card>
   );
 }

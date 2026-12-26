@@ -4,7 +4,6 @@ import { Badge, Block, Button, Card, ProgressBar } from "@ngtongsheng/design-sys
 import { Caption } from "../design/caption.tsx";
 import { CardScroll } from "../design/card-scroll.tsx";
 import { DownloadBar } from "../design/download-bar.tsx";
-import { EmptyArea } from "../design/empty-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
 
@@ -58,16 +57,6 @@ export function SongRowStates() {
           reason="cannot read Broken Tape.mp3: the file ends before the first audio frame could be decoded"
           remove={remove}
         />
-      </State>
-    </States>
-  );
-}
-
-export function EmptyAreaStates() {
-  return (
-    <States ground="surface">
-      <State name="nothing yet" width={376}>
-        <EmptyArea title="No songs yet" />
       </State>
     </States>
   );

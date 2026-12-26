@@ -1,7 +1,6 @@
 // The disk card: what the cache takes, where it is, and the buttons that change, open and clear it.
 
-import { Button, Card, Figure, Heading, Stack } from "@ngtongsheng/design-system";
-import { PathField } from "../design/path-field.tsx";
+import { Button, Card, Figure, Heading, PathField, Stack } from "@ngtongsheng/design-system";
 import { SizeTiles } from "../design/size-tiles.tsx";
 import type { SizeTile } from "../design/tile-ranks.ts";
 import { ClearCacheDialog } from "./clear-cache-dialog.tsx";
@@ -38,7 +37,7 @@ export function DiskCard({ cache, running }: DiskCardProps) {
               <Heading level={3} size="body">
                 Models folder
               </Heading>
-              <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
+              <PathField action="Change" text={folderText(info.folder)} tooltip={info.folder} onBrowse={cache.change} />
               <Stack direction="row" gap={8}>
                 <Button label="Open folder" tone="white" wide onClick={cache.openFolder} />
                 <Button label="Clear cache" tone="white" wide disabled={running} onClick={cache.askToClear} />

@@ -1,4 +1,5 @@
-/* The library's bar has no yellow tone. It fills with --blue, so here that is yellow. */
+/* The library's yellow tone, `waiting`, stands still, and a download moves. So it keeps the tone that moves,
+   which fills with --blue: here that is yellow. */
 .ui-download-bar {
   --blue: var(--yellow);
 

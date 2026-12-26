@@ -493,3 +493,9 @@ Why: A part that other apps need too is fixed once, in the library. `SliderRow` 
 padding on the content, and both scrolling cards need the same reach so that focus rings and tooltips are not cut.
 
 Rejected: keeping the own copies; Memory limit with its value above the bar; the reach written twice in screens.
+
+## 2026-12-26 · Stem's app icon follows the shared logo system
+The icon is the "Fork" drawing of the logo system that my apps share. `app/src-tauri/icons/icon.svg` is the source; the
+other files there come from it with `tauri icon`.
+
+Why: One logo system gives my apps one look, and one source file keeps every size the same drawing.

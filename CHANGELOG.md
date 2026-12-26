@@ -14,7 +14,8 @@ This release is about the look of Stem, the desktop app for Windows (`Stem_0.3.0
 ### Not tested
 
 - Not repeated by hand, as their files did not change: splitting and playing a song (check 4 of the manual list), a changed cache folder (check 6) and a split on a PC without an NVIDIA card (check 7).
-- Mac build: pending, not tested.
+- Mac build passed, app not run on a Mac.
+- No new smoke-test row for this release. One split was run on the GPU with the release build instead.
 - Linux: the build has never been run on a Linux machine.
 - macOS: the command line was last run on a Mac at v0.1.0 (Apple M1).
 - Stem: Browse, drag and drop and moving the window with the mouse have not been tried by hand.

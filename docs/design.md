@@ -2,8 +2,9 @@
 
 Read before any change in `app/`. Stem is built from
 [`@ngtongsheng/design-system`](https://ngtongsheng.github.io/design-system/): the frame of the window, buttons, cards,
-dialogs, fields, switches, segmented controls, sliders, badges, progress bars, notices, icons, type, space and corners
-are the library's, and so are their rules. This file holds only what is Stem's own. How Stem's own parts are written,
+dialogs, popups, fields, switches, segmented controls, sliders with their name and value, headings, paragraphs, figures,
+the drop zone, scrolling areas, badges, progress bars, notices, icons, type, space and corners are the library's, and so
+are their rules. This file holds only what is Stem's own. How Stem's own parts are written,
 and how pictures are made, is in [`app-standard.md`](app-standard.md).
 
 ## Principles
@@ -34,7 +35,6 @@ token for, in `app/src/design/tokens.css`:
 | Token | For |
 |---|---|
 | `--wave-faded` | the part of a waveform that has not played |
-| `--drop-edge` | the dashed edge of the drop zone |
 | `--wash-faint`, `--wash-strong`, `--wash-thin` | white over a colour: a model card that is not picked, the size tiles |
 | `--wash-veil` | the ground of a waveform |
 | `--opacity-off` | a stem or lane that is left out |
@@ -46,21 +46,16 @@ Only the parts that the library does not have, in `app/src/design/`. Every one i
 |---|---|---|
 | Short text on a row of controls | `Caption` | `tone`: strong, soft |
 | A download's progress, yellow | `DownloadBar` | `label`, `value` 0 to 1, left out while unknown |
-| Drop or browse for songs | `DropZone` | `title`, `hint`, `over`, `roomy`, `onBrowse` |
 | Where there is nothing yet | `EmptyArea` | `title` |
 | Name, hint and value over any control | `Field` | `label`, `hint`, `text` |
-| A card's large figure | `Figure` | `text`, `hint` |
 | A chosen file | `FileCard` | `name`, `onRemove` |
-| Card title, section name | `Heading` | `level`: page, section |
-| Slider with name and value | `LabelledSlider` | `hint` or `row` (side by side), and the library's `Slider` props |
+| A slider with its name before and its value after, on one row | `SliderRow` | the library's `Slider` props |
 | A stem in the player | `Lane` | `name`, `tone`, `buttons`, `volume`, the waveform |
 | Mute, solo | `LaneButton` | `letter`: M, S; `label`, `on`, `onFlip` |
 | Graphics memory as blocks, with legend; fills the height left | `MemoryBlocks` | `totalGb`, `inUseGb`, `limitGb` (null for none) |
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
-| A sentence or two | `Paragraph` | one string, wraps |
 | Folder with Browse or Change | `PathField` | `text`, `onBrowse`, `action`, `tone`: white |
-| Window above its button, the app still usable; mount to open, in the positioned box that holds the button | `Popup` | `title` (only read out), `onClose` |
-| Part of a card that scrolls | `ScrollArea` | |
+| Part of a card that scrolls, reaching into its padding so that rings and tooltips are not cut | `CardScroll` | the content |
 | A setting and its control | `SettingRow` | `label`, `hint`, the control |
 | Three parts of a whole, sized by share; fills the height left | `SizeTiles` | `tiles`: three of `name`, `text`, `size` |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `progress` or `reason`, `remove` |

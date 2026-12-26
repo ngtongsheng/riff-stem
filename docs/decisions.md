@@ -480,3 +480,16 @@ as it is; a fault in it is fixed in the library. "Choose a model" is the library
 Why: One set of parts gives my apps one look, and a fix in a part reaches all of them.
 
 Rejected: own copies of the shared parts; a wider dialog of Stem's own.
+
+## 2026-12-26 · Stem is on design library v0.4.0
+
+Stem takes `@ngtongsheng/design-system` v0.4.0 and uses its `Heading`, `Paragraph`, `Figure`, `DropZone`,
+`LabelledSlider`, `Popup` and `ScrollArea` in place of its own copies. The export popup is the library's wide one by the
+Export button. Two small own parts stay: `SliderRow` (Memory limit on one row) and `CardScroll` (the library's
+`ScrollArea` reaching into a card's padding).
+
+Why: A part that other apps need too is fixed once, in the library. `SliderRow` stays because the library's
+`LabelledSlider` puts the value above the bar and only Stem needs one row. `CardScroll` stays because the library puts
+padding on the content, and both scrolling cards need the same reach so that focus rings and tooltips are not cut.
+
+Rejected: keeping the own copies; Memory limit with its value above the bar; the reach written twice in screens.

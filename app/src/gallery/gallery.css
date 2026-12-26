@@ -77,19 +77,6 @@
   padding-top: 80px;
 }
 
-.gallery-popup-room {
-  padding-top: 340px;
-}
-
-/* The player's footer, which the popup stands above. */
-.gallery-footer {
-  width: 1152px;
-}
-
-.gallery-footer-row {
-  justify-content: flex-end;
-}
-
 .gallery-lanes {
   width: 1152px;
   height: 544px;

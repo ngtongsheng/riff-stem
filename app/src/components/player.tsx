@@ -99,33 +99,30 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
             })
           )}
         </Stack>
-        {/* The Export popup stands above this box. */}
-        <div className="player-bar">
-          <Card>
-            <Stack direction="row" gap={16} align="center">
-              <Button
-                iconOnly
-                tone="quiet"
-                icon={playing ? "pause" : "play"}
-                label={playing ? "Pause" : "Play"}
-                disabled={!ready}
-                onClick={toggle}
-              />
-              <Caption tone="strong">{timeText(position)}</Caption>
-              <Slider
-                label="Position"
-                max={duration}
-                step="any"
-                value={position}
-                text={timeText(position)}
-                disabled={!ready}
-                onChange={seek}
-              />
-              <Caption tone="soft">{timeText(duration)}</Caption>
-              <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
-            </Stack>
-          </Card>
-        </div>
+        <Card>
+          <Stack direction="row" gap={16} align="center">
+            <Button
+              iconOnly
+              tone="quiet"
+              icon={playing ? "pause" : "play"}
+              label={playing ? "Pause" : "Play"}
+              disabled={!ready}
+              onClick={toggle}
+            />
+            <Caption tone="strong">{timeText(position)}</Caption>
+            <Slider
+              label="Position"
+              max={duration}
+              step="any"
+              value={position}
+              text={timeText(position)}
+              disabled={!ready}
+              onChange={seek}
+            />
+            <Caption tone="soft">{timeText(duration)}</Caption>
+            <ExportPopup song={song} exports={exports} gains={gains} last={lastExport} disabled={!ready} />
+          </Stack>
+        </Card>
       </Stack>
     </Stack>
   );

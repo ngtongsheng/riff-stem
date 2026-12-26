@@ -1,11 +1,10 @@
 // The player's Export button and its popup: what to save, in which format and where, then the bar while it saves.
 
-import { Button, Heading, Message, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
+import { Button, Heading, Message, Popup, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import type { ExportChoice, Song } from "../api.ts";
 import { PathField } from "../design/path-field.tsx";
-import { Popup } from "../design/popup.tsx";
 import { lastFolders } from "./queue-text.ts";
 import type { Exports } from "./use-exports.ts";
 import "./player.css";
@@ -27,13 +26,14 @@ interface ExportPopupProps {
   disabled: boolean;
 }
 
-/** Stands in a positioned box, above which the popup opens. */
 export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopupProps) {
   const progress = exports.saving.get(song.id);
   const saving = progress !== undefined;
   const end = exports.ends.get(song.id);
   // A save that was left running shows again.
   const [shown, setShown] = useState(saving);
+  // State, not a ref: a popup that starts open has to wait for its button to be there.
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [picked, setPicked] = useState<ExportChoice>();
   const [browsed, setBrowsed] = useState<string>();
   const [browseError, setBrowseError] = useState<string>();
@@ -77,9 +77,16 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
 
   return (
     <>
-      <Button label="Export" icon="download" disabled={disabled} aria-expanded={shown} onClick={toggle} />
-      {shown && (
-        <Popup title="Export" onClose={close}>
+      <Button
+        ref={setAnchor}
+        label="Export"
+        icon="download"
+        disabled={disabled}
+        aria-expanded={shown}
+        onClick={toggle}
+      />
+      {shown && anchor && (
+        <Popup anchor={anchor} title="Export" size="wide" onClose={close}>
           <Stack gap={8}>
             <Heading level={3} size="body">
               Save

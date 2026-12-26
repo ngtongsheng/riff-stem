@@ -5,7 +5,6 @@ import { CaptionStates, DownloadBarStates, EmptyAreaStates, ScrollAreaStates, So
 import { FieldStates, SettingRowStates, SliderRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
 import { FileCardStates, PathFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
-import { PopupStates } from "./overlays.tsx";
 import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
 import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
@@ -21,7 +20,6 @@ export const PARTS = {
   StemToggle: StemToggleStates,
   Tooltip: TooltipStates,
   ModelCard: ModelCardStates,
-  Popup: PopupStates,
   FileCard: FileCardStates,
   PathField: PathFieldStates,
   Lane: LaneStates,

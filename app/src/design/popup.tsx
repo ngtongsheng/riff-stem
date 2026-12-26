@@ -1,5 +1,5 @@
 // A small window above the button that opened it; the rest of the app stays usable. Mount it to open it, inside the
-// positioned box that holds its button: it stands above that box, 16 in from its right edge. Escape and a press outside
+// positioned box that holds its button: it stands above that box, 24 in from its right edge. Escape and a press outside
 // close it.
 
 import { Stack } from "@ngtongsheng/design-system";

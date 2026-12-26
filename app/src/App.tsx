@@ -73,7 +73,7 @@ export default function App() {
           label="Settings"
           icon="settings"
           size="small"
-          tone={settings ? "black" : "quiet"}
+          tone="quiet"
           aria-current={settings ? "page" : undefined}
           onClick={openSettings}
         />

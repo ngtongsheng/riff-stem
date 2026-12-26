@@ -1,7 +1,6 @@
 // Asks before the cache is cleared, and stays until that is done.
 
-import { Button, Dialog, Stack } from "@ngtongsheng/design-system";
-import { Paragraph } from "../design/paragraph.tsx";
+import { Button, Dialog, Paragraph, Stack } from "@ngtongsheng/design-system";
 
 interface ClearCacheDialogProps {
   /** What would be freed, such as "3.1 GB". */

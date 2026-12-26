@@ -1,13 +1,10 @@
 // The graphics card: its facts, what songs run on, and how much of its memory Stem may take.
 
-import { Card, Segments, Stack } from "@ngtongsheng/design-system";
+import { Card, Figure, Heading, Paragraph, Segments, Stack } from "@ngtongsheng/design-system";
 import { useEffect, useState } from "react";
 import { type GpuInfo, gpuInfo, type SplitSettings } from "../api.ts";
-import { Figure } from "../design/figure.tsx";
-import { Heading } from "../design/heading.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { MemoryBlocks } from "../design/memory-blocks.tsx";
-import { Paragraph } from "../design/paragraph.tsx";
 import { limitRange, savedLimit, shownLimit } from "./settings-text.ts";
 import type { Run } from "./use-backend.ts";
 
@@ -39,16 +36,18 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
       {gpu && (
         <>
           {gpu.state === "usable" ? (
-            <Figure text={gpu.name} hint={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
+            <Figure level={2} value={gpu.name} note={`CUDA ${gpu.cuda} · driver ${gpu.driver}`} />
           ) : (
             <>
-              <Figure text="No usable GPU" />
+              <Figure level={2} value="No usable GPU" />
               <Paragraph>{gpu.reason}</Paragraph>
             </>
           )}
           <Stack direction="row" gap={16}>
             <Stack gap={8} className="settings-choice">
-              <Heading level="section">Run on</Heading>
+              <Heading level={3} size="body">
+                Run on
+              </Heading>
               <Segments
                 label="Run on"
                 options={DEVICES}
@@ -58,7 +57,9 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
               />
             </Stack>
             <Stack gap={8} className="settings-choice">
-              <Heading level="section">Precision</Heading>
+              <Heading level={3} size="body">
+                Precision
+              </Heading>
               <Segments
                 label="Precision"
                 options={PRECISIONS}

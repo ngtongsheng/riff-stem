@@ -1,10 +1,9 @@
 // A done song: a lane per stem, and the bar that plays them.
 
-import { Button, Card, Slider, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, Heading, Slider, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import type { CatalogModel, ExportChoice, Song } from "../api.ts";
 import { Caption } from "../design/caption.tsx";
-import { Heading } from "../design/heading.tsx";
 import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
@@ -46,7 +45,9 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
     <Stack gap={16} className="app-screen">
       <ScreenHead onBack={onBack}>
         <div className="player-title">
-          <Heading level="page">{song.name}</Heading>
+          <Heading level={2} oneLine>
+            {song.name}
+          </Heading>
         </div>
         <Caption tone="strong">{model?.name ?? song.model}</Caption>
         <Button label="Split again with another model" tone="quiet" size="small" onClick={onSplitAgain} />

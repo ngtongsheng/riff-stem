@@ -3,7 +3,6 @@
 :root {
   /* Over other content */
   --wave-faded: rgb(22 33 30 / 38%);
-  --drop-edge: rgb(22 33 30 / 45%);
   --wash-faint: rgb(255 255 255 / 55%); /* a card that is not picked, the second size tile */
   --wash-strong: rgb(255 255 255 / 70%); /* the largest size tile */
   --wash-thin: rgb(255 255 255 / 40%); /* the smallest size tile */

@@ -1,8 +1,7 @@
 // The export popup, filled as on the boards. `&open=popup` or `saving` opens it on load, for pictures.
 
-import { Button, Card, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, Heading, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
-import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { Popup } from "../design/popup.tsx";
 import "../components/player.css";
@@ -21,11 +20,17 @@ function ExportChoices({ saving }: { saving: boolean }) {
   const [format, setFormat] = useState("M4A");
   return (
     <>
-      <Heading level="section">Save</Heading>
+      <Heading level={3} size="body">
+        Save
+      </Heading>
       <Segments label="Save" options={KINDS} value={what} onPick={setWhat} />
-      <Heading level="section">Format</Heading>
+      <Heading level={3} size="body">
+        Format
+      </Heading>
       <Segments label="Format" options={FORMATS} value={format} onPick={setFormat} />
-      <Heading level="section">To</Heading>
+      <Heading level={3} size="body">
+        To
+      </Heading>
       <PathField text="Music\Stems\Midnight Drive" onBrowse={press} />
       {saving ? (
         <Stack direction="row" gap={8} align="center" className="player-saving">

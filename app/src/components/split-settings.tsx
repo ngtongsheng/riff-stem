@@ -1,8 +1,7 @@
 // The right card: the model, what to keep, its settings, and the button that starts or stops the run.
 
-import { Block, Button, Card, Stack, Switch } from "@ngtongsheng/design-system";
+import { Block, Button, Card, Heading, Stack, Switch } from "@ngtongsheng/design-system";
 import { type AppState, type CatalogModel, cancelAll, type SplitSettings, split } from "../api.ts";
-import { Heading } from "../design/heading.tsx";
 import { laneTone } from "../design/lane-tone.ts";
 import { ModelCard } from "../design/model-card.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
@@ -37,11 +36,15 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
           {model && (
             <>
               <Stack gap={8}>
-                <Heading level="section">Model</Heading>
+                <Heading level={3} size="body">
+                  Model
+                </Heading>
                 <ModelCard name={model.name} sub={model.subLine} selected opens onPick={onChooseModel} />
               </Stack>
               <Stack gap={8}>
-                <Heading level="section">Keep stems</Heading>
+                <Heading level={3} size="body">
+                  Keep stems
+                </Heading>
                 <Stack direction="row" gap={8}>
                   {model.stems.map((stem, index) => (
                     <StemToggle
@@ -57,7 +60,9 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
             </>
           )}
           <Stack gap={8}>
-            <Heading level="section">Options</Heading>
+            <Heading level={3} size="body">
+              Options
+            </Heading>
             <Block>
               <SettingRow label="Keep original levels">
                 <Switch
@@ -77,7 +82,7 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
           </Stack>
           {model?.method && (
             <Stack gap={8}>
-              <Heading level="section">{`${METHOD_NAMES[model.method]} settings`}</Heading>
+              <Heading level={3} size="body">{`${METHOD_NAMES[model.method]} settings`}</Heading>
               <MethodSettings method={model.method} defaults={model.defaults} split={settings} onChange={onChange} />
             </Stack>
           )}

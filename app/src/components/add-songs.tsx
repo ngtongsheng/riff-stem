@@ -1,9 +1,8 @@
 // The "Add songs" window: browse, drop or paste a link, then add the whole list to the queue.
 
-import { Button, Dialog, Stack, TextField } from "@ngtongsheng/design-system";
+import { Button, Dialog, DropZone, Stack, TextField } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
-import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
 import {
   AUDIO_EXTENSIONS,

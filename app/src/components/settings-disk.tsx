@@ -1,8 +1,6 @@
 // The disk card: what the cache takes, where it is, and the buttons that change, open and clear it.
 
-import { Button, Card, Stack } from "@ngtongsheng/design-system";
-import { Figure } from "../design/figure.tsx";
-import { Heading } from "../design/heading.tsx";
+import { Button, Card, Figure, Heading, Stack } from "@ngtongsheng/design-system";
 import { PathField } from "../design/path-field.tsx";
 import { SizeTiles } from "../design/size-tiles.tsx";
 import type { SizeTile } from "../design/tile-ranks.ts";
@@ -27,7 +25,7 @@ export function DiskCard({ cache, running }: DiskCardProps) {
         {info && (
           <>
             <Stack gap={8} className="settings-sizes">
-              <Figure text={total} hint="on disk" />
+              <Figure level={2} value={total} note="on disk" />
               <SizeTiles
                 tiles={[
                   tile(PART_NAMES.models, info.modelsBytes),
@@ -37,7 +35,9 @@ export function DiskCard({ cache, running }: DiskCardProps) {
               />
             </Stack>
             <Stack gap={8}>
-              <Heading level="section">Models folder</Heading>
+              <Heading level={3} size="body">
+                Models folder
+              </Heading>
               <PathField tone="white" action="Change" text={folderText(info.folder)} onBrowse={cache.change} />
               <Stack direction="row" gap={8}>
                 <Button label="Open folder" tone="white" wide onClick={cache.openFolder} />

@@ -1,8 +1,7 @@
 // The Settings screen: the graphics card on the left, what Stem keeps on disk on the right.
 
-import { Grid, Stack } from "@ngtongsheng/design-system";
+import { Grid, Heading, Stack } from "@ngtongsheng/design-system";
 import type { SplitSettings } from "../api.ts";
-import { Heading } from "../design/heading.tsx";
 import { NoticeLine } from "./notice-line.tsx";
 import { ScreenHead } from "./screen-head.tsx";
 import { DiskCard } from "./settings-disk.tsx";
@@ -36,7 +35,9 @@ export function Settings({ split, running, error, onChange, run, reloadModels, o
   return (
     <Stack gap={16} className="app-screen">
       <ScreenHead onBack={onBack}>
-        <Heading level="page">Settings</Heading>
+        <Heading level={2} oneLine>
+          Settings
+        </Heading>
         <div className="settings-notice">{notice(error, cache)}</div>
       </ScreenHead>
       <Grid columns={5} gap={16} className="settings-cards">

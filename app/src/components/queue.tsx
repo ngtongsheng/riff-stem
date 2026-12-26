@@ -1,10 +1,9 @@
 // The queue card: its songs, what to know about the run, and where the stems go.
 
-import { Button, Card, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, Heading, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type AppState, setSaveTo } from "../api.ts";
 import { EmptyArea } from "../design/empty-area.tsx";
-import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { NoticeLine } from "./notice-line.tsx";
@@ -45,7 +44,9 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
   return (
     <Card gap={16} className="queue">
       <Stack direction="row" gap={16} align="center" className="queue-title">
-        <Heading level="page">{queueTitle(state.songs, state.running)}</Heading>
+        <Heading level={2} oneLine>
+          {queueTitle(state.songs, state.running)}
+        </Heading>
         <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
       </Stack>
       {notice({ state, error, exported })}

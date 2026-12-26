@@ -1,9 +1,8 @@
 // The "Choose a model" window: pick one, and fetch or delete model files.
 
-import { Button, Dialog, Grid, Message, Stack } from "@ngtongsheng/design-system";
+import { Button, Dialog, Grid, Heading, Message, Stack } from "@ngtongsheng/design-system";
 import { useEffect } from "react";
 import type { AppState, CatalogModel, SplitSettings } from "../api.ts";
-import { Heading } from "../design/heading.tsx";
 import { ModelCard } from "../design/model-card.tsx";
 import { cardAction, findModel, modelSections, pickModel } from "./model-choice.ts";
 import type { ModelFiles } from "./use-model-files.ts";
@@ -75,7 +74,9 @@ export function ChooseModel({ state, models, files, reloadModels, onChange, onCl
     >
       {modelSections(models, state.lastModel).map((section) => (
         <Stack key={section.title} gap={8}>
-          <Heading level="section">{section.title}</Heading>
+          <Heading level={3} size="body">
+            {section.title}
+          </Heading>
           {/* Two cards abreast in the wide dialog. */}
           <Grid min={240} gap={8}>
             {section.models.map(card)}

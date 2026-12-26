@@ -1,12 +1,9 @@
-// Things that hold or show: headings, rows and a song's status.
+// Things that hold or show: rows and a song's status.
 
 import { Badge, Block, Button, Card, ProgressBar } from "@ngtongsheng/design-system";
 import { Caption } from "../design/caption.tsx";
 import { DownloadBar } from "../design/download-bar.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
-import { Figure } from "../design/figure.tsx";
-import { Heading } from "../design/heading.tsx";
-import { Paragraph } from "../design/paragraph.tsx";
 import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
@@ -75,19 +72,6 @@ export function EmptyAreaStates() {
   );
 }
 
-export function ParagraphStates() {
-  return (
-    <States ground="surface">
-      <State name="one line" width={376}>
-        <Paragraph>Your stems and settings stay.</Paragraph>
-      </State>
-      <State name="more than one line" width={376}>
-        <Paragraph>In the default folder this also clears them for the sstem command, which shares it.</Paragraph>
-      </State>
-    </States>
-  );
-}
-
 export function ScrollAreaStates() {
   return (
     <States>
@@ -103,35 +87,6 @@ export function ScrollAreaStates() {
             </ScrollArea>
           </Card>
         </div>
-      </State>
-    </States>
-  );
-}
-
-export function HeadingStates() {
-  return (
-    <States ground="surface">
-      <State name="page">
-        <Heading level="page">Queue · 3</Heading>
-      </State>
-      <State name="page">
-        <Heading level="page">Splitting 3 songs</Heading>
-      </State>
-      <State name="section">
-        <Heading level="section">Model</Heading>
-      </State>
-    </States>
-  );
-}
-
-export function FigureStates() {
-  return (
-    <States ground="surface">
-      <State name="with its hint">
-        <Figure text="3.1 GB" hint="on disk" />
-      </State>
-      <State name="too long for its room" width={376}>
-        <Figure text="RTX 4080 SUPER Laptop GPU" hint="CUDA 13.5 · driver 621.40" />
       </State>
     </States>
   );

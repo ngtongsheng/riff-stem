@@ -1,10 +1,9 @@
 // The player's Export button and its popup: what to save, in which format and where, then the bar while it saves.
 
-import { Button, Message, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
+import { Button, Heading, Message, ProgressBar, Segments, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import type { ExportChoice, Song } from "../api.ts";
-import { Heading } from "../design/heading.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { Popup } from "../design/popup.tsx";
 import { lastFolders } from "./queue-text.ts";
@@ -82,7 +81,9 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
       {shown && (
         <Popup title="Export" onClose={close}>
           <Stack gap={8}>
-            <Heading level="section">Save</Heading>
+            <Heading level={3} size="body">
+              Save
+            </Heading>
             <Segments
               label="Save"
               options={KINDS}
@@ -91,7 +92,9 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
             />
           </Stack>
           <Stack gap={8}>
-            <Heading level="section">Format</Heading>
+            <Heading level={3} size="body">
+              Format
+            </Heading>
             <Segments
               label="Format"
               options={FORMATS}
@@ -100,7 +103,9 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
             />
           </Stack>
           <Stack gap={8}>
-            <Heading level="section">To</Heading>
+            <Heading level={3} size="body">
+              To
+            </Heading>
             <PathField text={lastFolders(destination, 3)} onBrowse={browse} />
           </Stack>
           {error && <Message tone="failed" lines={[error]} />}

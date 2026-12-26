@@ -1,33 +1,11 @@
 // What the "Add songs" window holds, and where files go.
 
 import { Card } from "@ngtongsheng/design-system";
-import { DropZone } from "../design/drop-zone.tsx";
 import { FileCard } from "../design/file-card.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { State, States } from "./state.tsx";
 
 const press = () => {};
-const DROP = {
-  title: "Drop songs or folder, or click to browse",
-  hint: "MP3 · M4A · FLAC · WAV · OGG · Opus",
-};
-
-export function DropZoneStates() {
-  return (
-    <States ground="surface">
-      <State name="resting: hover it" width={480}>
-        <DropZone {...DROP} onBrowse={press} />
-      </State>
-      <State name="roomy: nothing chosen yet" width={480}>
-        <DropZone {...DROP} roomy onBrowse={press} />
-      </State>
-      <State name="files held over" width={480}>
-        <DropZone {...DROP} over onBrowse={press} />
-      </State>
-    </States>
-  );
-}
-
 export function FileCardStates() {
   return (
     <States ground="surface">

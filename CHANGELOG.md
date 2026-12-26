@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0
+
+This release is about the look of Stem, the desktop app for Windows (`Stem_0.3.0_x64-setup.exe`). The `sstem` command has no change.
+
+### Changed
+
+- Stem has a new look, shared with the other apps of the same maker: new buttons, cards, sliders, dialogs, drop area and Settings screen.
+- New app icon, also shown in the bar at the top.
+- "Export" opens a new window. It shows the last two folders of "To"; hold the pointer over it for the full path.
+- Small fixes to spacing, to keyboard focus outlines and to the empty queue.
+
+### Not tested
+
+- Not repeated by hand, as their files did not change: splitting and playing a song (check 4 of the manual list), a changed cache folder (check 6) and a split on a PC without an NVIDIA card (check 7).
+- Mac build: pending, not tested.
+- Linux: the build has never been run on a Linux machine.
+- macOS: the command line was last run on a Mac at v0.1.0 (Apple M1).
+- Stem: Browse, drag and drop and moving the window with the mouse have not been tried by hand.
+
 ## 0.2.0
 
 ### Added

@@ -16,7 +16,7 @@ Run them in order, in bash (git-bash on Windows), from the repository root. Stop
 version first:
 
 ```sh
-V=0.2.0
+V=0.3.0
 ```
 
 ### 0. Bump the version (every release after v0.1.0)

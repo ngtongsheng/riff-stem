@@ -24,13 +24,13 @@ so Windows warns when you start it. [How to install and use Stem](docs/app.md).
 macOS (Apple silicon) and Linux (x86-64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/ngtongsheng/sstem/releases/download/v0.3.0/sstem-installer.sh | sh
 ```
 
 Windows (x86-64), in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ngtongsheng/sstem/releases/download/v0.3.0/sstem-installer.ps1 | iex"
 ```
 
 Package managers, not published yet (the owner submits these):

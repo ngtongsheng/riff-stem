@@ -8,7 +8,7 @@ The pictures use made-up songs, paths and sizes.
 ## Install
 
 1. Open the [latest release](https://github.com/ngtongsheng/sstem/releases/latest) and download the file whose name ends
-   in `_x64-setup.exe` (for version 0.2.0, `Stem_0.2.0_x64-setup.exe`).
+   in `_x64-setup.exe` (for version 0.3.0, `Stem_0.3.0_x64-setup.exe`).
 2. Start it. The installer is not signed, so Windows SmartScreen says "Windows protected your PC". Choose "More info",
    then "Run anyway".
 3. Follow the installer. It installs Stem for your account only and asks for no administrator rights. If Microsoft Edge

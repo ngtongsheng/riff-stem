@@ -3,19 +3,19 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ngtongsheng/sstem"
 
 # Versions let each crate publish on its own; paths keep the workspace build local (D1).
 [workspace.dependencies]
-sstem-batch = { path = "crates/sstem-batch", version = "0.2.0" }
-sstem-core = { path = "crates/sstem-core", version = "0.2.0" }
-sstem-dsp = { path = "crates/sstem-dsp", version = "0.2.0" }
-sstem-engine = { path = "crates/sstem-engine", version = "0.2.0" }
+sstem-batch = { path = "crates/sstem-batch", version = "0.3.0" }
+sstem-core = { path = "crates/sstem-core", version = "0.3.0" }
+sstem-dsp = { path = "crates/sstem-dsp", version = "0.3.0" }
+sstem-engine = { path = "crates/sstem-engine", version = "0.3.0" }
 # No default features, so the CLI's `managed-tools` switch reaches the runtime (P27).
-sstem-runtime = { path = "crates/sstem-runtime", version = "0.2.0", default-features = false }
+sstem-runtime = { path = "crates/sstem-runtime", version = "0.3.0", default-features = false }
 
 # Release builds made by `dist` and by the packaged flavour.
 [profile.dist]

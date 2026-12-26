@@ -81,6 +81,8 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
         ref={setAnchor}
         label="Export"
         icon="download"
+        // The popup's Save is the black button while it is open.
+        tone={shown ? "quiet" : "black"}
         disabled={disabled}
         aria-expanded={shown}
         onClick={toggle}

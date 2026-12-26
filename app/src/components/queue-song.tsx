@@ -54,6 +54,7 @@ export function QueueSong({ song, run, onPlay }: QueueSongProps) {
           {badge.word}
         </Badge>
       }
+      barSaysIt={song.state === "splitting" || song.state === "done"}
       reason={song.state === "failed" ? song.reason : undefined}
       progress={bar(song)}
       remove={

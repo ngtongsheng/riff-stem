@@ -13,6 +13,17 @@
   white-space: nowrap;
 }
 
+/* As wide as a badge of fixed width, so that the bars line up. */
+.ui-song-row-badge {
+  display: flex;
+  flex: none;
+  width: 112px;
+}
+
+.ui-song-row-badge[data-unsaid] {
+  opacity: 0;
+}
+
 .ui-song-row-end {
   display: flex;
   flex: 1;

@@ -8,7 +8,7 @@ import { EmptyArea } from "../design/empty-area.tsx";
 import { PathField } from "../design/path-field.tsx";
 import { NoticeLine } from "./notice-line.tsx";
 import { QueueSong } from "./queue-song.tsx";
-import { type ExportEnd, exportText, queueTitle, saveToText } from "./queue-text.ts";
+import { type ExportEnd, exportText, queueTitle, saveToText, toSplit } from "./queue-text.ts";
 import type { Run } from "./use-backend.ts";
 import "./queue.css";
 
@@ -36,6 +36,9 @@ function notice({ state, error, exported }: Pick<QueueProps, "state" | "error" |
 }
 
 export function Queue({ state, error, exported, run, onAddSongs, onPlay }: QueueProps) {
+  // One black button on the screen: while there are songs to split, that is Split.
+  const splitIsNext = !state.running && toSplit(state.songs) > 0;
+
   const browse = async () => {
     const folder = await open({ directory: true, defaultPath: state.saveTo });
     if (folder) await setSaveTo(folder);
@@ -47,7 +50,13 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
         <Heading level={2} oneLine>
           {queueTitle(state.songs, state.running)}
         </Heading>
-        <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
+        <Button
+          label="Add songs"
+          icon="plus"
+          size="small"
+          tone={splitIsNext ? "quiet" : "black"}
+          onClick={onAddSongs}
+        />
       </Stack>
       {notice({ state, error, exported })}
       <CardScroll>

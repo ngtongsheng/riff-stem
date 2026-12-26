@@ -8,6 +8,7 @@ import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
 import { laneTone } from "../design/lane-tone.ts";
 import { Waveform } from "../design/waveform.tsx";
+import "../design/play-button.css";
 import { isAudible, type LaneSetting, laneGains, NEW_LANE } from "../player/levels.ts";
 import { timeText } from "../player/time-text.ts";
 import { ExportPopup } from "./export-popup.tsx";
@@ -103,6 +104,7 @@ export function Player({ song, model, exports, lastExport, onBack, onSplitAgain 
           <Stack direction="row" gap={16} align="center">
             <Button
               iconOnly
+              className="ui-play-button"
               tone="quiet"
               icon={playing ? "pause" : "play"}
               label={playing ? "Pause" : "Play"}

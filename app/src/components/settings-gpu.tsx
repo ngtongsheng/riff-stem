@@ -44,7 +44,7 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
             </>
           )}
           <Stack direction="row" gap={16}>
-            <Stack gap={8} className="settings-choice">
+            <Stack gap={8}>
               <Heading level={3} size="body">
                 Run on
               </Heading>
@@ -53,10 +53,11 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
                 options={DEVICES}
                 value={split.device}
                 unavailable={gpu.state === "usable" ? undefined : ["cuda"]}
+                fit
                 onPick={(device) => onChange({ ...split, device })}
               />
             </Stack>
-            <Stack gap={8} className="settings-choice">
+            <Stack gap={8}>
               <Heading level={3} size="body">
                 Precision
               </Heading>
@@ -64,6 +65,7 @@ export function GpuCard({ split, onChange, run }: GpuCardProps) {
                 label="Precision"
                 options={PRECISIONS}
                 value={split.precision}
+                fit
                 onPick={(precision) => onChange({ ...split, precision })}
               />
             </Stack>

@@ -26,9 +26,3 @@
   flex: 1;
   min-height: 0;
 }
-
-/* The two choices are equally wide. */
-.settings-choice {
-  flex: 1;
-  min-width: 0;
-}

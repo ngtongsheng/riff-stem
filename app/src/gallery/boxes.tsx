@@ -41,6 +41,7 @@ export function SongRowStates() {
               Splitting
             </Badge>
           }
+          barSaysIt
           progress={<ProgressBar label="Midnight Drive" value={0.62} />}
           remove={remove}
         />

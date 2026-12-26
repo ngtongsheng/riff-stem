@@ -1,0 +1,4 @@
+/* A play button is round. The library rounds only its small buttons, and this one is of the normal size. */
+button.ui-play-button {
+  border-radius: var(--radius-pill);
+}

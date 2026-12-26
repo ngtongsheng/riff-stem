@@ -3,9 +3,9 @@
 import { Button, Card, Heading, Stack } from "@ngtongsheng/design-system";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type AppState, setSaveTo } from "../api.ts";
+import { CardScroll } from "../design/card-scroll.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
 import { PathField } from "../design/path-field.tsx";
-import { ScrollArea } from "../design/scroll-area.tsx";
 import { NoticeLine } from "./notice-line.tsx";
 import { QueueSong } from "./queue-song.tsx";
 import { type ExportEnd, exportText, queueTitle, saveToText } from "./queue-text.ts";
@@ -50,12 +50,12 @@ export function Queue({ state, error, exported, run, onAddSongs, onPlay }: Queue
         <Button label="Add songs" icon="plus" size="small" onClick={onAddSongs} />
       </Stack>
       {notice({ state, error, exported })}
-      <ScrollArea>
+      <CardScroll>
         {state.songs.length === 0 && <EmptyArea title="No songs yet" />}
         {state.songs.map((song) => (
           <QueueSong key={song.id} song={song} run={run} onPlay={() => onPlay(song.id)} />
         ))}
-      </ScrollArea>
+      </CardScroll>
       <PathField text={saveToText(state.saveTo)} onBrowse={() => run(browse())} />
     </Card>
   );

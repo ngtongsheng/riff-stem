@@ -2,9 +2,9 @@
 
 import { Block, Button, Card, Heading, Stack, Switch } from "@ngtongsheng/design-system";
 import { type AppState, type CatalogModel, cancelAll, type SplitSettings, split } from "../api.ts";
+import { CardScroll } from "../design/card-scroll.tsx";
 import { laneTone } from "../design/lane-tone.ts";
 import { ModelCard } from "../design/model-card.tsx";
-import { ScrollArea } from "../design/scroll-area.tsx";
 import { SettingRow } from "../design/setting-row.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
 import { MethodSettings } from "./method-settings.tsx";
@@ -31,7 +31,7 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
 
   return (
     <Card gap={16}>
-      <ScrollArea>
+      <CardScroll>
         <Stack gap={16}>
           {model && (
             <>
@@ -87,7 +87,7 @@ export function SplitSettingsCard({ state, models, onChange, onChooseModel, run 
             </Stack>
           )}
         </Stack>
-      </ScrollArea>
+      </CardScroll>
       {state.running ? (
         <Button label="Cancel all" tone="quiet" wide onClick={() => run(cancelAll())} />
       ) : (

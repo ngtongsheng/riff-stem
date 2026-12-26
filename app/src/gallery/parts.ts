@@ -1,7 +1,7 @@
 // The gallery section of every part, under the name `design/` exports it with. A test fails for a part left out.
 
 import type { ComponentType } from "react";
-import { CaptionStates, DownloadBarStates, EmptyAreaStates, ScrollAreaStates, SongRowStates } from "./boxes.tsx";
+import { CaptionStates, CardScrollStates, DownloadBarStates, EmptyAreaStates, SongRowStates } from "./boxes.tsx";
 import { FieldStates, SettingRowStates, SliderRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
 import { FileCardStates, PathFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
@@ -9,7 +9,7 @@ import { LaneButtonStates, LaneStates, WaveformStates } from "./player.tsx";
 import { MemoryBlocksStates, SizeTilesStates } from "./settings.tsx";
 
 export const PARTS = {
-  ScrollArea: ScrollAreaStates,
+  CardScroll: CardScrollStates,
   Caption: CaptionStates,
   DownloadBar: DownloadBarStates,
   SongRow: SongRowStates,

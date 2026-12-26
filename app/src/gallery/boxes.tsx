@@ -2,9 +2,9 @@
 
 import { Badge, Block, Button, Card, ProgressBar } from "@ngtongsheng/design-system";
 import { Caption } from "../design/caption.tsx";
+import { CardScroll } from "../design/card-scroll.tsx";
 import { DownloadBar } from "../design/download-bar.tsx";
 import { EmptyArea } from "../design/empty-area.tsx";
-import { ScrollArea } from "../design/scroll-area.tsx";
 import { SongRow } from "../design/song-row.tsx";
 import { State, States } from "./state.tsx";
 
@@ -72,23 +72,32 @@ export function EmptyAreaStates() {
   );
 }
 
-export function ScrollAreaStates() {
+export function CardScrollStates() {
   return (
     <States>
-      <State name="more than fits" width={376}>
-        <div className="gallery-scroll">
-          <Card>
-            <ScrollArea>
-              {["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((row) => (
-                <Block key={row}>
-                  <span>{row}</span>
-                </Block>
-              ))}
-            </ScrollArea>
-          </Card>
-        </div>
+      <State name="rows that fit" width={376}>
+        <ScrollingCard rows={["One", "Two"]} />
+      </State>
+      <State name="rows that scroll" width={376}>
+        <ScrollingCard rows={["One", "Two", "Three", "Four", "Five", "Six", "Seven"]} />
       </State>
     </States>
+  );
+}
+
+function ScrollingCard({ rows }: { rows: readonly string[] }) {
+  return (
+    <div className="gallery-scroll">
+      <Card>
+        <CardScroll>
+          {rows.map((row) => (
+            <Block key={row}>
+              <span>{row}</span>
+            </Block>
+          ))}
+        </CardScroll>
+      </Card>
+    </div>
   );
 }
 

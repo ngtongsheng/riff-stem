@@ -1,0 +1,16 @@
+.ui-card-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* It reaches into the card's padding, so that focus rings and tooltips at its edges are not cut off
+   and the bar lies beside the content. */
+.ui-card-scroll-area {
+  position: absolute;
+  inset: -4px calc(-1 * var(--space-16));
+}
+
+.ui-card-scroll-content {
+  padding: 4px var(--space-16);
+}

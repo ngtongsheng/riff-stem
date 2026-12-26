@@ -40,11 +40,11 @@
   font-size: var(--text-small);
 }
 
-/* A card too low for its rows, so that they scroll. */
+/* A card of a set height, so that many rows scroll in it. */
 .gallery-scroll {
   display: flex;
   flex-direction: column;
-  height: 120px;
+  height: 144px;
 }
 
 .gallery-scroll > * {

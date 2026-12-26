@@ -4,6 +4,7 @@
 import { AppShell, Button, Grid, type WindowActions } from "@ngtongsheng/design-system";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useState } from "react";
+import mark from "../src-tauri/icons/icon.svg";
 import { markSongReady } from "./api.ts";
 import { AddSongs } from "./components/add-songs.tsx";
 import { ChooseModel } from "./components/choose-model.tsx";
@@ -66,6 +67,7 @@ export default function App() {
   return (
     <AppShell
       name="Stem"
+      logo={<img src={mark} width={32} height={32} alt="" />}
       onHome={goHome}
       windowActions={windowActions}
       tools={

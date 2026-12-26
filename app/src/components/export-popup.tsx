@@ -114,7 +114,7 @@ export function ExportPopup({ song, exports, gains, last, disabled }: ExportPopu
             <Heading level={3} size="body">
               To
             </Heading>
-            <PathField text={lastFolders(destination, 3)} tooltip={destination} onBrowse={browse} />
+            <PathField text={lastFolders(destination, 2)} tooltip={destination} onBrowse={browse} />
           </Stack>
           {error && <Message tone="failed" lines={[error]} />}
           {saving ? (

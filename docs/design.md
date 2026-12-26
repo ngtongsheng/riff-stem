@@ -2,8 +2,8 @@
 
 Read before any change in `app/`. Stem is built from
 [`@ngtongsheng/design-system`](https://ngtongsheng.github.io/design-system/): the frame of the window, buttons, cards,
-dialogs, popups, fields, switches, segmented controls, sliders with their name and value, headings, paragraphs, figures,
-the drop zone, scrolling areas, badges, progress bars, notices, icons, type, space and corners are the library's, and so
+dialogs, popups, fields, folder fields, switches, setting rows, segmented controls, sliders with their name and value, headings,
+paragraphs, figures, empty areas, the drop zone, scrolling areas, badges, progress bars, notices, icons, type, space and corners are the library's, and so
 are their rules. This file holds only what is Stem's own. How Stem's own parts are written,
 and how pictures are made, is in [`app-standard.md`](app-standard.md).
 
@@ -49,7 +49,6 @@ Only the parts that the library does not have, in `app/src/design/`. Every one i
 |---|---|---|
 | Short text on a row of controls | `Caption` | `tone`: strong, soft |
 | A download's progress, yellow | `DownloadBar` | `label`, `value` 0 to 1, left out while unknown |
-| Where there is nothing yet | `EmptyArea` | `title` |
 | Name, hint and value over any control | `Field` | `label`, `hint`, `text` |
 | A chosen file | `FileCard` | `name`, `onRemove` |
 | A slider with its name before and its value after, on one row | `SliderRow` | the library's `Slider` props |
@@ -57,9 +56,7 @@ Only the parts that the library does not have, in `app/src/design/`. Every one i
 | Mute, solo | `LaneButton` | `letter`: M, S; `label`, `on`, `onFlip` |
 | Graphics memory as blocks, with legend; fills the height left | `MemoryBlocks` | `totalGb`, `inUseGb`, `limitGb` (null for none) |
 | A model; the main screen's model button | `ModelCard` | `name`, `sub`, `selected`, `download`, `action`, `opens`, `onPick` |
-| Folder with Browse or Change | `PathField` | `text`, `onBrowse`, `action`, `tone`: white |
-| Part of a card that scrolls, reaching into its padding so that rings and tooltips are not cut | `CardScroll` | the content |
-| A setting and its control | `SettingRow` | `label`, `hint`, the control |
+| Part of a card that scrolls, reaching into its padding at the sides: the bar lies beside the content and tooltips are not cut | `CardScroll` | the content |
 | Three parts of a whole, sized by share; fills the height left | `SizeTiles` | `tiles`: three of `name`, `text`, `size` |
 | A song in the queue | `SongRow` | `name`, `play`, `badge`, `barSaysIt`, `progress` or `reason`, `remove` |
 | Keep a stem | `StemToggle` | `name`, `tone`: yellow, green; `on`, `onFlip` |
@@ -67,7 +64,7 @@ Only the parts that the library does not have, in `app/src/design/`. Every one i
 | A stem's picture | `Waveform` | `peaks`, `played` 0 to 1, `faded` |
 
 Not parts: `base.css` (the library's page plus Stem's; each part imports it), `class-names.ts`, `lane-tone.ts`,
-`memory-grid.ts`, `tile-ranks.ts`, `play-button.css` (the player's play button round, which the library's normal size is not).
+`memory-grid.ts`, `tile-ranks.ts`.
 
 Where a line may be long and has room (a failed model download, a failed export), the library's `Message`. In the
 bar-like places (queue head, Settings head, player) a one-line `Notice`, through `components/notice-line.tsx`, which

@@ -499,3 +499,14 @@ The icon is the "Fork" drawing of the logo system that my apps share. `app/src-t
 other files there come from it with `tauri icon`.
 
 Why: One logo system gives my apps one look, and one source file keeps every size the same drawing.
+
+## 2026-12-26 · Stem is on design library v0.6.0
+Stem takes `@ngtongsheng/design-system` v0.6.0, shows its app icon in the bar, and uses the library's `EmptyArea`,
+`SettingRow`, `PathField` and round button in place of its own parts and `play-button.css`. Two own parts that look
+close to library ones stay: `DownloadBar` and `CardScroll`.
+
+Why: A part that other apps need too is fixed once, in the library. `DownloadBar` stays because a download moves and
+keeps Stem's yellow, while the library's yellow tone `waiting` stands still. `CardScroll` stays because the library's
+`ScrollArea` does not reach into a card's padding, which the bar beside the content and the tooltips need.
+
+Rejected: wrappers that keep the old props; `tone="waiting"` for a running download.

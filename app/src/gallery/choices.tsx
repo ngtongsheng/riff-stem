@@ -3,9 +3,9 @@
 import { Block, Card, Segments, Slider, Stack, Switch } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import { Field } from "../design/field.tsx";
-import { LabelledSlider } from "../design/labelled-slider.tsx";
 import type { LaneTone } from "../design/lane-tone.ts";
 import { SettingRow } from "../design/setting-row.tsx";
+import { SliderRow } from "../design/slider-row.tsx";
 import { StemToggle } from "../design/stem-toggle.tsx";
 import { Tooltip } from "../design/tooltip.tsx";
 import { State, States } from "./state.tsx";
@@ -23,14 +23,13 @@ function LiveSwitch({ label, hint, start = false }: { label: string; hint?: stri
   );
 }
 
-function LiveSlider({ label, start }: { label: string; start: number }) {
-  const [value, setValue] = useState(start);
-  return <Slider label={label} value={value} max={100} onChange={setValue} />;
-}
-
 function LiveSetting({ label, hint, min, start }: { label: string; hint?: string; min?: number; start: number }) {
   const [value, setValue] = useState(start);
-  return <LabelledSlider label={label} hint={hint} min={min} max={100} value={value} onChange={setValue} />;
+  return (
+    <Field label={label} hint={hint} text={value}>
+      <Slider label={label} min={min} max={100} value={value} onChange={setValue} />
+    </Field>
+  );
 }
 
 function LiveWindow() {
@@ -62,26 +61,18 @@ export function SettingRowStates() {
   );
 }
 
-export function LabelledSliderStates() {
+export function SliderRowStates() {
   return (
     <States ground="surface">
-      <State name="on one row, on a coloured card" width={638}>
+      <State name="on a coloured card" width={638}>
         <Card hue="blue">
           <LiveRow label="Memory limit" />
         </Card>
       </State>
-      <State name="on one row, disabled" width={638}>
+      <State name="disabled" width={638}>
         <Card hue="blue">
           <LiveRow label="Memory limit, disabled" disabled />
         </Card>
-      </State>
-      <State name="with a tooltip, in a group" width={344}>
-        <Block>
-          <LiveSetting label="Aggression" hint={AGGRESSION} min={-100} start={5} />
-        </Block>
-      </State>
-      <State name="lane volume" width={170}>
-        <LiveSetting label="Volume" start={80} />
       </State>
     </States>
   );
@@ -90,8 +81,7 @@ export function LabelledSliderStates() {
 function LiveRow({ label, disabled }: { label: string; disabled?: boolean }) {
   const [value, setValue] = useState(14);
   return (
-    <LabelledSlider
-      row
+    <SliderRow
       label={label}
       min={4}
       max={16}
@@ -114,9 +104,12 @@ export function FieldStates() {
         </Block>
       </State>
       <State name="name and value" width={344}>
-        <Field label="Overlap" text={25}>
-          <LiveSlider label="Overlap" start={25} />
-        </Field>
+        <LiveSetting label="Overlap" start={25} />
+      </State>
+      <State name="tooltip, value and slider" width={344}>
+        <Block>
+          <LiveSetting label="Aggression" hint={AGGRESSION} min={-100} start={5} />
+        </Block>
       </State>
     </States>
   );

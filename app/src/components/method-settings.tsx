@@ -1,9 +1,8 @@
 // The settings only some methods have. A value that is not set shows the model's default.
 
-import { Block, Segments, Switch } from "@ngtongsheng/design-system";
+import { Block, Segments, Slider, Switch } from "@ngtongsheng/design-system";
 import type { CatalogModel, SplitSettings } from "../api.ts";
 import { Field } from "../design/field.tsx";
-import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { SettingRow } from "../design/setting-row.tsx";
 
 const WINDOWS = ([320, 512, 1024] as const).map((id) => ({ id, label: String(id) }));
@@ -20,16 +19,13 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
   const set = (change: Partial<SplitSettings>) => onChange({ ...split, ...change });
 
   if (method === "mdx-net") {
+    // The backend takes a fraction; the slider counts in hundredths.
+    const overlap = Math.round((split.overlap ?? defaults.overlap ?? 0) * 100);
     return (
       <Block>
-        <LabelledSlider
-          label="Overlap"
-          hint="Higher: better quality, slower"
-          // The backend takes a fraction; the slider counts in hundredths.
-          value={Math.round((split.overlap ?? defaults.overlap ?? 0) * 100)}
-          max={99}
-          onChange={(value) => set({ overlap: value / 100 })}
-        />
+        <Field label="Overlap" hint="Higher: better quality, slower" text={overlap}>
+          <Slider label="Overlap" value={overlap} max={99} onChange={(value) => set({ overlap: value / 100 })} />
+        </Field>
         <SettingRow label="Denoise" hint={SLOWER}>
           <Switch label="Denoise" on={split.denoise} onFlip={() => set({ denoise: !split.denoise })} />
         </SettingRow>
@@ -38,6 +34,7 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
   }
 
   const window = split.window ?? defaults.window;
+  const aggression = split.aggression ?? defaults.aggression ?? 0;
   return (
     <Block>
       <Field label="Window" hint={"320: better, slower\n1024: faster, worse"}>
@@ -48,14 +45,15 @@ export function MethodSettings({ method, defaults, split, onChange }: MethodSett
           onPick={(value) => set({ window: value })}
         />
       </Field>
-      <LabelledSlider
-        label="Aggression"
-        hint="Higher removes more of the stem, but may take some of the rest"
-        value={split.aggression ?? defaults.aggression ?? 0}
-        min={-100}
-        max={100}
-        onChange={(value) => set({ aggression: value })}
-      />
+      <Field label="Aggression" hint="Higher removes more of the stem, but may take some of the rest" text={aggression}>
+        <Slider
+          label="Aggression"
+          value={aggression}
+          min={-100}
+          max={100}
+          onChange={(value) => set({ aggression: value })}
+        />
+      </Field>
       <SettingRow label="Test-time augmentation" hint={SLOWER}>
         <Switch label="Test-time augmentation" on={split.tta} onFlip={() => set({ tta: !split.tta })} />
       </SettingRow>

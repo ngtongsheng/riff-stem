@@ -1,10 +1,9 @@
 // A done song: a lane per stem, and the bar that plays them.
 
-import { Button, Card, Heading, Slider, Stack } from "@ngtongsheng/design-system";
+import { Button, Card, Heading, LabelledSlider, Slider, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
 import type { CatalogModel, ExportChoice, Song } from "../api.ts";
 import { Caption } from "../design/caption.tsx";
-import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
 import { laneTone } from "../design/lane-tone.ts";

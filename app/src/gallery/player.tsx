@@ -1,8 +1,7 @@
 // The player's lanes and what stands on them, at the board's size.
 
-import { Stack } from "@ngtongsheng/design-system";
+import { LabelledSlider, Stack } from "@ngtongsheng/design-system";
 import { useState } from "react";
-import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { Lane } from "../design/lane.tsx";
 import { LaneButton } from "../design/lane-button.tsx";
 import type { LaneTone } from "../design/lane-tone.ts";

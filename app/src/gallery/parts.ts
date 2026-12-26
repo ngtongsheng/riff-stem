@@ -2,7 +2,7 @@
 
 import type { ComponentType } from "react";
 import { CaptionStates, DownloadBarStates, EmptyAreaStates, ScrollAreaStates, SongRowStates } from "./boxes.tsx";
-import { FieldStates, LabelledSliderStates, SettingRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
+import { FieldStates, SettingRowStates, SliderRowStates, StemToggleStates, TooltipStates } from "./choices.tsx";
 import { FileCardStates, PathFieldStates } from "./inputs.tsx";
 import { ModelCardStates } from "./models.tsx";
 import { PopupStates } from "./overlays.tsx";
@@ -16,7 +16,7 @@ export const PARTS = {
   SongRow: SongRowStates,
   EmptyArea: EmptyAreaStates,
   SettingRow: SettingRowStates,
-  LabelledSlider: LabelledSliderStates,
+  SliderRow: SliderRowStates,
   Field: FieldStates,
   StemToggle: StemToggleStates,
   Tooltip: TooltipStates,

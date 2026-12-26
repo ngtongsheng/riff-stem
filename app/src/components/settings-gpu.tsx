@@ -3,8 +3,8 @@
 import { Card, Figure, Heading, Paragraph, Segments, Stack } from "@ngtongsheng/design-system";
 import { useEffect, useState } from "react";
 import { type GpuInfo, gpuInfo, type SplitSettings } from "../api.ts";
-import { LabelledSlider } from "../design/labelled-slider.tsx";
 import { MemoryBlocks } from "../design/memory-blocks.tsx";
+import { SliderRow } from "../design/slider-row.tsx";
 import { limitRange, savedLimit, shownLimit } from "./settings-text.ts";
 import type { Run } from "./use-backend.ts";
 
@@ -85,8 +85,7 @@ function MemoryLimit({ totalMib, usedMib, split, onChange }: MemoryLimitProps) {
   return (
     <>
       <MemoryBlocks totalGb={totalMib / 1024} inUseGb={usedMib / 1024} limitGb={savedLimit(limit, max)} />
-      <LabelledSlider
-        row
+      <SliderRow
         label="Memory limit"
         min={min}
         max={max}
